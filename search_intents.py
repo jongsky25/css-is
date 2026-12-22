@@ -9,30 +9,33 @@ pages. No query, record content or user-specific decision is cached here.
 _WORDS = {
     "": ("a an the any is are was do does can could would did i have has how what which where should "
          "when many much still else there on to for please po naman paki ang ng na mga ba pa sa para "
-         "may paano saan nasaan kailan kelan ilan ilang anong ano aling alin gaano "
+         "may mayroon meron paano saan nasaan kailan kelan ilan ilang anong ano aling alin gaano "
          "ako akong gusto nais sana sanang bang kumusta puwede pwede puwedeng pwedeng kindly want like|"
          "i would like|can you|could you|would you|that are|that is|ano pang|what's|which of|do we have|"
-         "i need to|saan makikita|saan mahahanap|where can we|can we|could we"),
+         "i need to|saan makikita|saan mahahanap|where can we|can we|could we|kung may|kung mayroon|kung meron|"
+         "gusto ko|gusto kong|nais ko|nais kong"),
     "view": ("view see show list check display open find locate access listahan buksan ipakita pakita "
              "tingnan tignan hanapin mahahanap silipin patingin patingnan makita makikita malaman malalaman|"
              "take me to|let me see|pull up|bring up|go to|show me|show us|look for|"
+             "paki-check|pakicheck|pakitingnan|pakipakita|pakibukas|pakihanap|"
              "saan ko makikita|paano ko makikita|saan ko malalaman|paano ko malalaman"),
-    "mine": "my me mine ko kong akin aking|of my|by me|ba ako|ba akong|ko lang|ko lamang",
+    "mine": "my me mine ko kong akin aking|of my|by me|ba ako|ba akong|ko lang|ko lamang|ko pang|ko pa bang|ko pa rin",
     "page": "page form pahina",
     "group": "our namin natin ating aming tayo tayong|of our",
     "docs": "document documents doc docs paper papers paperwork dokumento dokumentong papeles",
     "track": ("track tracking tracker trace lookup register talaan subaybayan sundan susundan masusundan "
-              "masusubaybayan mag-track|follow up|look up|mag track"),
+              "masusubaybayan mag-track|follow up|look up|mag track|in the office register|in our office register|"
+              "in the register|in the tracker|on the register|on the tracker"),
     "review": ("review action pending awaiting waiting susuriin suriin asikasuhin kailangan dapat kailangang i-review "
                "rerepasuhin tapusin gawin nakabinbin nakabinbing aksyunan aksiyunan|"
                "act on|need to|for review|need to do|to review|to finish|to complete|need my review|"
                "require my review|need my attention|require my attention|for my review|for my action|"
                "waiting on me|waiting for me|for me to review|for me to do"),
-    "tasks": ("task tasks assignment assignments assigned gawain gawaing nakatalaga itinalaga naka-assign|"
+    "tasks": ("task tasks assignment assignments assigned gawain gawaing tungkulin nakatalaga itinalaga naka-assign|"
               "naka assign|open assignments|open tasks|to-do list|to do list|todo list"),
     "left": ("unfinished outstanding remaining left natitira natitirang|hindi pa tapos|hindi ko pa tapos|"
              "di pa tapos|di ko pa tapos|still open|remain open|remains open|not yet done|not yet finished"),
-    "work": "work trabaho",
+    "work": "work trabaho|current work",
     "schedule": "schedule schedules scheduled iskedyul arrangement arrangements nakatakda nakatakdang",
     "file": ("submit file magsumite magsusumite magpasa magpapasa maghain maghahain magfile mag-file "
              "mag-submit|mag file|mag submit"),
@@ -40,7 +43,7 @@ _WORDS = {
     "new": "new latest recent current bagong bago pinakabagong pinakahuling",
     "calendar": "agenda calendar kalendaryo|nasa kalendaryo|nasa calendar|nasa agenda",
     "meeting": "meeting meetings pulong pagpupulong miting",
-    "today": "today ngayon today's|ngayong araw|as of today|sa araw na ito",
+    "today": "today ngayon today's|ngayong araw|as of today|sa araw na ito|right now",
     "profile": "profile",
     "photo": "photo picture pic larawan litrato retrato",
     "office": "office opisina tanggapan|from the office|from our office",
@@ -54,7 +57,8 @@ _WORDS = {
     "response": ("answer answers answered responded responses response participation took completed "
                  "sumagot tumugon pakikilahok sagot tugon nag-answer nag-respond nagsagot|"
                  "nag answer|nag respond|nag-fill out|nag fill out|filled out|replied to|took part in"),
-    "people": "people staff colleagues employees kawani manggagawa empleyado tao coworkers|staff members",
+    "people": ("people staff colleagues employees kawani manggagawa empleyado tao taong coworkers|"
+               "staff members|mga naka"),
     "trend": "trend trends pagbabago nagbago nagbabago changed changing|trend in|trends in|pagtaas at pagbaba",
     "who": "who sino sinu-sino|who's",
     "onsite": ("onsite on-site|nasa opisina|nasa tanggapan|nasa office|pumasok sa opisina|"
@@ -78,7 +82,7 @@ _WORDS = {
               "mag order|place an order|place the order"),
     "place": "place",
     "history": ("orders requests hiniling status history submitted previous past nakaraan nakaraang|"
-                "i placed|i submitted|i requested|na-order ko|na order ko"),
+                "status of|history of|i placed|i submitted|i requested|na-order ko|na order ko"),
     "trip": "travel trip biyahe paglalakbay",
     "expense": "expenses expense costs gastos gastusin ginastos",
     "claim": "claims claim reimbursement reimbursements kahilingan",
@@ -118,11 +122,13 @@ _RULES = {
     "participation": [("survey response", "people report group")],
     "trends": [("trend scores", "report group office")],
     "work_arrangement_day": [
-        ("onsite who", "working people office today group"), ("onsite people", "working office today"),
+        ("onsite who", "working people office today group"), ("onsite people", "working office today group"),
         ("who working office", "people today group"),
-        ("remote who", "working people today"), ("remote people", "working today"),
+        ("remote who", "working people today group"), ("remote people", "working today group"),
     ],
-    "wellness": [("wellness hours", "available balance left mine break"), ("wellness balance", "mine left available break")],
+    "wellness": [("wellness hours", "available balance left mine break"),
+                 ("wellness hours left", "mine break today available"),
+                 ("wellness balance", "mine left available break today")],
     "wellness_apply": [("wellness request", "break mine hours file"),
                        ("wellness file", "break mine claim hours")],
     "rooms": [("room available", "meeting today")],
