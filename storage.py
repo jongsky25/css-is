@@ -5808,7 +5808,7 @@ def calendar_email_extras(conn, user_id):
 # the old link stop working at once) and removable. What the feed shows is decided when it is
 # fetched, by the same visibility rules as the calendar page, for the token's owner.
 
-FEED_SCOPES = {"mine": "My items (plus what is bureau-wide)", "section": "My section"}
+FEED_SCOPES = {"mine": "My items + bureau-wide", "section": "My section"}
 
 
 def feed_get(conn, user_id):
