@@ -31,7 +31,7 @@ def cases(deadlines, suite):
            for key, name in (("mira", "Mira Luntian"), ("paolo", "Paolo Silangan"))}
     owner = st.get_admin_user(deadlines, "admin@test.local")["id"]
     filing(deadlines, owner, ref_code=PRIVATE, act_title="Cobalt retreat")
-    if suite in ("fresh", "round2", "round3", "round4", "round5", "round6", "round7"):
+    if suite in ("fresh", "round2", "round3", "round4", "round5", "round6", "round7", "round8"):
         if suite == "fresh":
             people = {"bea": "Bea Del Rosario", "joel": "Joel De Leon",
                       "iris": "Iris Rivera", "toni": "Toni Rivera"}
@@ -63,11 +63,16 @@ def cases(deadlines, suite):
                       "pilar": "Pilar De Castro", "anton": "Anton Luna"}
             start = 201
             titles = ("Field visits workshop", "Operations review seminar")
-        else:
+        elif suite == "round7":
             people = {"marco": "Marco Delos Santos", "lina": "Lina Padilla",
                       "celia": "Celia De Vera", "ariel": "Ariel Ramos"}
             start = 221
             titles = ("Planning coordination day", "Budget review session")
+        else:
+            people = {"nina": "Nina Delas Alas", "tom": "Tom Diaz",
+                      "luis": "Luis De Ocampo", "belen": "Belen Flores"}
+            start = 241
+            titles = ("School visits briefing", "Curriculum planning session")
         for key, name in people.items():
             ids[key] = seed(deadlines, name, key + "@example.test")
         viewer_id = st.get_admin_user(deadlines, "viewer@test.local")["id"]
