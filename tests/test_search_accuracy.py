@@ -80,8 +80,8 @@ def record(surface, cases, results, tmp_path, suite):
     losses = regressions(surface, list(cases.values()), ranks)
     assert not losses, losses
     # Keep historical first-run ranks in the CSVs, and protect the gains
-    # made since then on all five completed development sets.
-    if suite in ("development", "holdout", "pages", "services", "fresh"):
+    # made since then on the sets where every target now ranks first.
+    if suite in ("development", "holdout", "pages", "services", "fresh", "round3"):
         assert not {query: rank for query, rank in ranks.items() if rank != 1}
 
 
