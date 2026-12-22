@@ -14,6 +14,12 @@ from tests.test_work_channels_browser import live_app
 DESTINATIONS = {
     "my tasks": "/documents/actions?view=work",
     "Open my tasks": "/documents/actions?view=work",
+    "my to-do list": "/documents/actions?view=work",
+    "my to do list": "/documents/actions?view=work",
+    "my todo list": "/documents/actions?view=work",
+    "Open my to-do list": "/documents/actions?view=work",
+    "Go to my todo": "/documents/actions?view=work",
+    "to-do list": "/documents/actions?view=work",
     "Go to   my calendar": "/calendar",
     "open my room bookings": "/rooms/mine",
     "Open my travel claims": "/travel",
@@ -74,6 +80,9 @@ def test_full_page_navigation_examples(viewer):
 def test_commands_cannot_broaden_search_or_match_incomplete_titles(viewer):
     for query, constraints in [
         ("open my tasks", {"scope": "css"}),
+        ("my to-do list", {"scope": "css"}),
+        ("my todo list", {"category": "documents"}),
+        ("open my to-do list for Friday", {}),
         ("open my tasks", {"category": "documents"}),
         ("open inbox", {}),
         ("ipakita po ang inbox", {}),
@@ -142,6 +151,16 @@ def test_mobile_navigation_before_ask(grid_browser, app_mod, monkeypatch, tmp_pa
             page.screenshot(path=str(tmp_path / "search-onsite.png"))
             field.press("Enter")
             expect(page).to_have_url(base + "/work-arrangement/day")
+            page.locator("#navSearchBtn").tap()
+            with page.expect_response("**/api/search?**"):
+                field.fill("my to-do list")
+            expect(selected).to_have_attribute("href", "/documents/actions?view=work")
+            expect(selected.locator(".pi-title")).to_have_text("My work")
+            page.screenshot(path=tmp_path / "search-todo.png")
+            field.press("Enter")
+            expect(page).to_have_url(base + "/documents/actions?view=work")
+            expect(page.locator('[data-tour="documents-work-views"] [aria-current="page"]')).to_have_text(
+                "Needs my action")
             assert not asked
         finally:
             context.close()

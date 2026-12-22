@@ -997,7 +997,7 @@ def nav_groups_for(user, is_chief=False):
 # Search vocabulary is separate from the menu and AI routing catalog. Only
 # attach phrases after filtering destinations for the current account.
 def _search_spellings(*phrases):
-    """Accept mag-file, mag file and magfile in these page aliases only."""
+    """Accept hyphenated, spaced and joined spellings in these page aliases only."""
     variants = []
     for phrase in phrases:
         variants.append(phrase)
@@ -1011,7 +1011,8 @@ _SEARCH_ALIASES = {
                   "docs", "para sa akin", "mga dokumento ko", "dokumento ko", "docs ko",
                   "pending docs ko", "mga pending docs ko", "pending documents ko",
                   "mga pending na dokumento", "mga dokumentong para sa akin"),
-    "work": ("my tasks", "assigned tasks", "my assignments", "work items", "my to do",
+    "work": ("my tasks", "assigned tasks", "my assignments", "work items",
+             *_search_spellings("my to-do", "my to-do list", "to-do list"),
              "tasks ko", "mga gawain ko", "mga kailangan kong gawin", "gawain ko", "mga task ko",
              "mga tasks ko", "ano ang mga gawain ko", "ano ang tasks ko", "ano ang kailangan kong gawin",
              *_search_spellings("naka-assign sa akin", "mga naka-assign sa akin", "tasks na naka-assign sa akin")),

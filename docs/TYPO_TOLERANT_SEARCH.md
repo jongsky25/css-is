@@ -49,6 +49,11 @@ Selection counts still use the original Colleagues and People sections.
 
 Use **Open my tasks**, **Go to my calendar** or **Buksan ang kalendaryo** in the search box or Full results. The words after **open**, **go to** or **buksan ang** must match a complete page title or one of its known names. Search allows a final question mark and recognizes curly apostrophes in page names. The same account, scope and category restrictions apply.
 
+Search for **my to-do list**, **my to do list** or **my todo list** to open
+**My work**. This takes you to **Shared work → Needs my action**. You can
+also type **Open my to-do list**. The spelling variants apply only to page
+names and leave record searches unchanged.
+
 For **Who is onsite?**, Enter opens the daily roster and **Ask** remains available. A longer question such as **Who is onsite tomorrow?** keeps Ask first. The original text is preserved for record lookup and for anyone choosing Ask. No extra model request is needed for these page matches.
 
 ### Filipino and Taglish commands
