@@ -310,7 +310,7 @@ details.disclosure[open] > summary::before { transform:rotate(90deg); }
 .navgroups { display:flex; gap:.15rem; flex-wrap:wrap; align-items:center; flex:1; }
 .navgroup { position:relative; }
 .navgroup > summary { list-style:none; cursor:pointer; color:var(--soft); font-weight:650;
-        font-size:.92rem; padding:.42rem .8rem; border-radius:var(--rpill);
+        font-size:.9rem; padding:.4rem .62rem; min-height:44px; border-radius:.7rem;
         display:inline-flex; align-items:center; gap:.3rem; user-select:none; }
 .navgroup > summary::-webkit-details-marker { display:none; }
 .navgroup > summary::after { content:"▾"; font-size:.7em; opacity:.7; }
@@ -318,7 +318,7 @@ details.disclosure[open] > summary::before { transform:rotate(90deg); }
 .navgroup.current > summary { background:var(--accent); color:var(--on-accent); }
 .navgroup[open] > summary { background:var(--bg); color:var(--ink); }
 .navgroup.current[open] > summary { background:var(--accent); color:var(--on-accent); }
-.navgroup .menu { position:absolute; top:calc(100% + 4px); left:0; min-width:200px;
+.navgroup .menu { position:absolute; top:calc(100% + 4px); left:0; width:19rem;
         background:var(--surface); border:1px solid var(--line); border-radius:var(--r2);
         box-shadow:var(--shadow-md); padding:.35rem; z-index:30;
         /* Never taller than the screen: a long group (CSS has sixteen entries)
@@ -329,22 +329,42 @@ details.disclosure[open] > summary::before { transform:rotate(90deg); }
 /* Set by app.js when the left-anchored menu above would run off the right
    edge of the screen — flips the anchor so every item stays reachable. */
 .navgroup .menu.menu-flip { left:auto; right:0; }
-.navgroup .menu a { display:block; padding:.45rem .7rem; border-radius:var(--r1);
+.navgroup .menu a { display:block; min-height:44px; padding:.6rem .75rem; border-radius:.65rem;
         text-decoration:none; color:var(--ink); font-size:.9rem; font-weight:550; }
 .navgroup .menu a:hover { background:var(--bg); }
-.navgroup .menu a[aria-current="page"] { background:var(--blue-bg); color:var(--accent-ink); font-weight:700; }
-.navgroup .menu .mhint { display:block; font-size:.72rem; color:var(--soft); font-weight:400; }
+.navgroup .menu a[aria-current="page"] { background:var(--accent-bg); color:var(--accent-ink); font-weight:700; }
+.navgroup .menu .mhint { display:block; font-size:.8rem; line-height:1.4; margin-top:.12rem; color:var(--soft); font-weight:400; }
 /* Sub-headings inside a dropdown. The CSS group carries sixteen destinations —
    without these it would be an undifferentiated list. Presentational only: the
    grouping that matters for assistive tech is the group's own <details>. */
-.navgroup .menu .msec { font-size:.68rem; text-transform:uppercase; letter-spacing:.05em;
-        color:var(--grey); font-weight:800; padding:.5rem .7rem .2rem; }
+.navgroup .menu .msec { font-size:.72rem; text-transform:uppercase; letter-spacing:.05em;
+        color:var(--soft); font-weight:800; padding:.55rem .75rem .2rem; }
 .navgroup .menu .msec:first-child { padding-top:.2rem; }
 /* "More tools": rarely used destinations, collapsed at the end of a group. */
 .msec-more > summary { cursor:pointer; list-style:none; }
 .msec-more > summary::-webkit-details-marker { display:none; }
 .msec-more > summary::after { content:" ▸"; display:inline-block; transition:transform .15s; }
 .msec-more[open] > summary::after { transform:rotate(90deg); }
+/* Long dropdowns use the width of the header and keep each link with its hint. */
+.navgroup[data-wide] { position:static; }
+.navgroup[data-wide] .menu { width:min(43rem,95vw); left:50%; transform:translateX(-50%); padding:.65rem; }
+.navgroup[data-wide] .nav-links { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); column-gap:.6rem; }
+.nav-links > .msec, .nav-links > .msec-more, .nav-links > a:first-child:has(+ .msec) { grid-column:1 / -1; }
+.navgroup .menu .msec-more > summary { display:flex; align-items:center; min-height:44px;
+       font-size:.82rem; text-transform:none; letter-spacing:0; gap:.4rem; color:var(--accent); }
+.navgroup .menu a:focus-visible { outline-offset:-2px; }
+@media (min-width:1025px) and (max-width:1399px) {
+  .navgroup > summary { padding-inline:.38rem; font-size:.85rem; }
+  .topnav .inner { padding-inline:.55rem; }
+  .topnav .inner .right { gap:.25rem; }
+}
+@media (min-width:1025px) and (max-width:1159px) {
+  .topnav .brand .equity-mark { display:none; }
+}
+@media (min-width:1025px) and (max-width:1100px) {
+  .navgroups { gap:.05rem; }
+  .navgroup > summary { gap:.16rem; padding-inline:.28rem; font-size:.82rem; }
+}
 /* Placed after the base rules above so it wins on equal specificity.
    Short screens (small laptops, landscape tablets): drop the hint lines and
    tighten rows so the whole list usually fits without scrolling. */
@@ -355,7 +375,7 @@ details.disclosure[open] > summary::before { transform:rotate(90deg); }
 }
 
 .topnav .right { margin-left:auto; display:flex; gap:.5rem; align-items:center; flex-wrap:wrap; }
-.whoami { font-size:.76rem; color:var(--ink); font-weight:600; background:var(--bg);
+.whoami { max-width:clamp(9rem, 100vw - 74rem, 18rem); overflow:hidden; white-space:nowrap; text-overflow:ellipsis; font-size:.76rem; color:var(--ink); font-weight:600; background:var(--bg);
           border:1px solid var(--line); border-radius:var(--rpill); padding:.2rem .6rem;
           text-decoration:none; }
 a.whoami:hover { border-color:var(--accent); }
@@ -434,17 +454,19 @@ a.whoami:hover { border-color:var(--accent); }
 .equity-credit { display:flex; align-items:center; justify-content:center; gap:.5rem;
   flex-wrap:wrap; margin-top:.4rem; color:var(--soft); font-size:.76rem; }
 
-/* Collapse to the hamburger at 900px, not 780: the four menus plus the icons
-   don't fit one row on a tablet in portrait (820px wrapped to 128px of sticky
-   header). The ☰ sits last so it is the thumb-reachable corner; the
-   "username · role" chip repeats the greeting and profile link on Home, so it
-   goes below 1180px, where it is what pushed the header onto a second row. */
+/* The mobile drawer holds the profile link and the same filtered destinations. */
 .nav-toggle { display:none; }
-@media (max-width:1179px) { .topnav .right .whoami { display:none; } }
-@media (max-width:900px) {
+.whoami .nav-icon { display:none; }
+@media (min-width:1025px) and (max-width:1399px) {
+  .topnav .whoami { display:grid; place-items:center; width:2rem; height:2rem; padding:0; }
+  .whoami span { display:none; }
+  .whoami .nav-icon { display:block; width:1.05rem; height:1.05rem; }
+}
+@media (max-width:1024px) { .topnav .right .whoami { display:none; } }
+@media (max-width:1024px) {
   .navgroups { display:none; }
   .nav-toggle { display:block; order:3; margin-left:0; }
-  .nav-toggle > summary { list-style:none; cursor:pointer; font-size:1.3rem; padding:.2rem .6rem;
+  .nav-toggle > summary { list-style:none; cursor:pointer; display:grid; place-items:center; width:44px; height:44px;
         border:1px solid var(--line); border-radius:var(--r1); }
   .nav-toggle > summary::-webkit-details-marker { display:none; }
   /* Right-side sheet over a dimmed backdrop. dvh tracks the *visible* viewport
@@ -453,68 +475,76 @@ a.whoami:hover { border-color:var(--accent); }
   .nav-toggle[open] .mm-backdrop { display:block; position:fixed; inset:0; z-index:39;
         background:rgba(15,20,30,.45); }
   .nav-toggle[open] .mobile-menu { display:flex; flex-direction:column; position:fixed; top:0; right:0; bottom:0;
-        z-index:40; width:min(22rem,88vw); height:100vh; height:100dvh; background:var(--surface);
+        z-index:40; width:min(23rem,92vw); height:100vh; height:100dvh; background:var(--surface);
         border-left:1px solid var(--line); box-shadow:var(--shadow-md); }
   body:has(.nav-toggle[open]) { overflow:hidden; }
   body:has(.nav-toggle[open]) .sf-float { display:none; }
-  .mm-head { display:flex; align-items:center; justify-content:space-between; flex:none;
-        padding:.5rem .6rem .5rem .9rem; border-bottom:1px solid var(--line); }
-  .mm-title { font-weight:700; color:var(--ink); }
-  .mm-close { min-width:44px; min-height:44px; border:1px solid var(--line); border-radius:var(--r1);
-        background:none; color:var(--ink); font-size:1.1rem; cursor:pointer; }
+  .mm-head, .mm-foot { display:flex; align-items:center; justify-content:space-between; flex:none;
+        padding:.55rem .85rem; gap:.5rem; }
+  .mm-head { border-bottom:1px solid var(--line); padding-left:1.25rem; }
+  .mm-title { font-size:1.22rem; font-weight:750; letter-spacing:-.025em; color:var(--ink); }
+  .mm-close, .mm-logout { min-width:44px; min-height:44px; border:1px solid var(--line);
+        border-radius:.7rem; background:var(--surface); color:var(--ink); cursor:pointer; }
+  .mm-close { display:grid; place-items:center; }
   .mm-scroll { flex:1 1 auto; min-height:0; overflow-y:auto; overscroll-behavior:contain;
-        -webkit-overflow-scrolling:touch; padding:.4rem .6rem; }
-  .mm-grp { border-bottom:1px solid var(--line); }
-  .mm-grp > summary { list-style:none; cursor:pointer; min-height:44px; display:flex; align-items:center;
-        justify-content:space-between; font-size:.78rem; text-transform:uppercase; letter-spacing:.04em;
-        color:var(--soft); font-weight:700; padding:0 .6rem; }
+        -webkit-overflow-scrolling:touch; padding:.65rem .75rem; scroll-padding-block:.65rem; }
+  .mobile-menu { color:var(--ink); overflow-wrap:anywhere; }
+  .mobile-menu a, .mm-btn, .mm-grp > summary {
+        display:flex; align-items:center; min-height:44px; gap:.8rem; padding:.5rem .75rem;
+        border-radius:.75rem; text-decoration:none; color:var(--ink); font:inherit; font-weight:550; }
+  .mm-grp > summary, .mobile-menu .mm-direct {
+        list-style:none; cursor:pointer; min-height:52px; font-weight:650; }
+  .mm-grp > summary small { display:block; font-size:.79rem; color:var(--soft); font-weight:500; }
   .mm-grp > summary::-webkit-details-marker { display:none; }
-  .mm-grp > summary::after { content:"▸"; transition:transform .15s; }
-  .mm-grp[open] > summary::after { transform:rotate(90deg); }
-  .mm-grp[open] > summary { color:var(--ink); }
-  .mm-grp[open] { padding-bottom:.4rem; }
-  .mobile-menu .msec { font-size:.68rem; letter-spacing:.03em; color:var(--grey);
-        margin:.45rem 0 .1rem .6rem; font-weight:700; }
-  .mobile-menu .msec-more > summary { display:flex; align-items:center; min-height:44px; margin:0; padding:0 .6rem; }
-  .mobile-menu a, .mobile-menu .mm-btn { display:flex; align-items:center; min-height:44px; padding:.4rem .6rem;
-        border-radius:var(--r1); text-decoration:none; color:var(--ink); font-weight:550; }
-  .mobile-menu a:hover, .mobile-menu .mm-btn:hover { background:var(--bg); }
-  .mobile-menu a[aria-current="page"] { background:var(--blue-bg); color:var(--accent-ink); font-weight:700; }
-  .mobile-menu .mm-btn { border:0; background:none; font:inherit; font-weight:550; cursor:pointer; }
-  .mobile-menu .mm-set { display:flex; flex-direction:column; gap:.7rem; padding:.2rem .6rem .4rem; }
-  .mm-foot { flex:none; border-top:1px solid var(--line); background:var(--surface);
-        padding:.6rem .8rem calc(.6rem + env(safe-area-inset-bottom)); }
-  .mm-who { font-size:.72rem; text-transform:uppercase; letter-spacing:.04em; color:var(--soft);
-        font-weight:700; margin-bottom:.4rem; overflow-wrap:anywhere; }
-  .mm-chips { display:flex; gap:.4rem; margin-bottom:.5rem; }
-  .mobile-menu .mm-chips > a, .mobile-menu .mm-chips > .mm-btn { flex:1 1 0; justify-content:center; text-align:center; font-size:.82rem;
-        border:1px solid var(--line); padding:.3rem .4rem; }
-  /* Display settings: a ⚙ chip in the footer row; its panel opens upward over the
-     nav list so the footer (and Log out) never grows or moves. */
-  .mm-foot { position:relative; }
-  .mm-disp { flex:none !important; }
-  .mm-disp > summary { list-style:none; cursor:pointer; display:flex; align-items:center; justify-content:center;
-        min-width:44px; min-height:44px; border:1px solid var(--line); border-radius:var(--r1);
-        color:var(--ink); font-size:1.1rem; }
-  .mm-disp > summary::-webkit-details-marker { display:none; }
-  .mm-disp[open] > summary { background:var(--accent-bg); border-color:var(--accent); }
-  .mm-disp > .mm-set { position:absolute; left:.8rem; right:.8rem; bottom:100%; max-height:60dvh; overflow-y:auto;
-        background:var(--surface); border:1px solid var(--line); border-radius:var(--r2);
-        box-shadow:var(--shadow-md); padding:.8rem; }
-  .mobile-menu .mm-logout { display:flex; width:100%; min-height:44px; align-items:center;
-        justify-content:center; background:var(--accent); color:var(--on-accent);
-        font-family:inherit; font-size:inherit; font-weight:700; border:0; border-radius:var(--r1); cursor:pointer; }
-  .mobile-menu .mm-logout:hover { background:var(--accent-ink); }
+  .mm-grp > summary::after { content:""; flex:none; margin:0 .2rem 0 auto; width:.45rem; height:.45rem;
+        border-right:2px solid var(--soft); border-bottom:2px solid var(--soft); transform:rotate(-45deg); }
+  .mm-grp[open] > summary::after { transform:rotate(45deg); }
+  .mobile-menu .nav-icon { flex:none; color:var(--accent); }
+  .mm-grp[open] { padding-bottom:.3rem; }
+  .mm-grp[open] > summary { margin-bottom:.25rem; }
+  .mm-grp[open] > summary, .mobile-menu a:hover, .mm-btn:hover, .mm-grp > summary:hover,
+  .mm-close:hover, .mm-logout:hover { background:var(--surface-2); }
+  .mm-btn { width:100%; border:0; background:none; text-align:left; cursor:pointer; }
+  .mm-grp a, .mm-btn { padding-left:2.85rem; font-size:.93rem; }
+  .mobile-menu a[aria-current="page"] { background:var(--accent-bg); color:var(--accent-ink); font-weight:750; }
+  .mobile-menu a[aria-current="page"]::after { content:""; flex:none; margin-left:auto; width:.45rem; height:.45rem;
+        background:var(--accent); border-radius:50%; }
+  .mobile-menu .msec { margin:.6rem .75rem .05rem 2.85rem; font-size:.76rem; color:var(--soft); font-weight:700; }
+  .mobile-menu .msec-more > summary { display:flex; gap:.35rem; align-items:center; min-height:44px;
+        margin-block:0; font-size:.9rem; color:var(--accent); }
+  .mm-tools { margin-top:.65rem; padding-top:.65rem; border-top:1px solid var(--line); }
+  .mm-set { display:grid; gap:.8rem; padding:.7rem .6rem; }
+  .mm-set .seg-ctl button { padding-inline:.2rem; min-height:44px; }
+  .mm-set .swatch-ctl { justify-content:space-between; gap:.4rem; padding:.35rem; }
+  .mm-set .swatch-ctl button { width:30px; height:30px; }
+  .mm-foot { padding-bottom:calc(.55rem + env(safe-area-inset-bottom)); border-top:1px solid var(--line);
+        background:var(--surface-2); }
+  .mobile-menu .mm-profile { padding:.3rem; font-size:.92rem; min-width:0; gap:.6rem; font-weight:700; }
+  .mm-profile span { min-width:0; }
+  .mm-profile small { display:block; font-weight:500; color:var(--soft); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .mobile-menu .mm-profile:hover { text-decoration:underline; }
+  .mm-logout { font:inherit; font-weight:650; white-space:nowrap; font-size:.87rem; padding:.45rem .8rem; }
   .topnav .right { flex-wrap:nowrap; gap:.35rem; }
+  .topnav .inner { gap:.3rem; }
+}
+@media (max-width:1024px) and (max-height:480px) {
+  .mm-head, .mm-foot { padding-block:.2rem; }
+  .mm-profile small { display:none; }
 }
 /* Phones: one row — logo · search · bell · ☰. Display settings, help/tour and
    Log out live inside the ☰ menu (Log out was in both places before). */
 @media (max-width:640px) {
   .topnav .right .settings, .topnav .right .logout { display:none; }
 }
-@media (max-width:359px) {   /* the smallest phones: tighten the logo so the row still fits */
-  .topnav .inner { padding-left:.6rem; padding-right:.6rem; }
+@media (max-width:429px) {
+  :root[data-textscale="lg"] .brand .equity-mark { display:none; }
+}
+@media (max-width:389px) {   /* leave room for the controls beside the logo */
+  .topnav .inner { padding-left:.5rem; padding-right:.5rem; }
   .brand { font-size:.92rem; margin-right:0; }
+  .mm-scroll { padding-block:.4rem; }
+  .mm-tools { padding-top:.4rem; margin-top:.4rem; }
+  .mm-grp > summary, .mobile-menu .mm-direct { min-height:46px; padding-block:.35rem; }
   .brand .equity-mark { display:none; }
 }
 
