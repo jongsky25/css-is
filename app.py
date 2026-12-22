@@ -1048,6 +1048,7 @@ def search_index_for(user, is_chief=False, records_access=False):
 
 
 templates.env.globals["nav_groups_for"] = nav_groups_for
+templates.env.globals["notification_groups"] = oc.notification_groups
 templates.env.globals["search_index_for"] = search_index_for
 
 
