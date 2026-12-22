@@ -1,3 +1,26 @@
+## Document and expense search follow-up — December 22, 2026
+
+[PR #963](https://github.com/jongsky25/css-is/pull/963) targets main from
+`release/office-search`. The user requested the combined search release
+once checks pass. This includes the previous mobile candidate #937 and
+analytics work. Do not separately merge the older component PRs.
+
+Commit `2efc28fa` covers the 14 missed [document and expense searches](TYPO_TOLERANT_SEARCH.md#questions-about-documents-and-expenses).
+The [follow-up](../evaluations/search/README.md#document-and-expense-follow-up)
+recovered all 14 in Full results without changing the frozen evaluation
+or its original scores. Commit `5e4e9766` adds 12 more navigation examples
+and exercises the original Ask option and qualified searches. Both
+targeted WebKit journeys passed. No physical phone test. Release metadata,
+dependency fingerprints, vendor integrity and AI evaluation contract passed.
+
+The [initial PR audit](https://github.com/jongsky25/css-is/actions/runs/51046850521/job/157608690871)
+flagged Pillow 13.0.0. The [upstream advisory](https://github.com/advisories/GHSA-rr9w-vmjp-9cg9)
+references a source fix, but PyPI has no patched distribution yet.
+Use the [locked dependency procedure](DEPENDENCIES.md) once a fixed
+wheel ships. Verify the latest PR head, checks and main base before merging.
+Keep audit and deployment safeguards in place, then verify the backup,
+deployment, live version and health. Leave the shared preview unchanged.
+
 ## Fresh search evaluation and main release request — December 22, 2026
 
 The user requested an independent evaluation and a merge into main.

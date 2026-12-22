@@ -63,6 +63,32 @@ Keep this new set as a regression check after the first run.
 - Use a new set of independently written staff tasks before making a
   broader accuracy claim. Avoid collecting raw personal searches.
 
+## Document and expense follow-up
+
+Commit `2efc28fa` extends [document and expense questions](../../docs/TYPO_TOLERANT_SEARCH.md#questions-about-documents-and-expenses)
+after the independent comparison. The [104 examples](fresh.csv), expected
+links and recorded first-run ranks are unchanged. Treat this follow-up as
+a regression check on known wording.
+
+| Destination | Missing before | Recovered in Full results |
+| --- | ---: | ---: |
+| Document register | 3 | 3 |
+| Documents waiting for review | 4 | 4 |
+| My travel claims | 3 | 3 |
+| Supplies | 4 | 4 |
+
+On the same 104 queries, Full results went from 65 to 79 first-place
+links (76.0%). All 26 document and expense requests ranked first.
+The other 78 ranks were unchanged. Use the original 65/104 score when
+describing the first test of unfamiliar wording.
+
+The [navigation tests](../../tests/test_search_page_intent.py) exercise
+additional variants on mobile and in Full results. They check that a page
+shortcut respects category and CSS scope and leaves qualified requests
+such as “Where are my travel claims TF-2610-1234?” to record search.
+A direct link does not indicate whether any documents are pending or
+any claim has been paid.
+
 ## Independent phrase check
 
 On `f81fd18f` (#950), the original 112 development examples all ranked first
