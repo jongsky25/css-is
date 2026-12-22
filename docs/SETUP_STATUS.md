@@ -14,28 +14,6 @@ No physical phone test, deployment or merge authorization for Home.
 Next, review the Me comparison and refine this feature before release.
 The next proposed feature is Home → Team.
 
-## UX review 1 — Staff sign-in, December 21, 2026
-
-Branch `ux/staff-sign-in` from `afbf1dd1`. See the [before and after mockups](design/staff-sign-in.pdf).
-The `/login` template uses the shared public settings and theme tokens, with
-a shared office illustration of the cream rabbit, tabby cat and golden owl.
-The user chose the Office Connect world direction. The public page selects one
-WebP on render using office time (day from 05:00 until 18:00). It uses public
-holiday decorations for October 31, December 1–30 and December 31–January 7.
-These are calendar defaults independent of signed-in appearance schedules.
-The first administrator sees the eight-character rule before submitting.
-Authentication, permissions, redirects and survey forms are unchanged.
-
-The isolated cloud test command covered `test_login_layout`, `test_auth_rbac`,
-`test_shared_accessibility` and `test_browser_security_ux` (112 checks), plus
-a temporary screenshot capture (one check). Chromium used synthetic data.
-[PR #935](https://github.com/jongsky25/css-is/pull/935) passed the full
-[required CI checks](https://github.com/jongsky25/css-is/actions/runs/50843288660)
-and [avatar acceptance](https://github.com/jongsky25/css-is/actions/runs/50843288671).
-The owner requested merge. Merged at `9b0c0730`. The guarded
-[13.07 deployment](https://github.com/jongsky25/css-is/actions/runs/50847917965)
-passed through diagnostics. No physical phone test.
-
 ## UX review 4 — Navigation, December 22, 2026
 
 Branch `ux/navigation` from `079ba9d4`, implementation `e10e57db`.
@@ -62,6 +40,28 @@ covered widths from 320 to 1600 pixels. No physical phone test or release.
 JavaScript syntax, whitespace, release note and lock fingerprint checks passed.
 Next, review the comparison and refine navigation before merging.
 The next proposed feature is the notification bell and its list of updates.
+
+## UX review 1 — Staff sign-in, December 21, 2026
+
+Branch `ux/staff-sign-in` from `afbf1dd1`. See the [before and after mockups](design/staff-sign-in.pdf).
+The `/login` template uses the shared public settings and theme tokens, with
+a shared office illustration of the cream rabbit, tabby cat and golden owl.
+The user chose the Office Connect world direction. The public page selects one
+WebP on render using office time (day from 05:00 until 18:00). It uses public
+holiday decorations for October 31, December 1–30 and December 31–January 7.
+These are calendar defaults independent of signed-in appearance schedules.
+The first administrator sees the eight-character rule before submitting.
+Authentication, permissions, redirects and survey forms are unchanged.
+
+The isolated cloud test command covered `test_login_layout`, `test_auth_rbac`,
+`test_shared_accessibility` and `test_browser_security_ux` (112 checks), plus
+a temporary screenshot capture (one check). Chromium used synthetic data.
+[PR #935](https://github.com/jongsky25/css-is/pull/935) passed the full
+[required CI checks](https://github.com/jongsky25/css-is/actions/runs/50843288660)
+and [avatar acceptance](https://github.com/jongsky25/css-is/actions/runs/50843288671).
+The owner requested merge. Merged at `9b0c0730`. The guarded
+[13.07 deployment](https://github.com/jongsky25/css-is/actions/runs/50847917965)
+passed through diagnostics. No physical phone test.
 
 ## Office Connect search review — December 21, 2026
 
