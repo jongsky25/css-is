@@ -12,6 +12,18 @@ from tests.test_work_channels_browser import live_app
 
 # Only public navigation labels and invented commands, never recorded queries.
 DESTINATIONS = {
+    "Where can I trace a document?": "/documents",
+    "Paano ko masusundan ang galaw ng mga dokumento?": "/documents",
+    "Saan ako mag-track ng document?": "/documents",
+    "Which documents are pending my review?": "/documents/actions",
+    "Alin sa mga papeles ang nasa akin?": "/documents/actions",
+    "May pending na documents pa ba ako?": "/documents/actions",
+    "Where can I find my travel reimbursements?": "/travel",
+    "Nasaan na ang kahilingan kong mabayaran sa paglalakbay?": "/travel",
+    "Nasaan ang mga travel claims ko?": "/travel",
+    "May I order stationery?": "/supplies",
+    "Kailangan ko ng mga gamit sa tanggapan": "/supplies",
+    "Pwede mag-request ng office supplies?": "/supplies",
     "Change my profile photo": "/me",
     "Baguhin ang litrato ko": "/me",
     "I-update ang aking profile pic": "/me",
@@ -125,6 +137,14 @@ def test_full_page_navigation_examples(viewer):
 
 def test_commands_cannot_broaden_search_or_match_incomplete_titles(viewer):
     for query, constraints in [
+        ("where are my travel claims?", {"scope": "css"}),
+        ("papers for my review", {"category": "documents"}),
+        ("request ng office materials", {"category": "people"}),
+        ("how do I trace my document DOC-123?", {}),
+        ("may pending docs ba ako sa Cebu?", {}),
+        ("where are my travel claims TF-2610-1234?", {}),
+        ("nasaan ang travel claims ni Mira?", {}),
+        ("can I request office supplies for Monday?", {}),
         ("edit profile picture", {"category": "people"}),
         ("office announcements", {"scope": "css"}),
         ("palitan ang profile pic ni Mira", {}),
@@ -261,7 +281,10 @@ def test_mobile_navigation_before_ask(grid_browser, app_mod, monkeypatch, tmp_pa
                           "i-track ang dokumento DOC-123", "profile ko ni Mira",
                           "patingin ng docs ko DOC-123", "tasks assigned to me by Paolo",
                           "upcoming meetings with Mira", "show open my paperwork",
-                          "palitan ang profile pic ni Mira", "mga anunsyo sa tanggapan kahapon"):
+                          "palitan ang profile pic ni Mira", "mga anunsyo sa tanggapan kahapon",
+                          "how do I trace my document DOC-123?", "may pending docs ba ako sa Cebu?",
+                          "where are my travel claims TF-2610-1234?", "nasaan ang travel claims ni Mira?",
+                          "can I request office supplies for Monday?"):
                 assert not page.evaluate("q => CSSSearch.search(q).length", query), query
             assert not page.evaluate("CSSSearch.search('pending docs ko', 'css').length")
             assert page.evaluate("CSSSearch.search('ulat ng activities', 'css')[0].url") == "/reports?type=2"
@@ -320,6 +343,10 @@ def test_phone_tracking_travel_and_schedules(grid_browser, app_mod, monkeypatch,
             results = page.locator("#cmdkResults")
             selected = results.locator("a[aria-selected=true]")
             for name, query, target in [
+                ("trace", "How do I trace my document?", "/documents"),
+                ("pending", "May pending docs ba ako?", "/documents/actions"),
+                ("travel", "Travel claims ko nasaan na?", "/travel"),
+                ("supplies", "Can I request office supplies?", "/supplies"),
                 ("claims", "Patingin ng travel reimbursements ko", "/travel"),
                 ("schedule", "Work schedule ko", "/work-arrangement"),
                 ("file", "Magsumite ng iskedyul ng trabaho", "/work-arrangement/file"),
@@ -330,8 +357,9 @@ def test_phone_tracking_travel_and_schedules(grid_browser, app_mod, monkeypatch,
                 _fill_search(page, field, query)
                 expect(results.locator(".palette-loading")).to_have_count(0)
                 expect(selected).to_have_attribute("href", target)
+                if query.endswith("?"):
+                    expect(results.locator("a[data-ask]")).to_contain_text(query)
                 page.screenshot(path=tmp_path / f"tracking-{name}.png")
-            expect(results.locator("a[data-ask]")).to_contain_text("Where can I track a document?")
             field.press("Enter")
             expect(page).to_have_url(base + "/documents")
             assert not asked

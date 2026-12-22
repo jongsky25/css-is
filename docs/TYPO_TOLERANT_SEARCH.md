@@ -82,6 +82,22 @@ a match prevent the shortcut. Spelling suggestions can also check individual
 multiword aliases of these pages when the first word matches exactly.
 For example, **my documetns** offers Documents as a **Close match**.
 
+### Questions about documents and expenses
+
+Use global Search for the following requests. Choose **Ask** to keep the
+question if you need more than the link.
+
+| Task | English | Filipino or Taglish |
+| --- | --- | --- |
+| Track a document in the register | How do I trace my document? | Saan mag-track ng docs? |
+| Review pending papers | Papers for my review | May pending docs ba ako? |
+| Look up your travel claims | Where are my travel claims? | Travel claims ko nasaan na? |
+| Find the supplies request page | Can I request office supplies? | Kailangan ko ng papel at panulat |
+
+Opening a page leaves requests unsubmitted. For a particular document
+or claim, search by its reference. A name, date or reference appended
+to these phrases prevents a page shortcut.
+
 ### Profile photos and office announcements
 
 | Destination | English | Filipino | Taglish |
