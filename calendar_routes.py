@@ -259,11 +259,16 @@ def build_calendar_page(conn, user, today, q, *, base="/calendar", layout_key="v
         page['quick']['next'] = qs(day=selected.isoformat())
     elif layout == "month":
         grid = oc.month_grid(items, m.year, m.month, today)
-        hidden += [(layout_key, "month"), ("month", m.strftime("%Y-%m"))]
-        page.update(grid=grid, weekdays=oc.WEEKDAY_NAMES,
+        # A compact-month date can be in the leading or trailing days of the grid.
+        default_day = today if (m.year, m.month) == (today.year, today.month) else m
+        selected = next((d["iso"] for w in grid["weeks"] for d in w["days"]
+                         if d["iso"] == q.get("day")), default_day.isoformat())
+        hidden += [(layout_key, "month"), ("month", m.strftime("%Y-%m")), ("day", selected)]
+        page["quick"]["next"] = qs(day=selected)
+        page.update(grid=grid, weekdays=oc.WEEKDAY_NAMES, month_items=items,
                     is_today_window=(m.year, m.month) == (today.year, today.month),
                     range_label=f"{grid['title']} · {n} {noun}",
-                    add_day=(today if (m.year, m.month) == (today.year, today.month) else m).isoformat())
+                    add_day=selected)
     elif searching:
         # A search reads like a list of matches through the year, not a two-week window: only days that
         # have a match, and "earlier / later" step a whole year.

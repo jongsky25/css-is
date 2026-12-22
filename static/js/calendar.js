@@ -16,6 +16,22 @@ function tappedOutside(dialog, e) {
       });
     });
   }
+  // In-place date changes in Week and Month must also reach Add, filters and the return URL.
+  document.addEventListener('calendar:day', function (event) {
+    var date = event.detail;
+    var add = document.querySelector('.cal-add');
+    var quick = document.querySelector('.cal-quick-open');
+    var filterDay = document.querySelector('#cal-f input[name=day]');
+    var back = document.querySelector('#cal-quick input[name=next]');
+    if (add) add.href = '/calendar/new?day=' + date;
+    if (quick) quick.dataset.date = date;
+    if (filterDay) filterDay.value = date;
+    if (back) {
+      var url = new URL(back.value, location.href);
+      url.searchParams.set('day', date);
+      back.defaultValue = url.pathname + url.search;
+    }
+  });
   var key = document.querySelector("details[data-key]");
   if (key && window.matchMedia("(min-width:641px)").matches) key.open = true;
   // On a phone the layout switch scrolls sideways; keep the chosen one in sight.

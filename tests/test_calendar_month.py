@@ -130,7 +130,9 @@ def test_month_view_renders_bars_across_weeks_with_cuts(viewer, conn):
     eid = make(conn, "Trip", "2026-10-08", end_date="2026-10-14", kind="travel")
     html = viewer.get("/calendar?view=month&month=2026-10").text
     assert "October 2026" in html and ">Sun<" in html and ">Sat<" in html
-    assert html.count(f'href="/calendar/entries/{eid}"') == 2            # one bar in each week
+    compact, desktop = html.split('class="cal-month"')
+    assert desktop.count(f'href="/calendar/entries/{eid}"') == 2       # one bar in each week
+    assert compact.count(f'href="/calendar/entries/{eid}"') == 1       # one reusable preview row
     assert "cut-r" in html and "cut-l" in html
 
 
@@ -140,6 +142,7 @@ def test_month_view_marks_status_and_shows_times_and_holidays(viewer, conn):
     st.set_holiday(conn, date(2026, 10, 14), "CALMO Holiday", "special")
     html = viewer.get("/calendar?view=month&month=2026-10").text
     assert "(tentative)" in html and "<b>13:30</b>" in html and "★ CALMO Holiday" in html
+    assert 'aria-label="Add on 2026-10-14 · CALMO Holiday"' in html
 
 
 def test_plus_n_more_links_to_that_days_agenda(viewer, conn):
@@ -261,3 +264,19 @@ def test_every_compact_day_names_itself_for_a_screen_reader(viewer):
     html = viewer.get("/calendar?view=month&month=2026-10").text.split('class="cal-mgrid"')[1]
     cells = html.count('class="cal-mday')
     assert cells >= 28 and html.count('aria-label="') >= cells
+
+
+def test_compact_preview_uses_only_visible_filtered_items_and_a_date_in_the_grid(viewer, conn):
+    other = st.get_admin_user(conn, "encoder@test.local")["id"]
+    make(conn, "Hidden", "2026-10-06", kind="travel", audience="people", people=[other], by="encoder@test.local")
+    make(conn, "Visible <b>trip</b>", "2026-10-06", kind="travel")
+    make(conn, "Filtered", "2026-10-06")
+    url = "/calendar?view=month&month=2026-10&scope=bureau&kind=travel&day="
+    page = viewer.get(url + "2026-10-06")
+    assert page.context["add_day"] == "2026-10-06"
+    assert "day=2026-10-06" in page.context["quick"]["next"]
+    preview = page.text.split('class="cal-month-preview"')[1].split("</section>")[0]
+    assert "CALMO Visible &lt;b&gt;trip&lt;/b&gt;" in preview
+    assert "CALMO Hidden" not in preview and "CALMO Filtered" not in preview
+    assert viewer.get(url + "2026-09-27").context["add_day"] == "2026-09-27"
+    assert viewer.get(url + "2025-09-27").context["add_day"].startswith("2026-10-")
