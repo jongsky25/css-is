@@ -1,3 +1,30 @@
+## Filipino and Taglish search — December 22, 2026
+
+Branch `feat/search-filipino` from [#942](https://github.com/jongsky25/css-is/pull/942)
+at `3c135dcd`. Commit `85b0053e` adds [page phrases and polite commands](TYPO_TOLERANT_SEARCH.md#filipino-and-taglish-commands)
+within the existing scope and permission filters. Date and balance queries
+open relevant pages. The general calendar link does not preselect tomorrow.
+No AI, record access or telemetry changes.
+
+The [benchmark comparison](../evaluations/search/README.md#filipino-and-taglish-navigation-comparison)
+uses the original 112 queries and expected destinations. Mobile first place
+increased from 96 to 107, and Full results from 98 to 109. All 37 Filipino
+and mixed examples now select the intended page first. No measured rank
+fell. This is a curated regression set that guided the changes.
+
+The final benchmark, navigation and Home run passed 16 tests. Both selected
+WebKit journeys passed, including all 44 immediate Enter examples. The
+shuffled regression run passed 55 tests. All 224 benchmark ranks and first
+choices were identical after adding extra booking, meal, wellness and AWA
+spellings. Verified the interactive comparison on Chromium from 320 to
+1280 pixels. No physical phone test. Syntax, release note, whitespace and
+AI evaluation contract checks passed.
+
+Next, review the new phrases with staff. Keep this change in draft and
+verify it against main after #942 lands. The mobile release #937 is the
+only approved search release. Its Pillow dependency blocker remains open.
+The shared preview is reserved for mobile review. No production change.
+
 ## Search accuracy baseline — December 22, 2026
 
 Branch `test/search-accuracy` from [#940](https://github.com/jongsky25/css-is/pull/940)

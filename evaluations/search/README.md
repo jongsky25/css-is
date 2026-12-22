@@ -27,6 +27,28 @@ conference room free?”. Both interfaces show reporting profiles before staff
 profiles for two exact names. The benchmark expects a colleague profile for
 these tasks. A reporting task could reasonably prefer the other result.
 
+## Filipino and Taglish navigation comparison
+
+Commit `85b0053e` uses the same 112 queries, target links and scoring rules
+as the baseline. A gain means that a previously missing destination appears
+first. No query lost rank.
+
+| Interface | First before | First after | Top three after | Missing after |
+| --- | ---: | ---: | ---: | ---: |
+| Mobile search | 96 | 107 | 111 | 1 |
+| Full results | 98 | 109 | 111 | 1 |
+
+All 14 Filipino and 23 mixed-language examples found their target first.
+The changes were informed by these examples. These numbers describe this
+set, without estimating how well unfamiliar questions will work. The
+[navigation tests](../../tests/test_search_page_intent.py) separately exercise
+21 additional phrasings beyond the benchmark and guard the new direct matches.
+
+The one remaining miss is “my to-do list”. The two names still rank reporting
+profiles above colleague profiles, and two English questions still place Ask
+first on mobile. Calendar and Wellness matches open their pages. A high
+rank does not establish a particular meeting date or remaining balance.
+
 ## Reproduce
 
 Use the [isolated cloud setup](../../docs/CLOUD_WORKSPACE.md). From the repo
