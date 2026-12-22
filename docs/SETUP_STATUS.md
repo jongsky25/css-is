@@ -465,6 +465,26 @@ Next, review draft CI and check training on physical phones.
 The shared preview is unchanged. Merging Smart Training Coach
 requires separate authorization.
 
+## UX review 17 — Calendar colours, December 22, 2026
+
+Review branch `ux/calendar-colours` from `079ba9d4`. Implementation `5d81d4f6`.
+[Phone and desktop comparison](design/calendar-colours.pdf) uses synthetic
+units and accounts. The directory pairs swatches with colour names and assignment
+status. A section head or acting OIC sees their editable sections first.
+Administrators can see which unit would lose a default before saving. The Word
+guide shows the highlight names and shading codes used by the existing importer.
+Colour rules, access checks, the palette and the import logic remain unchanged.
+
+176 targeted checks passed, plus two Chromium journeys for filtering, preview,
+reassignment, release and the form with JavaScript disabled.
+19 colour and browser checks also passed on a temporary local combination
+with the 14 pending UX branches.
+Reviewed 320, 390, 768 and 1366 pixel layouts including light, dark and high
+contrast with larger text. Release note, dependency lock inputs, JavaScript
+syntax and whitespace checked. No physical phone or hosted preview. The branch
+is for review with no merge or deployment. Next proposed feature is Calendar
+nicknames.
+
 ## Practice This Shot — December 20, 2026
 
 [Interactive Replays #914](https://github.com/jongsky25/css-is/pull/914)
