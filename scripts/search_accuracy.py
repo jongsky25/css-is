@@ -4,7 +4,8 @@ import csv
 from pathlib import Path
 
 CASES = Path(__file__).resolve().parents[1] / "evaluations/search/cases.csv"
-SUITES = {"development": CASES, "holdout": CASES.with_name("holdout.csv")}
+SUITES = {"development": CASES, "holdout": CASES.with_name("holdout.csv"),
+          "pages": CASES.with_name("pages.csv")}
 SURFACES = ("mobile", "full")
 
 
@@ -15,8 +16,9 @@ def read_rows(path):
 
 def load_cases(suite="development"):
     cases = read_rows(SUITES[suite])
-    if len(cases) < 100 or len({r["query"].strip().casefold() for r in cases}) != len(cases):
-        raise ValueError("Expected at least 100 unique queries")
+    minimum = 24 if suite == "pages" else 100
+    if len(cases) < minimum or len({r["query"].strip().casefold() for r in cases}) != len(cases):
+        raise ValueError(f"Expected at least {minimum} unique queries")
     for row in cases:
         if (not row["area"] or not row["language"] or not row["query"].strip()
                 or not row["target"].startswith("/") or row["target"].startswith("//")
