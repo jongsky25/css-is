@@ -8,6 +8,13 @@ When page suggestions have the same spelling cost, a match in the page
 title comes before a mention in keywords. For example, **wellnss** suggests
 **My wellness break** ahead of the home page. Both remain spelling suggestions.
 
+A single eight-letter word with a misplaced double letter can also
+suggest a page. For example, **welnesss** suggests **My wellness break**.
+The letters must stay in the same order when repeated letters are
+collapsed, with exactly two edits between words of equal length.
+This extra check applies only to visible page titles. Names, records,
+keywords and identifiers retain their existing spelling rules.
+
 ## What is searched approximately
 
 - Page navigation: the current request's capability-filtered navigation catalog, using title, hint, keywords and section.
@@ -72,6 +79,12 @@ the trends in ratings** opens Trends. Ordering supplies leads to Supplies,
 while placing an order for meeting food leads to the meal form. These
 shortcuts do not place orders. Adding a name, reference, place or date
 outside a supported request keeps the regular search behavior.
+
+**Which rooms did I book?** opens personal bookings. **Reserve a meeting
+room** cannot trigger that shortcut. **Where do I place a meal order?**
+opens a new order, while **Show my meal order history** opens past orders.
+**Paano ko papalitan ang aking larawan?** opens the user's own profile.
+**Sino ang nasa tanggapan natin ngayon?** opens today's roster.
 
 The [vocabulary and page rules](../search_intents.py) are shared by the
 search button and Full results. The vocabulary maps synonyms in English,
