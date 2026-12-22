@@ -598,6 +598,28 @@ Next, review draft CI and try the 4–4 serve and rematch on physical
 phones. The shared preview is unchanged. Live Clutch awaits separate
 merge authorization.
 
+## UX review 21 — Conference room availability and requests, December 22, 2026
+
+Review branch `ux/room-board` from `079ba9d4`. Implementation `8a04eec2`.
+The [phone and desktop comparison](design/room-board.pdf) uses synthetic
+bookings and accounts. The board counts free hours separately from pending
+requests. The phone view keeps the linked day in view. The request panel
+shows the selected hours, availability and meal deadline. For conflicts
+and pending hours, staff can try a free range of the same length on the
+same day. Only the existing submit actions send a request or booking.
+Approval rules, standby, access to staff booking tools and the visibility
+of meeting titles are unchanged.
+
+118 isolated room and tour checks passed, plus 14 Chromium checks covering
+the narrow grid, suggestions, repeat and meal guidance, conflicts, focus,
+desktop dragging and submission without JavaScript. A temporary local
+combination with the 18 pending UX branches passed 20 checks.
+Reviewed phone, tablet and desktop layouts from 320 to 1680 pixels in
+Chromium, including dark mode and larger high contrast text. Checked the
+six-page PDF, interactive comparison, release note, dependency lock inputs,
+JavaScript syntax and whitespace. No physical phone test, hosted preview,
+merge or deployment. Next proposed feature is Conference room → My reservations.
+
 ## Live Rivalries — December 19, 2026
 
 [Medal Collection #910](https://github.com/jongsky25/css-is/pull/910)
