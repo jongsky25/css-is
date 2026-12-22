@@ -552,7 +552,7 @@ class _LiveDoubles:
                 self.publish()
                 return
 
-    def action(self, uid, action, side, call, mode):
+    def action(self, uid, action, side, call, mode, partner):
         if uid not in _people:
             return "not_here"
         if playing(uid):
@@ -587,9 +587,21 @@ class _LiveDoubles:
                 self.teams = [[], []]
                 self.cancel()
                 _start(teams[0][0], teams[1][0], teams=teams, mode=mode)
-        elif action == "join":
+        elif action in ("join", "team_up", "join_partner"):
             if type(side) is not int or side not in (0, 1):
                 return "kind"
+            if action in ("team_up", "join_partner"):
+                # Never move another player, replace a partner or cancel a live vote.
+                if type(partner) is not int or partner == uid or partner not in _people:
+                    return "not_here"
+                expected = [partner] if action == "join_partner" else []
+                if self.entered(uid) or self.rematch or self.teams[side] != expected:
+                    return "pairs_stale"
+                if self.entered(partner) and partner not in self.teams[side]:
+                    return "pairs_stale"
+                if (_people[partner]["activity"] not in ("rest", "watching") or
+                        partner in _king.line or _tournament.entered(partner)):
+                    return "pairs_busy"
             if uid in self.teams[side]:
                 return None
             if len(self.teams[side]) == 2:
@@ -615,6 +627,8 @@ class _LiveDoubles:
         else:
             return "kind"
         self.publish()
+        if action == "team_up" and not self.entered(partner):
+            _publish({"type": "partner", "from": uid, "side": side}, recipient=partner)
         return None
 
 
@@ -628,8 +642,8 @@ def _doubles_mode(showdown, round_robin):
 
 
 def pairs_action(user_id: int, action: str, side: int | None = None, call: str = "",
-                 showdown: bool = False, round_robin: bool = False) -> str | None:
-    return _pairs.action(user_id, action, side, call, _doubles_mode(showdown, round_robin))
+                 showdown: bool = False, round_robin: bool = False, partner: int | None = None) -> str | None:
+    return _pairs.action(user_id, action, side, call, _doubles_mode(showdown, round_robin), partner)
 
 
 def _side(uid):
@@ -693,6 +707,12 @@ def _standings():
     return ordered
 
 
+def _start_partnerships():
+    # A fixed pair keeps its totals through a series. Round Robin starts a
+    # separate line for each lineup, including after a reconnect.
+    _match["partnerships"].append(dict(best=0, covers=[0, 0], drives=[0, 0]))
+
+
 def _rotate_teams(scorer):
     games = _match["rotation"]
     teams = _match["teams"]
@@ -709,6 +729,7 @@ def _rotate_teams(scorer):
     _match.update(teams=teams, a=sides[0], b=sides[1], score=dict.fromkeys(sides, 0),
                   deficit=dict.fromkeys(sides, 0), energy=dict.fromkeys(_match["stats"], 0),
                   chemistry={uid: dict(links=(), drives=0) for uid in sides})
+    _start_partnerships()
     _doubles_serve(d if len(games) == 1 else c)
     _arm_shot(READY_SECONDS + GAME_BREAK_SECONDS)
     _publish({"type": "point", "match": match_state(), "to": scorer})
@@ -819,6 +840,7 @@ def match_state() -> dict | None:
         state["exposed"] = _exposed_lanes()
     if "teams" in state:
         state.pop("recent_receivers")
+        state.pop("partnerships")
         # The next hitter can animate immediately using the same decision as the room.
         state["receivers"] = [_doubles_receiver(state["turn"], lane) for lane in (-1, 0, 1)]
         state["chemistry"] = {str(side): dict(meter) for side, meter in _match["chemistry"].items()}
@@ -1126,8 +1148,9 @@ def _start(from_id: int, user_id: int, *, king: bool = False, mode: str = "singl
     if teams:
         if mode == "round_robin":
             _match["rotation"] = []
-        _match.update(teams=teams, misses=dict.fromkeys(players, 0),
+        _match.update(teams=teams, misses=dict.fromkeys(players, 0), partnerships=[],
                       chemistry={team[0]: dict(links=(), drives=0) for team in teams})
+        _start_partnerships()
         _doubles_serve(from_id)
     elif tournament:
         _match["tournament"] = tournament
@@ -1377,6 +1400,16 @@ def hit(user_id: int, match_id: int, rally: int, *, shot: int, day: str = "",
     if "teams" in _match:
         if _sync_drive(user_id, quality, style, special):
             style, special = "drive", "sync"
+        line = _match["partnerships"][-1]
+        side = int(_side(user_id) == _match["b"])
+        line["best"] = max(line["best"], rally + 1)
+        if special == "sync":
+            line["drives"][side] += 1
+        # Count a successful cross-court cover, including a save. A miss,
+        # a middle return or a ball hit straight at the partner is not a cover.
+        incoming = _match["lane"]
+        if rally and incoming and _match["teams"][side][int(incoming < 0)] != user_id:
+            line["covers"][side] += 1
         _record_receiver(user_id)
         other = _doubles_receiver(user_id, lane)
         _match["forward"][user_id] = net
@@ -1539,6 +1572,8 @@ def _end(winner: int | None, reason: str) -> None:
     done = match_state()
     if reason == "points" and not done["coop"]:
         done["awards"] = _match["awards"].results(_match["stats"], _match["perfect"])
+        if "teams" in done:
+            done["partnerships"] = _match["partnerships"]
     for uid, p in _people.items():
         if playing(uid) or p["activity"] == "watching":
             p["activity"] = "rest"

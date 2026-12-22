@@ -464,6 +464,9 @@ WELCOME = [
 
 # tours.WHATS_NEW, by entry id.
 WHATS_NEW = {
+    "2026-12-22-pickleball-partners": ("Maglaro ulit kasama ang kapareha mo",
+        "Sa Live Doubles, i-tap ang Partners para makita ang rekord ninyo. Makakakuha kayo ng mga bituin "
+        "sa mahahabang rally, pagsalo sa malalayong tira at Sync Drives. Yayain ulit ang kapareha mo kapag nasa Gym siya."),
     "2026-12-21-office-search": ("Hanapin ang mga rekord at deadline mo",
         "I-tap ang magnifier para sa mga shortcut gaya ng Due this week. Maghanap gamit ang pangalan o numero, "
         "pumili ng kategorya o buksan ang Full results. Kung walang tugma, i-tap ang isang salita para hanapin ito."),

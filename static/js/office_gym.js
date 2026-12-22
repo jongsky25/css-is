@@ -91,7 +91,7 @@
       return {series:rematchMode.showdown, clutch:rematchMode.clutch, kitchen:rematchMode.kitchen, play:() => $("gy-rematch").click()};
     if (root.dataset.view === "map") return {play:() => challenge(id)};
     return null;
-  });
+  }, id => king.blocked(id) || tournament.blocked(id) ? null : pairs.together(id));
   const awards = pickleMatchAwards(ME, people, nameOf, artFor);
   const rotation = pickleRoundRobin(ME, WIN, nameOf);
   let replayLineup;
@@ -1090,10 +1090,13 @@
       else if (wasLive) home();
       else drawPeople();
     },
+    partner(ev) {
+      if (!match && !solo && invite === null && !workouts.active()) pairs.promptPartner(ev);
+    },
     pairs(ev) {
       pairs.sync(ev.pairs, ev.departed);
       if (invite !== null && pairs.blocked(invite)) closeInvite();
-      if (pairs.called()) highlights.stop();
+      if (pairs.called()) { liveRivals.close(); highlights.stop(); }
       if (rematchId && !$("gy-result").hidden) offerRematch();
       drawPeople();
     },

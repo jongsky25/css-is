@@ -668,6 +668,10 @@ WELCOME = [
 # `cap` (app._cap_ok) to reach only the people it concerns. Add new entries at
 # the top.
 WHATS_NEW = [
+    {"id": "2026-12-22-pickleball-partners", "title": "Play with your doubles partner again",
+     "body": "In Live Doubles, tap Partners to see your record together. Earn stars for long rallies, "
+             "wide covers and Sync Drives. Invite a partner who’s back in the gym.",
+     "url": "/office/gym"},
     {"id": "2026-12-21-office-search", "title": "Find records and deadlines",
      "body": "Tap the magnifier for shortcuts like Due this week. Search by name or reference, "
              "choose a category or open Full results. If nothing matches, tap a word to try a shorter search.",

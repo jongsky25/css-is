@@ -66,7 +66,10 @@ function pickleLiveDoubles(me, people, artFor, post) {
       round ? "Choose your first partner. Teams rotate after each game." :
       showdown ? "Keep your partner. Opening serve switches each game. At 1–1, play the gold decider." :
       "After two turns in a row, your partner covers the next return. Serves still rotate.";
+    if (request) tip.textContent = people.get(request.from).pet + " wants to play with you. Join " +
+      names[request.side] + " to team up, or close to pass.";
     ready.hidden = !called();
+    $("gy-partner-open").hidden = !!called();
     if (called()) tick();
     leave.hidden = !entered(me);
   }
@@ -76,7 +79,7 @@ function pickleLiveDoubles(me, people, artFor, post) {
     dialog.scrollTop = 0;
     if (called() && !ready.disabled) ready.focus({preventScroll:true});
   }
-  let rejoin;
+  let rejoin, request;
   function sync(next, departed) {
     const old = state.call;
     // A vote never books a seat. Offer the remaining players an explicit way back.
@@ -88,6 +91,8 @@ function pickleLiveDoubles(me, people, artFor, post) {
     if (next.teams.some(team => team.length) || state.teams.some(team => team.length))
       format = formatOf(next);
     state = next;
+    if (request && (entered(me) || state.teams[request.side].length !== 1 ||
+        state.teams[request.side][0] !== request.from)) request = null;
     vote.sync(state.rematch);
     if (rejoin && (state.rematch || entered(me) || state.teams[rejoin.side].length === 2 ||
         (state.teams.flat().length && format !== rejoin.format))) rejoin = null;
@@ -105,16 +110,52 @@ function pickleLiveDoubles(me, people, artFor, post) {
       rejoin = null;
       $("gy-pairs-next").textContent = "Teams";
     }
+    if (unavailable || (request && !people.has(request.from))) request = null;
     if (busy || match) dialog.close();
     draw();
   }
-  async function act(action, side) {
+  async function act(action, side, partner) {
     const call = state.call;
-    if (!await post("pairs", {action, side, call, showdown:format === "showdown", round_robin:format === "round"}) && state.call === call)
+    if (!await post("pairs", {action, side, call, partner, showdown:format === "showdown", round_robin:format === "round"}) && state.call === call)
       tip.textContent = "Couldn’t update the lineup. Check the teams and try again.";
   }
+  // A prompt is a suggestion only. The server checks the named player
+  // still occupies the open side when the recipient chooses Join.
+  function promptPartner({from, side}) {
+    if (unavailable || entered(me) || !people.has(from) ||
+        state.teams[side]?.length !== 1 || state.teams[side][0] !== from) return;
+    request = {from, side};
+    open();
+  }
+  function together(id) {
+    if (unavailable || !people.has(id)) return null;
+    if (state.rematch) {
+      if (!vote.available()) return null;
+      const option = ["keep", "shuffle"].find(key =>
+        state.rematch[key].some(team => team.includes(me) && team.includes(id)));
+      if (!option) return null;
+      return {label:option === "keep" ? "Review same teams" : "Review shuffled teams", play() {
+        vote.open();
+        $("gy-vote").querySelector('[data-lineup="' + option + '"]').focus();
+      }};
+    }
+    if (entered(me) || !["rest", "watching"].includes(people.get(id).activity)) return null;
+    const waiting = state.teams.findIndex(team => team.includes(id));
+    const side = waiting >= 0 ? waiting : state.teams.findIndex(team => !team.length);
+    if (side < 0 || state.teams[side].length === 2) return null;
+    return {label:waiting >= 0 ? "Join " + names[side] + " together" : "Invite to play together", play() {
+      if (!state.teams.flat().length) format = "single";
+      open();
+      act(waiting >= 0 ? "join_partner" : "team_up", side, id);
+    }};
+  }
   for (const button of dialog.querySelectorAll("[data-pair-side]"))
-    button.onclick = () => act("join", Number(button.dataset.pairSide));
+    button.onclick = () => {
+      const side = Number(button.dataset.pairSide);
+      if (request?.side === side) act("join_partner", side, request.from);
+      else act("join", side);
+    };
+  dialog.onclose = () => { request = null; };
   ready.onclick = () => act("ready");
   leave.onclick = () => act("leave");
   $("gy-pairs-open").onclick = vote.open;
@@ -185,7 +226,7 @@ function pickleLiveDoubles(me, people, artFor, post) {
     $("gy-chem-top").hidden = $("gy-chem-bottom").hidden = true;
     $("gy-pairs-next").hidden = true;
   }
-  return {sync, open, view, entered, called, role, scores, name, same, charged, predict, cue, clear, pass:vote.pass,
+  return {sync, open, view, together, promptPartner, entered, called, role, scores, name, same, charged, predict, cue, clear, pass:vote.pass,
     close:() => dialog.close(), blocked:id => !!state.call || entered(me) || entered(id)};
 }
 
