@@ -432,6 +432,28 @@ The full suite was not run locally.
 The owner subsequently authorized the merge. PR #919 shipped in
 12.97. See the adaptive music entry for the checks and deployment.
 
+## UX review 16 — Calendar Import from Word, December 22, 2026
+
+Review branch `ux/calendar-import` from `079ba9d4`. Implementation `9c8a1dce`.
+The [phone and desktop comparison](design/calendar-import.pdf) uses a synthetic
+Word calendar and administrator. Upload, review, summary and name matching now
+share progress and navigation. Review prioritises colours used in the file,
+reveals conflicting assignments, separates duplicates and counts selected
+activities that will remain bureau-wide when unit visibility is chosen.
+The administrator permission, parser, visibility rules and undo safeguards
+are unchanged.
+
+All 289 existing targeted checks passed. The follow-up run passed 137 import
+page and name checks, including two new regressions. Seven focused validation
+checks passed after refining the owner labels. The Chromium phone journey passed
+on the review branch and on a local combination with the 13 pending UX branches.
+It covers a synthetic .docx, colour conflicts, bulk changes, visibility, holidays,
+import, name review and undo.
+Captured in Chromium at 320, 390, 768 and 1366 pixels, including dark mode and
+larger high-contrast text. Release note, dependency lock inputs, JavaScript syntax
+and whitespace checked. No physical phone, hosted preview, merge or deployment.
+Review the comparison before release. Next proposed feature is Calendar colours.
+
 ## Smart Training Coach — December 20, 2026
 
 [Practice This Shot #916](https://github.com/jongsky25/css-is/pull/916)
