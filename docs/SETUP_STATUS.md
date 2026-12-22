@@ -1,3 +1,28 @@
+## UX review 3 — Home → Team, December 22, 2026
+
+Branch `ux/home-team` from `079ba9d4`, implementation `69b5c679`.
+[Phone and desktop comparison](design/home-team.pdf) uses synthetic people,
+requests and events. Page 6 shows Christmas, New Year and Halloween.
+
+Today shows the existing day schedule. On a wide screen, approvers see
+decisions and a separate filing reminder beside it. Staff see This week
+beside the roster. Small teams still show names immediately. Larger teams
+have keyboard and touch controls for each group. The scope, approval
+permissions and schedule links are unchanged. Me and Team share the same
+compact greeting, tabs, shortcuts and companion window. Seasonal artwork
+and high contrast override the window. The Calendar tab keeps its own layout.
+
+Local checks covered 165 Home, calendar, appearance, wellness and arrangement
+cases plus 31 tour checks. The first run passed 164 of 165. The profile
+costume refresh test timed out twice in the workspace, at different outfit
+changes. The unchanged test then passed in clean temporary copies of both
+main and Team. All 31 tour checks passed. Chromium screenshots covered
+320–1366 pixels, including all three seasonal themes. No physical phone test.
+Release note, lock fingerprint and whitespace checks passed.
+
+Review Team before merging. The dependency gate below also applies to Team.
+Next proposed feature is navigation, taking the merged search changes into account.
+
 ## UX review 2 — Home → Me, December 21, 2026
 
 Review branch `ux/home-me` from `9b0c0730`. Implementation `ddeccd61`.
@@ -10,9 +35,16 @@ keyboard-operated week. Wide screens show the planner beside the inbox.
 158 isolated Home, navigation, calendar, wellness and arrangement checks passed,
 including Chromium at widths from 320 to 1366 pixels. Release note and whitespace
 checks passed. Local WebKit could not start due to missing system libraries.
-No physical phone test, deployment or merge authorization for Home.
-Next, review the Me comparison and refine this feature before release.
-The next proposed feature is Home → Team.
+No physical phone test. The owner requested merge. [PR #936](https://github.com/jongsky25/css-is/pull/936)
+passed all ten checks and merged at `079ba9d4` on December 22. The subsequent
+[deployment audit](https://github.com/jongsky25/css-is/actions/runs/50952985416/job/157296926436)
+blocked the release. The public sign-in page still served v13.08. The locked
+audit tool reproduced one finding in the installed test environment, Pillow
+13.0.0 [CVE-2026-137940](https://github.com/advisories/GHSA-rr9w-vmjp-9cg9).
+At review time PyPI had no newer version and the advisory listed no fix.
+When a fixed build is available, update the input, regenerate the hashed
+locks per [DEPENDENCIES.md](DEPENDENCIES.md) and run the full gates before
+release. No dependency exceptions were added.
 
 ## UX review 1 — Staff sign-in, December 21, 2026
 
