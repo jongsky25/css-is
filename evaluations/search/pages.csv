@@ -1,0 +1,25 @@
+area,language,query,target
+Documents,English,show me the documents waiting for me,/documents/actions
+Documents,Filipino,mga dokumentong dapat kong asikasuhin,/documents/actions
+Documents,Mixed,mga pending na docs ko,/documents/actions
+Documents,English,my paperwork,/documents/actions
+Documents,Filipino,patingin po ng mga papeles ko,/documents/actions
+Documents,Mixed,docs na kailangan kong i-review,/documents/actions
+Work,English,what tasks are assigned to me?,/documents/actions?view=work
+Work,Filipino,mga gawaing dapat kong tapusin,/documents/actions?view=work
+Work,Mixed,ano ang mga task na naka-assign sa akin?,/documents/actions?view=work
+Work,English,show my unfinished tasks,/documents/actions?view=work
+Work,Filipino,ipakita ang mga gawain para sa akin,/documents/actions?view=work
+Work,Mixed,patingin ng mga tasks ko,/documents/actions?view=work
+Office,English,my upcoming meetings,/calendar
+Office,Filipino,may pulong ba ako ngayon?,/calendar
+Office,Mixed,ano ang meetings ko ngayong araw?,/calendar
+Office,English,do I have any meetings today?,/calendar
+Office,Filipino,ipakita ang mga susunod kong pulong,/calendar
+Office,Mixed,mga meeting ko later,/calendar
+Expenses,English,where do I request office supplies?,/supplies
+Expenses,Filipino,mga kagamitan sa opisina,/supplies
+Expenses,Mixed,paano mag-request ng stationery?,/supplies
+Expenses,English,request pens and paper,/supplies
+Expenses,Filipino,saan ako puwedeng humingi ng gamit sa opisina?,/supplies
+Expenses,Mixed,pahingi ng office supplies,/supplies
