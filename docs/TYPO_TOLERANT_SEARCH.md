@@ -32,12 +32,17 @@ Choose a category to narrow a search before source limits apply. **All results**
 
 ## Choosing a profile
 
-When an exact name matches both a **Staff profile** and **CSS ratings**, the
-search button and Full results show **Choose a profile**. The staff link comes
-first for directory lookups. Use the position and unit to distinguish people
-who share a name. Each link stays separate. A unique exact document reference
-still takes priority. Partial names and spelling suggestions keep their normal
-groups.
+When a **Staff profile** and **CSS ratings** show the same full name,
+global Search and Full results offer **Choose a profile**. The staff link
+comes first. For example, try **Mira Luntian**, **Luntian** or **Luntian
+Mira**. The surname shortcut uses the last word of the displayed name.
+It also accepts that word followed by the rest of the name in order.
+
+Use the position and unit to distinguish people who share a name. The
+links stay separate. Two different full names sharing only a surname
+do not form a pair. A unique exact document reference still takes priority.
+First-name prefixes, name fragments and spelling suggestions keep their
+normal groups.
 
 The People category includes both destinations. CSS search only shows the
 reporting side. Report visibility is checked before pagination using the same
@@ -76,6 +81,18 @@ against the entire phrase. Names, references and qualifiers left over after
 a match prevent the shortcut. Spelling suggestions can also check individual
 multiword aliases of these pages when the first word matches exactly.
 For example, **my documetns** offers Documents as a **Close match**.
+
+### Profile photos and office announcements
+
+| Destination | English | Filipino | Taglish |
+| --- | --- | --- | --- |
+| My profile | Edit profile picture | Palitan ang aking larawan | Palitan ang profile pic ko |
+| Advisories | Office announcements | Mga anunsyo sa tanggapan | Mga office advisory |
+
+Use global Search to open your profile and choose a photo there.
+The Advisories result opens the page where you can find office notices.
+Adding a person's name, a date or a reference to these phrases prevents
+the shortcut from taking over a more specific search.
 
 ### Document tracking, travel claims and work schedules
 

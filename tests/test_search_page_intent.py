@@ -12,6 +12,12 @@ from tests.test_work_channels_browser import live_app
 
 # Only public navigation labels and invented commands, never recorded queries.
 DESTINATIONS = {
+    "Change my profile photo": "/me",
+    "Baguhin ang litrato ko": "/me",
+    "I-update ang aking profile pic": "/me",
+    "Show me office notices": "/advisories",
+    "Mga pabatid ng opisina": "/advisories",
+    "Patingin ng announcements sa office": "/advisories",
     "How do I look up a document?": "/documents",
     "Saan ko mahahanap ang mga dokumento?": "/documents",
     "Mag-search ng mga docs": "/documents",
@@ -119,6 +125,11 @@ def test_full_page_navigation_examples(viewer):
 
 def test_commands_cannot_broaden_search_or_match_incomplete_titles(viewer):
     for query, constraints in [
+        ("edit profile picture", {"category": "people"}),
+        ("office announcements", {"scope": "css"}),
+        ("palitan ang profile pic ni Mira", {}),
+        ("mga anunsyo sa tanggapan kahapon", {}),
+        ("office advisory ADV-123", {}),
         ("maghanap ng dokumento", {"category": "documents"}),
         ("gastos sa paglalakbay", {"scope": "css"}),
         ("submit my work schedule", {"category": "people"}),
@@ -249,17 +260,22 @@ def test_mobile_navigation_before_ask(grid_browser, app_mod, monkeypatch, tmp_pa
             for query in ("ipakita po ang inbox", "sino ang nasa opisina bukas?",
                           "i-track ang dokumento DOC-123", "profile ko ni Mira",
                           "patingin ng docs ko DOC-123", "tasks assigned to me by Paolo",
-                          "upcoming meetings with Mira", "show open my paperwork"):
+                          "upcoming meetings with Mira", "show open my paperwork",
+                          "palitan ang profile pic ni Mira", "mga anunsyo sa tanggapan kahapon"):
                 assert not page.evaluate("q => CSSSearch.search(q).length", query), query
             assert not page.evaluate("CSSSearch.search('pending docs ko', 'css').length")
             assert page.evaluate("CSSSearch.search('ulat ng activities', 'css')[0].url") == "/reports?type=2"
-            for name, query in (("documents", "mga papeles na naghihintay sa akin"),
+            assert not page.evaluate("CSSSearch.search('office announcements', 'css').length")
+            for name, query in (("photo", "Palitan ang profile pic ko"),
+                                ("notices", "Mga anunsyo sa tanggapan"),
+                                ("documents", "mga papeles na naghihintay sa akin"),
                                 ("work", "tasks assigned to me"),
                                 ("calendar", "May meetings ba ako today?"),
                                 ("supplies", "Saan magre-request ng office supplies?")):
                 _fill_search(page, field, query)
                 expect(results.locator(".palette-loading")).to_have_count(0)
                 expect(selected).to_have_attribute("href", {
+                    "photo": "/me", "notices": "/advisories",
                     "documents": "/documents/actions", "work": "/documents/actions?view=work",
                     "calendar": "/calendar", "supplies": "/supplies",
                 }[name])

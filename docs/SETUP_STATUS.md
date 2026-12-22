@@ -1,3 +1,29 @@
+## Profile photos, announcements and staff search — December 22, 2026
+
+Branch `feat/search-office-and-directory` builds on [#958](https://github.com/jongsky25/css-is/pull/958)
+at `23fd23b3`. Commit `1a2828b1` adds [photo and announcement requests](TYPO_TOLERANT_SEARCH.md#profile-photos-and-office-announcements)
+and [surname searches](TYPO_TOLERANT_SEARCH.md#choosing-a-profile). When
+both visible links show the same full name, Staff profile comes before CSS
+ratings. The surname shortcut uses the last word of the name. Access,
+status privacy and AI routing stay unchanged.
+
+In the [comparison](../evaluations/search/README.md#profile-photos-announcements-and-staff-search),
+both interfaces gained nine first-place results (95 → 104 out of 104).
+All 273 synthetic queries across four sets now rank the expected link
+first. The examples guided development and do not measure live success.
+
+Commit `ea4a0dc6` covers additional phrases, hidden reports, different names
+sharing a surname, document references and both profile destinations.
+All 11 benchmark tests, 39 profile, navigation, rule and category checks
+and two Linux WebKit tests passed without skips. Checked the report at
+320, 390 and 1280 pixels, documentation links, whitespace, release note
+and AI evaluation contract. No physical phone test.
+
+Next, collect fresh phrases and fix intended links before measuring search
+again. Include compound surnames, ambiguous names and competing record
+and page matches. Keep this branch in draft until #958 lands and recheck
+against main. Shared preview remains on #937. No production release authorized.
+
 ## Document tracking, travel claims and work schedules — December 22, 2026
 
 Branch `feat/search-tracking-travel-schedules` builds on [#957](https://github.com/jongsky25/css-is/pull/957)
