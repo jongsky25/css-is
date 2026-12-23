@@ -1,3 +1,29 @@
+## Office Search review and recovery — December 23, 2026
+
+[PR #985](https://github.com/jongsky25/css-is/pull/985) merged as `b15ce301`
+and [deployed 13.16](https://github.com/jongsky25/css-is/actions/runs/51243746800).
+The follow-up on `feat/search-review-recovery` adds dated personal document
+steps, a weekday schedule, spelling tie handling, empty search recovery and
+a category-only download in Admin → UX Insights. The three known misses
+now rank first, including the newly filtered destination for review today.
+
+The [300-query comparison](../evaluations/search/README.md#round-12-with-300-new-queries)
+scored 250/300 on mobile and 251/300 in Full results before the follow-up
+in `36730bc7`. Neither met the 98% goal. This was a seeded synthetic sample.
+Preserve the first attempts separately from regression results. Local
+checks covered phone navigation, permissions, date boundaries, individual
+step deadlines, the half-month schedule boundary and the admin download.
+
+Closed 16 superseded search drafts while retaining the branches. [PR #934](https://github.com/jongsky25/css-is/pull/934)
+explicitly replaced #929–933. The commits for #938, #940, #942, #944, #946,
+#948, #950, #952, #954, #957 and #958 are in main through
+[PR #963](https://github.com/jongsky25/css-is/pull/963).
+
+Next, verify CI on the current branch and review before any release.
+An independently authored staff sample, a physical phone check and the
+aggregate staff results are outstanding. No staff export was available.
+Use the category counts for a dated version window to prioritize common
+empty searches. Keep individual queries and identifiers out of Git.
 ## Live pickleball phase 3 — December 22, 2026
 
 Branch `review/pickleball-partner-history` at implementation `94b84e07`

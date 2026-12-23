@@ -7,6 +7,57 @@ Some phrases exercise known aliases, and others use natural wording, typos,
 names, claim numbers or deadlines. The set is deliberately curated and does
 not estimate the success rate of staff searches.
 
+## Round 12 with 300 new queries
+
+The intended link came first in **250/300 mobile searches (83.3%)**
+and **251/300 Full results searches (83.7%)**. Both missed the 98%
+goal of 294 first choices. Version 13.16 at `b15ce301` ranked 202 and 203
+first on these same queries. Neither interface lost a previously found
+destination. These numbers measure link placement on synthetic data.
+
+| First test | Count | Mobile first | Full results first |
+| --- | ---: | ---: | ---: |
+| English | 75 | 58 | 59 |
+| Filipino | 75 | 52 | 52 |
+| Taglish | 75 | 65 | 65 |
+| Typos, names, travel, document numbers and deadlines | 75 | 75 | 75 |
+
+The first implementation in `58d0124c` preceded the frozen phrases and
+targets in `02477c6d`. [Batch A](round12a.csv), [batch B](round12b.csv)
+and [batch C](round12c.csv) use separate accounts for the rate limit.
+A separate script paired three variants of 25 tasks in each language
+with randomized openings, using the first eight digits of the baseline
+commit as the seed. It checked uniqueness against all 1,577 older cases
+after removing punctuation, spaces and case distinctions. The same
+developer wrote the synthetic task bank and the matcher. This was
+a held-out sample, without independent staff authors. Some combinations
+sound less natural than others. Staff usage frequencies were unavailable.
+
+Every batch includes five typos, five people, four travel lookups, five
+document numbers and six personal deadline queries. The expected dated
+steps URLs were new to this release. In the isolated baseline runner the
+test inventory admitted those URLs as targets so a missing shortcut could
+be counted. The 13.16 matcher and result list stayed unchanged.
+A question about vacant rooms ranked behind Ask on mobile and first
+in Full results. Both interfaces missed the same 49 other destinations.
+
+The scores in `732a23a8` predate the follow-up in `36730bc7`, which handles
+more requests about forms, schedules, reservations and report wording.
+Regression tests require 298/300 or better on the familiar set. Two
+Filipino requests have ambiguous targets. An assessment of work can mean
+an individual's performance or a report about activities. Office needs
+can cover more than supplies. Both remain ordinary searches and count
+against the score. Access probes are separate from these 300 cases.
+
+The tests also require all 1,577 older requests to rank first. The
+[original round 11 file](round11a.csv) preserves the unfiltered destination
+for “what paperwork needs my review today?”. Current scoring requires
+`/documents/actions?deadline=today`. Its paired Filipino and Taglish phrases
+contain no date and keep the original link. The original design check
+still compares the historic triples, while the navigation tests verify
+the new filtered result. The two earlier round 2 requests keep their
+original register and work arrangement targets.
+
 ## Two comparisons on 200 new queries each
 
 The intended link ranked first for **189/200** and **187/200** on the
@@ -698,20 +749,22 @@ run=$(mktemp -d)
 .venv/bin/python scripts/search_accuracy.py "$run/tests" --suite round10b --output "$run/round10b.csv"
 .venv/bin/python scripts/search_accuracy.py "$run/tests" --suite round11a --output "$run/round11a.csv"
 .venv/bin/python scripts/search_accuracy.py "$run/tests" --suite round11b --output "$run/round11b.csv"
+.venv/bin/python scripts/search_accuracy.py "$run/tests" --suite round12a --output "$run/round12a.csv"
+.venv/bin/python scripts/search_accuracy.py "$run/tests" --suite round12b --output "$run/round12b.csv"
+.venv/bin/python scripts/search_accuracy.py "$run/tests" --suite round12c --output "$run/round12c.csv"
 ```
 
-The tests run the seventeen sets in separate fixtures to stay within the search
+The tests run the twenty sets in separate fixtures to stay within the search
 rate limit. The first report uses the development set by default. The second
 compares the unfamiliar phrases with their first measured ranks on `f81fd18f`.
 The third uses the original ranks for the four-page comparison. The fourth
 uses the eleven-page comparison baseline for reports, attendance and bookings.
 The fifth uses the first candidate ranks for the fresh comparison as its
 regression baseline. For this set, `main_mobile` and `main_full` preserve
-the earlier main ranks for each query. The last twelve use the candidate
+the earlier main ranks for each query. The last fifteen use the candidate
 ranks from their respective comparisons and preserve earlier branch ranks in
 `before_mobile` and `before_full`. The tests also require every link to rank first
-apart from two dated queries without a matching filter and one typo
-in round two that must rank at least second.
+apart from the two ambiguous round 12 requests described above.
 
 Each report prints results by area and query group. Each CSV row includes the
 expected link, the original ranks (`mobile`, `full`), current ranks
