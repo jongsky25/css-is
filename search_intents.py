@@ -190,7 +190,7 @@ _CONVERSATION = {
     "week": "|this current week|the current week|linggong ito|ngayong linggong ito|end of this week|loob ng linggong ito",
     "work": "pasok|for work",
     "schedule": "sched setup set-up|proposed hours|proposed schedule|set up|ayos ng pasok|working arrangement|work scheduling",
-    "file": "magfa-file magpa-file i-file maipasa maisumite ifile isend"
+    "file": "magfa-file magpa-file i-file maipasa maisumite ifile isend ihabol"
             "|send in|turn in|put in|file for|mag file ng|i file|i-submit ang|mag-file ng",
     # A contrast between locations only belongs to one's own weekly
     # schedule. Keep "or" out of general grammar and out of today's roster.
@@ -265,9 +265,11 @@ _RULES = {
     "document_register": [("docs track", "mine page office history"),
                           ("docs track group", "page office history")],
     "documents": [("docs review", "mine")],
-    "documents_today": [("docs review today", "mine due"), ("docs mine due today", "")],
-    "documents_tomorrow": [("docs review tomorrow", "mine due"), ("docs mine due tomorrow", "")],
-    "documents_week": [("docs review week", "mine schedule due"), ("docs mine due week", "")],
+    # "are due" alone remains a record filter. An explicit review
+    # instead asks for the dated action list.
+    "documents_today": [("docs review today", "mine due record_due"), ("docs mine due today", "")],
+    "documents_tomorrow": [("docs review tomorrow", "mine due record_due"), ("docs mine due tomorrow", "")],
+    "documents_week": [("docs review week", "mine schedule due record_due"), ("docs mine due week", "")],
     "work": [("tasks", "mine review left group unit"), ("tasks mine today", "review left group unit"),
              ("work left", "mine"),
              ("tasks left", "today review"), ("things review", "mine left")],

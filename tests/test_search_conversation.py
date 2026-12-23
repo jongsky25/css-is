@@ -53,6 +53,8 @@ def test_no_partial_or_conflicting_reference(query):
     "My claims due by the end of today, or tomorrow?",
     "My travel claims due tomorrow, in Cebu",
     "My travel claims, due today for Bea",
+    "May kailangan ba akong ihabol na travel claim bukas para kay Mila?",
+    "May kailangan ba akong ihabol na travel claim?",
 ])
 def test_unsupported_deadline_stays_literal(query):
     assert search_rules.resolve(query, date(2026, 10, 20), "all", None) is None
@@ -136,6 +138,8 @@ def test_conversational_queries_live_and_full(viewer, deadlines, grid_browser, a
     filing(deadlines, viewer_id, ref_code="TF-2610-7024", act_title="North District Conference", deadline_date=None)
     cases = {
         "Which papers do I need to review by the end of today?": "/documents/actions?deadline=today",
+        "Which papers are due for my review this week?": "/documents/actions?deadline=week",
+        "May kailangan ba akong ihabol na claim bukas?": "/travel/f/TF-2610-0004",
         "Sa mga docs ko, ano ang due bukas?": "/documents/actions?deadline=tomorrow",
         "How many unused wellness hours do I have?": "/wellness",
         "Saan masusundan ang usad ng dokumento?": "/documents",
