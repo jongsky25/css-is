@@ -7,7 +7,8 @@ CASES = Path(__file__).resolve().parents[1] / "evaluations/search/cases.csv"
 SUITES = {"development": CASES, "holdout": CASES.with_name("holdout.csv"),
           "pages": CASES.with_name("pages.csv"), "services": CASES.with_name("services.csv"),
           "fresh": CASES.with_name("fresh.csv"),
-          **{f"round{n}": CASES.with_name(f"round{n}.csv") for n in range(2, 10)}}
+          **{f"round{n}": CASES.with_name(f"round{n}.csv") for n in range(2, 10)},
+          "round10a": CASES.with_name("round10a.csv"), "round10b": CASES.with_name("round10b.csv")}
 SURFACES = ("mobile", "full")
 
 
