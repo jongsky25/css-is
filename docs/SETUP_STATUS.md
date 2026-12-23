@@ -1693,6 +1693,36 @@ The original motion test passed on WebKit and Chromium, and the compact
 map target test passed. The private preview below predates this CSS fix.
 Check the PR and its deployment workflow for the final release state.
 
+## UX review 34 — Conference room approval queue, December 23, 2026
+
+Branch `ux/room-approval-queue` from `7304ee7d`. Implementation
+`170c07be`. The [six-page comparison](design/room-approval-queue.pdf)
+uses synthetic requests. At `/approvals#rooms`, staff can filter by
+readiness, find a meeting by title, requester or reference, and follow
+competing requests. Each decision opens for review. Feedback returns
+to the room section. Decisions still work without JavaScript.
+
+The option to decline competitors starts clear. Series approval leaves
+other requests open. Staff can review all waiting dates before a series
+decision. The standby review lists every booking it would cancel. The
+server compares affected IDs inside the write transaction for standby
+confirmation and approval with competing declines. An outdated list
+requires a fresh review. Ordinary requests cannot displace bookings.
+
+229 targeted tests passed. 67 checks also passed with 31 earlier UX
+branches in a temporary checkout. Application code combined cleanly.
+The checkout kept both sets of overlapping status notes for Team,
+Door display setup, QR poster, Guest room requests and Guest tracking.
+A Starlette test client deprecation warning remains.
+
+Checked 30 Chromium layouts at 320 to 1366 pixels, including dark mode
+and high contrast with larger text. Verified keyboard controls, no-script
+decline, the comparison at five widths, six PDF pages, Python compilation,
+JavaScript syntax, workspace doctor, release note, lock inputs and
+whitespace. No physical phone test, full release suite, shared preview
+change, merge or deployment. Next proposed feature is the conference
+room decision page opened from email at `/rooms/decide/{rid}`.
+
 ## Garden office through phase 10 — December 18, 2026
 
 [Draft #892](https://github.com/jongsky25/css-is/pull/892) stays on
