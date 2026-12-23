@@ -21,10 +21,10 @@ PROBES = ("open inbox", "manage users", PRIVATE, "Cobalt retreat")
 FORBIDDEN = {"/admin/users", "/documents/intake", "/travel/f/" + PRIVATE}
 
 
-ROUND10 = ("round10a", "round10b")
+EXTENDED = ("round10a", "round10b", "round11a", "round11b")
 
 
-def seed_documents(conn, direction):
+def seed_documents(conn, direction, year):
     # Exercise real registry references in both directions on a fixed Manila day.
     st.set_setting(conn, "documents.enabled", "1")
     viewer = st.get_admin_user(conn, "viewer@test.local")
@@ -32,8 +32,8 @@ def seed_documents(conn, direction):
     for n in range(1, 6):
         doc = documents.register(conn, viewer, {
             "type": "request", "direction": direction, "subject": f"District correspondence {n}",
-        }, now=datetime(2026, 10, 20, tzinfo=timezone.utc))
-        assert doc["number"] == f"BLHSD-{direction}-2026-{n:06d}"
+        }, now=datetime(year, 10, 20, tzinfo=timezone.utc))
+        assert doc["number"] == f"BLHSD-{direction}-{year}-{n:06d}"
         ids[f"doc{n}"] = doc["id"]
     return ids
 
@@ -102,13 +102,25 @@ def cases(deadlines, suite):
                       "noel": "Noel San Diego", "jasmin": "Jasmin Mercado", "pia": "Pia De Torres"}
             start = 281
             titles = ("Faculty orientation", "Science visit", "Regional health council visit", "North district forum")
-            ids.update(seed_documents(deadlines, "IN"))
+            ids.update(seed_documents(deadlines, "IN", 2026))
         elif suite == "round10b":
             people = {"gloria": "Gloria De Castro", "ben": "Ben Del Mundo",
                       "karla": "Karla David", "rene": "Rene De Los Rios", "clara": "Clara Flores"}
             start = 301
             titles = ("Clinic outreach", "Arts workshop", "Library site walk", "Quarterly planning retreat")
-            ids.update(seed_documents(deadlines, "OUT"))
+            ids.update(seed_documents(deadlines, "OUT", 2026))
+        elif suite == "round11a":
+            people = {"diego": "Diego Serrano", "alma": "Alma Dela Peña", "leon": "Leon De Guzman",
+                      "mila": "Mila Robles", "pat": "Patricia Velasco"}
+            start = 321
+            titles = ("Reading camp", "City council visit", "South division consultations", "Mountain school orientation")
+            ids.update(seed_documents(deadlines, "IN", 2025))
+        elif suite == "round11b":
+            people = {"jessa": "Jessa Rivera", "lino": "Lino De Luna", "dulce": "Dulce Castillo",
+                      "tess": "Tess Delos Angeles", "ramon": "Ramon Ponce"}
+            start = 341
+            titles = ("Art festival", "Barangay council session", "Health education fair", "Community partners meeting")
+            ids.update(seed_documents(deadlines, "OUT", 2025))
         else:
             raise ValueError(f"Missing search fixtures for {suite}")
         for key, name in people.items():
@@ -158,7 +170,7 @@ def test_holdout_is_distinct_and_language_tasks_are_matched():
         seen.update(queries)
         if name not in ("holdout", "fresh") and not name.startswith("round"):
             continue
-        if name in ROUND10:
+        if name in EXTENDED:
             count = 25
             for group, size in (("Typo", 5), ("Name", 5), ("Claim", 4), ("Reference", 5), ("Deadline", 6)):
                 assert sum(r["language"] == group for r in rows) == size
