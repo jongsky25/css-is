@@ -7,6 +7,51 @@ Some phrases exercise known aliases, and others use natural wording, typos,
 names, claim numbers or deadlines. The set is deliberately curated and does
 not estimate the success rate of staff searches.
 
+## Independent comparison
+
+Three independent AI writers each supplied 100 new searches for
+[PR #990](https://github.com/jongsky25/css-is/pull/990). They received
+the tasks and expected destinations without the matcher, previous test
+phrases or results. The inputs, fixtures and answer keys were frozen
+before scoring. Normalized wording was unique against 2,177 earlier cases.
+Each writer covered the same 25 tasks in English, Filipino and Taglish,
+then 25 spelling, directory, filing, registry and deadline searches.
+The sample does not represent staff usage frequencies.
+
+We compared the original PR at `c115d68b` with `1230d241` using
+the same 300 searches and isolated data. During the initial browser
+batch an existing navigation test caught a conflict between personal
+meal history and ordering. Both candidate runs restarted with that
+correction before inspecting fresh scores or phrases.
+
+| Interface | Before first | After first | Gained | Lost | Below first | Missing |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Mobile | 79 | 196 | 118 | 1 | 5 | 99 |
+| Desktop | 79 | 196 | 118 | 1 | 5 | 99 |
+| Full results | 81 | 198 | 118 | 1 | 3 | 99 |
+
+The goal is 294/300 first choices per interface. Mobile first choices
+were 35/75 in English, 44/75 in Filipino and 60/75 in Taglish.
+Standalone registry or filing references scored 3/3. References
+in requests scored 14/18. Claim deadlines scored 13/18.
+In 49 missed navigation searches, a longest-phrase scan found one
+word outside the vocabulary. A qualifier may be significant, so dropping
+all unknown words would risk misrouting searches.
+
+A separate retest of the original independent cases improved from
+102/300 on mobile and desktop and 104/300 on Full results to 293/300
+on each interface. Those examples guided development. Do not combine
+them with the new sample.
+
+The fresh comparison exposed a regression in supplies navigation.
+Follow-up `a895f0bb` limits the filing-obligation interpretation of
+“I need to” to deadline filters. All 24 cases containing that phrase
+across the historical and both independent sets were replayed.
+Each interface scored 23/24 and recovered the supplies link. A request
+using “by the end of today” still missed. These results are separate
+from the original measurement. The downloadable evaluation kit retains
+the synthetic queries, ranks, runners, digests and replay instructions.
+
 ## Round 12 with 300 new queries
 
 The intended link came first in **250/300 mobile searches (83.3%)**

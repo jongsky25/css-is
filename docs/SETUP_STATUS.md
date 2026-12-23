@@ -16,6 +16,27 @@ Next, try one automatic and one called rally with four people on phones.
 Check whether everyone understands the switch before the opponent hits.
 No physical-device acceptance, shared preview or production release yet.
 
+## Office Search independent evaluation — December 23, 2026
+
+[PR #990](https://github.com/jongsky25/css-is/pull/990) remains open on
+`feat/search-review-recovery`. The [independent comparison](../evaluations/search/README.md#independent-comparison)
+used 300 new synthetic phrases, separate from a 300-case retest. First
+links improved from 79 to 196 on both mobile and desktop and from 81 to 198
+on Full results. The target remains 294. The retest scored 293/300.
+No staff data or AI answer service was used.
+
+Implementation `1230d241` added conversational matching, scoped record
+lookups, spelling suggestions and personal claim deadlines. A follow-up
+at `a895f0bb` restored a supplies shortcut. All 49 follow-up checks
+passed, including permissions, ambiguous requests and calendar boundaries.
+The targeted replay scored 23/24 per interface. The first-run scores
+above include the original regression.
+
+Next, review the remaining wording gaps. Consider labeled suggestions
+for near matches that preserve ownership, date and other qualifiers.
+Use another independent set for the next first-run estimate. Check CI
+before merging. No production release or physical phone test in this round.
+
 ## Office Search review and recovery — December 23, 2026
 
 [PR #985](https://github.com/jongsky25/css-is/pull/985) merged as `b15ce301`
