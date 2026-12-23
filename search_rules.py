@@ -2,6 +2,8 @@
 from dataclasses import dataclass
 from datetime import date, timedelta
 
+import search_intents
+
 # Only the three deadline sources carry personal due dates. Trip dates,
 # booking dates, meal deliveries and supply need-by dates are different.
 _SOURCES = {
@@ -48,6 +50,28 @@ _PHRASES["mga overdue na claim ko"] = ("claims", "overdue")
 # The palette uses the same vocabulary to keep Enter on results while loading.
 PHRASES = tuple(_PHRASES)
 
+# Use the same closed grammar for live Enter and the server. Each combination
+# permits exactly one period and a claim deadline or an obligation to file.
+# Trip dates alone and unsupported qualifiers stay literal.
+_CLAIM_PERIODS = {"today": "today", "tomorrow": "tomorrow", "week": "this week", "next_week": "next week"}
+CLAIM_RULES = [
+    ([period, *required], ["mine", "trip", "expense", *optional])
+    for period in _CLAIM_PERIODS
+    for required, optional in (
+        (["claim", "due"], ["file", "review"]),
+        (["claim", "record_due"], ["file", "review"]),
+        (["claim", "review", "file"], []),
+    )
+]
+
+
+def _claim_filter(phrase):
+    terms = search_intents.concepts(phrase)
+    for required, optional in CLAIM_RULES:
+        if terms.issuperset(required) and not terms.difference(required, optional):
+            return "claims", _CLAIM_PERIODS[required[0]]
+    return None
+
 
 @dataclass(frozen=True)
 class Filter:
@@ -71,7 +95,7 @@ def resolve(query, today, scope, category_sources):
     if scope != "all" or len(query) > 120:
         return None
     phrase = " ".join(query.lower().replace("’", "'").split()).removesuffix("?").strip()
-    match = _PHRASES.get(phrase)
+    match = _PHRASES.get(phrase) or _claim_filter(phrase)
     if not match:
         return None
     subject, period = match

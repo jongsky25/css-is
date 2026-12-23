@@ -32,8 +32,9 @@
   // Let the server resolve dates, permissions and matches. Recognize just
   // the complete phrases here so Enter never starts Ask during the debounce.
   function isFilter(raw) {
-    return raw.length <= 120 && phrases.has(raw.toLowerCase().replace(/’/g, "'")
-      .replace(/\s+/g, " ").replace(/ *\?$/, ""));
+    if (raw.length > 120) return false;
+    var phrase = raw.toLowerCase().replace(/’/g, "'").replace(/\s+/g, " ").replace(/ *\?$/, "");
+    return phrases.has(phrase) || matchesIntent(window.SEARCH_CLAIM_RULES, intentConcepts(phrase));
   }
   var openPalette = function () {};      // set by initPalette once the overlay exists
 
@@ -146,7 +147,7 @@
   function strength(item, query, concepts) {
     if (!query || item.ask || item.match === "close") return 0;
     var reference = item.reference || (item.section === "Documents" ? item.hint : "");
-    if ((reference || "").toLowerCase() === query) return 3;
+    if (item.exact_lookup || (reference || "").toLowerCase() === query) return 3;
     var title = item.title.toLowerCase();
     if (title === query || exactPage(item, query, concepts)) return 2;
     return query.length >= 2 && title.indexOf(query) === 0 ? 1 : 0;
@@ -592,8 +593,8 @@
         current.splice(current[0] && current[0].ask ? 1 : 0, 0, ...choices);
       }
       if (best) {
-        // Preserve the question shortcut unless Enter has an exact page.
-        var askFirst = current[0].ask && !(best.mod && highest === 2);
+        // A confirmed exact lookup, like an exact page, takes priority over Ask.
+        var askFirst = current[0].ask && !best.exact_lookup && !(best.mod && highest === 2);
         current.splice(current.indexOf(best), 1);
         current.splice(askFirst ? 1 : 0, 0, best);
       }
@@ -661,6 +662,14 @@
       if (e.key === "ArrowDown") { e.preventDefault(); move(1); }
       else if (e.key === "ArrowUp") { e.preventDefault(); move(-1); }
       else if (e.key === "Enter") {
+        // Do not hand an identifier or a profile lookup to Ask while the
+        // authorized record lookup is pending. Explicit selection still works.
+        if (!selectedByUser && current[active] && current[active].ask &&
+            listEl.querySelector(".palette-loading") &&
+            /\b(?:blhsd-(?:in|out)-|tf-[0-9]|profile\b)/i.test(input.value)) {
+          e.preventDefault();
+          return;
+        }
         if (active >= 0 && current[active]) { e.preventDefault(); go(current[active]); }
       } else if (e.key === "Escape" && opts.onEscape) {
         opts.onEscape();

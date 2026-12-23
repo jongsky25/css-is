@@ -6961,6 +6961,7 @@ async def avatar_care(request: Request):
 
 templates.env.globals["search_categories"] = search_sources.category_options
 templates.env.globals["search_phrases"] = search_rules.PHRASES
+templates.env.globals["search_claim_rules"] = search_rules.CLAIM_RULES
 templates.env.globals["search_vocabulary"] = search_intents.VOCABULARY
 
 

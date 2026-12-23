@@ -113,3 +113,29 @@ def rank(query, candidates, excluded=()):
         if len(out) == MAX_CLOSE:
             break
     return out
+
+
+def corrected_navigation(query, vocabulary):
+    """Try one unambiguous spelling repair within a multiword page request.
+
+    Use only a fixed vocabulary, never user names or record data. The caller
+    still requires a complete page intent and labels it as a close match.
+    """
+    terms = query.removesuffix("?").split()
+    if not 2 <= len(terms) <= MAX_TERMS or not all(t.isalpha() for t in terms):
+        return None
+    unknown = [i for i, word in enumerate(terms) if word not in vocabulary]
+    if len(unknown) != 1:
+        return None
+    i = unknown[0]
+    word = terms[i]
+    if len(word) < 5:
+        return None
+    corrections = {label: target for target, label in vocabulary.items()
+                   if label and target.isalpha() and len(target) >= 5
+                   and abs(len(target) - len(word)) <= 1
+                   and OSA.distance(target, word, score_cutoff=1) == 1}
+    if len(corrections) != 1:
+        return None
+    terms[i] = next(iter(corrections.values()))
+    return " ".join(terms)
