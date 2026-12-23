@@ -9228,6 +9228,39 @@ def list_wellness_approvals(conn, user, orphans=True):
     return _mine_or_orphaned(conn, user, claims, lambda c: c["user_id"], orphans=orphans)
 
 
+def wellness_approval_queue(conn, user):
+    """Inbox only. Add weekly totals for the requests routed to this chief."""
+    claims = list_wellness_approvals(conn, user, orphans=False)
+    today = tz.today_local().isoformat()
+    statuses = ",".join("?" * len(_WELLNESS_COUNTED))
+    # Bound SQL parameters even for a large queue. Sum just the corresponding
+    # employee-weeks, including the pending request itself.
+    for offset in range(0, len(claims), 400):
+        batch = claims[offset:offset + 400]
+        ids = [c["id"] for c in batch]
+        totals = dict(conn.execute(
+            f"""SELECT c.id, SUM(w.hours)
+                FROM wellness_claim c JOIN wellness_claim w
+                  ON w.user_id = c.user_id AND w.week_start = c.week_start
+                WHERE c.id IN ({",".join("?" * len(ids))})
+                  AND w.status IN ({statuses})
+                GROUP BY c.id""", (*ids, *_WELLNESS_COUNTED)))
+        for claim in batch:
+            start = datetime.fromisoformat(claim["break_date"] + "T" + claim["start_time"])
+            end = start + timedelta(hours=claim["hours"])
+            claim.update(
+                is_today=claim["break_date"] == today,
+                day_label=start.strftime("%a %d %b %Y"),
+                time_range=(start.strftime("%I:%M %p").lstrip("0") + " – " +
+                            end.strftime("%I:%M %p").lstrip("0") +
+                            (" (+1 day)" if end.date() != start.date() else "")),
+                week_label=date.fromisoformat(claim["week_start"]).strftime("%d %b"),
+                week_hours=totals.get(claim["id"], 0),
+                week_limit=WELLNESS_WEEKLY_HOURS,
+            )
+    return claims
+
+
 def _mine_or_orphaned(conn, user, rows, subject_of, orphans=True):
     """The approval-queue filter shared by the wellness break and the work
     arrangement: rows the chain routes to `user`, plus — for an admin — the rows
@@ -9298,12 +9331,15 @@ def decide_wellness_claim(conn, claim_id, user, action, note=None):
     if not is_approver_for(conn, user, claim["user_id"]):
         raise PermissionError("Only the claimant's section chief (or an admin) "
                               "can decide this request.")
-    conn.execute(
+    # A withdrawal or another decision may have arrived during the checks.
+    result = conn.execute(
         "UPDATE wellness_claim SET status=?, decided_by=?, decided_at=?, decide_note=? "
-        "WHERE id=?",
+        "WHERE id=? AND status='pending'",
         ("approved" if action == "approve" else "denied", user["id"], tz.now_iso(),
          (note or "").strip() or None, claim_id))
     conn.commit()
+    if not result.rowcount:
+        raise ValueError("That break request is no longer pending.")
     return get_wellness_claim(conn, claim_id)
 
 
