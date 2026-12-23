@@ -668,6 +668,10 @@ WELCOME = [
 # `cap` (app._cap_ok) to reach only the people it concerns. Add new entries at
 # the top.
 WHATS_NEW = [
+    {"id": "2026-12-23-pickleball-weekly", "title": "Play for a weekly pickleball goal",
+     "body": "Open Live Rivalries to race a rival to three match wins or make three wide covers with a partner. "
+             "If someone leaves doubles, tap Find a fourth to keep your seat.",
+     "url": "/office/gym"},
     {"id": "2026-12-22-pickleball-partners", "title": "Play with your doubles partner again",
      "body": "In Live Doubles, tap Partners to see your record together. Earn stars for long rallies, "
              "wide covers and Sync Drives. Invite a partner who’s back in the gym.",

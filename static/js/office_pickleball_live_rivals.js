@@ -1,7 +1,7 @@
 "use strict";
 
 // One private record per opponent account, independent of companion names and solo rivals.
-function pickleLiveRivals(me, goal, people, artFor, invitation, together) {
+function pickleLiveRivals(me, goal, people, artFor, invitation, together, onReset) {
   const $ = id => document.getElementById(id);
   const key = "office.gym.live-rivals.v1." + me;
   const dialog = $("gy-live-rivals"), shortcut = $("gy-live-rival-result");
@@ -10,8 +10,28 @@ function pickleLiveRivals(me, goal, people, artFor, invitation, together) {
   const records = new Map();
   const count = n => Number.isSafeInteger(n) && n >= 0;
   const name = id => people.get(id)?.pet || records.get(id)?.pet || "Companion";
-  let temporary = false, doubles = false;
-  const partners = picklePartners(me, goal, people, together, portrait);
+  let temporary = false, doubles = false, recordLabel;
+  // Monday in office time, even on a phone in a different time zone.
+  const clock = pickleOfficeClock(() => {
+    if (currentWeek === week()) return;
+    currentWeek = week();
+    if (!shortcut.hidden) shortcut.textContent = recordLabel + " ›";
+    refresh();
+    onReset?.();
+  });
+  const week = () => Math.floor((clock.day() + 3) / 7);
+  let currentWeek = week();
+  const partners = picklePartners(me, goal, people, together, portrait, week);
+  function race(row) {
+    const r = row?.race;
+    if (r?.week === week() && count(r.mine) && count(r.theirs) &&
+        Math.max(r.mine, r.theirs) <= 3 && Math.min(r.mine, r.theirs) < 3) return r;
+    return {week:week(), mine:0, theirs:0};
+  }
+  function decider(id) {
+    const r = race(records.get(id));
+    return r.mine === 2 && r.theirs === 2;
+  }
 
   function validScore(score) {
     if (!score || !Object.hasOwn(formats, score.mode) || !count(score.mine) || !count(score.theirs)) return false;
@@ -54,9 +74,16 @@ function pickleLiveRivals(me, goal, people, artFor, invitation, together) {
     // All open tabs see the finish. A series contributes one result even after a reconnect.
     load();
     const row = records.get(id) || {id, wins:0, losses:0, run:0, recent:[]};
-    if (row.last === result_id) return;
+    if (row.last === result_id || row.recent.some(score => score.result === result_id)) return;
+    line.result = result_id;
     row.pet = people.get(id)?.pet || row.pet || "Companion";
     const won = winner === me;
+    // Count completed matches, including one whole Showdown, until someone wins three.
+    row.race = race(row);
+    if (Math.max(row.race.mine, row.race.theirs) < 3) {
+      const side = won ? "mine" : "theirs";
+      if (++row.race[side] === 3) row.race.finish = result_id;
+    }
     line.revenge = won && row.run < 0;
     row[won ? "wins" : "losses"]++;
     row.run = won ? Math.max(0, row.run) + 1 : Math.min(0, row.run) - 1;
@@ -70,14 +97,16 @@ function pickleLiveRivals(me, goal, people, artFor, invitation, together) {
   }
   function summary(id) {
     const row = records.get(id);
-    return [row && "Your record · " + row.wins + "–" + row.losses, partners.summary(id)].filter(Boolean).join(" · ");
+    return [row && "Your record · " + row.wins + "–" + row.losses,
+      decider(id) && "Week tied 2–2", partners.summary(id), partners.nudge(id)].filter(Boolean).join(" · ");
   }
   function result({match:m, result_id}) {
     if (m.teams) {
       const partner = m.teams.find(team => team.includes(me))?.find(uid => uid !== me);
       if (!partner || !result_id || partners.last(partner) !== result_id) return;
       shortcut.classList.remove("gy-revenge-win");
-      shortcut.textContent = (m.rotation ? "3 partners" : partners.summary(partner)) + " ›";
+      recordLabel = m.rotation ? "3 partners" : partners.summary(partner);
+      shortcut.textContent = (!m.rotation && partners.nudge(partner) || recordLabel) + " ›";
       shortcut.onclick = () => open(partner, true);
       shortcut.hidden = false;
       return;
@@ -86,7 +115,11 @@ function pickleLiveRivals(me, goal, people, artFor, invitation, together) {
     if (!row || row.last !== result_id) return;
     const revenge = row.recent[0].revenge;
     shortcut.classList.toggle("gy-revenge-win", revenge);
-    shortcut.textContent = (revenge ? "Revenge win!" : "Rivals " + row.wins + "–" + row.losses) + " ›";
+    const r = race(row);
+    const clinched = r.finish === result_id;
+    recordLabel = revenge ? "Revenge win!" : "Rivals " + row.wins + "–" + row.losses;
+    shortcut.textContent = (decider(id) ? "Week tied 2–2" :
+      clinched ? (r.mine === 3 ? "Week won!" : "Week lost") : recordLabel) + " ›";
     shortcut.onclick = () => open(id);
     shortcut.hidden = false;
   }
@@ -113,6 +146,11 @@ function pickleLiveRivals(me, goal, people, artFor, invitation, together) {
     const [mine, theirs] = dialog.querySelectorAll(".gy-live-versus i");
     portrait(mine, me);
     portrait(theirs, id);
+    const r = race(row), weekly = $("gy-week-race");
+    weekly.querySelector("strong").textContent = r.mine + "–" + r.theirs;
+    weekly.querySelector("small").textContent = r.mine === 3 ? "You won this week" :
+      r.theirs === 3 ? "Rival won this week" : decider(id) ? "Next match decides it" : "First to 3 match wins";
+    weekly.dataset.close = String(decider(id));
     const run = Math.abs(row.run);
     $("gy-live-streak").textContent = row.recent[0].revenge ? "Revenge win!" :
       (row.run > 0 ? "You won " : "You lost ") + (run === 1 ? "last time" : run + " straight");
@@ -130,7 +168,7 @@ function pickleLiveRivals(me, goal, people, artFor, invitation, together) {
     const here = people.has(id), action = here && invitation(id);
     play.disabled = !action;
     play.textContent = !here ? "Out of the gym" : !action ? "Challenge unavailable" :
-      action.classic ? "Classic rematch" : action.kitchen ? "Kitchen rematch" : action.clutch ? "Clutch rematch" : action.series ? row.run < 0 ? "Revenge series" : "New series" :
+      decider(id) ? "Play the decider" : action.classic ? "Classic rematch" : action.kitchen ? "Kitchen rematch" : action.clutch ? "Clutch rematch" : action.series ? row.run < 0 ? "Revenge series" : "New series" :
       row.run < 0 ? "Revenge match" : "Challenge again";
   }
   function refresh(id) {
@@ -141,7 +179,7 @@ function pickleLiveRivals(me, goal, people, artFor, invitation, together) {
     $("gy-live-rivals-empty").hidden = doubles || !!records.size;
     $("gy-live-rivals-body").hidden = doubles || !records.size;
     $("gy-live-rivals-note").textContent = (doubles ? partners.temporary() : temporary) ? "Storage unavailable. Changes last until reload." :
-      "Private to this account in this browser.";
+      "Private to this account in this browser. Weekly goals reset Monday on the office clock.";
     if (doubles) return partners.refresh(id);
     id ??= Number(picker.value);
     picker.replaceChildren(...[...records.keys()].reverse().map(uid => new Option(name(uid), uid)));
@@ -181,5 +219,5 @@ function pickleLiveRivals(me, goal, people, artFor, invitation, together) {
     if (event.key === key || event.key === partners.key || !event.key) { load(); refresh(); }
   });
   load();
-  return {record, summary, result, refresh, close, clear() { close(); shortcut.hidden = true; }};
+  return {record, summary, result, refresh, decider, close, clear() { close(); shortcut.hidden = true; }};
 }

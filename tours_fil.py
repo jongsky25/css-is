@@ -464,6 +464,10 @@ WELCOME = [
 
 # tours.WHATS_NEW, by entry id.
 WHATS_NEW = {
+    "2026-12-23-pickleball-weekly": ("Subukan ang lingguhang hamon sa pickleball",
+        "Buksan ang Live Rivalries. Mag-unahan kayo ng karibal mo na manalo ng tatlong laban o sumalo kayo "
+        "ng kapareha mo ng tatlong malalayong tira. Kapag may umalis sa doubles, i-tap ang Find a fourth "
+        "para manatili sa puwesto mo."),
     "2026-12-22-pickleball-partners": ("Maglaro ulit kasama ang kapareha mo",
         "Sa Live Doubles, i-tap ang Partners para makita ang rekord ninyo. Makakakuha kayo ng mga bituin "
         "sa mahahabang rally, pagsalo sa malalayong tira at Sync Drives. Yayain ulit ang kapareha mo kapag nasa Gym siya."),

@@ -2,7 +2,7 @@
 
 // Only a points finish can add a line. Each Round Robin lineup has its
 // own scores and chemistry, while a fixed pair plays a whole series.
-function picklePartners(me, goal, people, together, portrait) {
+function picklePartners(me, goal, people, together, portrait, week) {
   const $ = id => document.getElementById(id);
   const key = "office.gym.partners.v1." + me;
   const rows = new Map(), picker = $("gy-partner-select"), play = $("gy-partner-play");
@@ -11,6 +11,13 @@ function picklePartners(me, goal, people, together, portrait) {
   const modes = {classic:"Classic 11", single:"One game", series:"Best of 3", round:"Round Robin"};
   let temporary = false;
 
+  function covers(row) {
+    return row?.week === week() && count(row.weekCovers) ? Math.min(3, row.weekCovers) : 0;
+  }
+  function nudge(id) {
+    const n = covers(rows.get(id));
+    return n === 2 ? "2/3 covers · One more" : n === 3 ? "3/3 covers ★" : "";
+  }
   function valid(line) {
     return line && typeof line.result === "string" && !!line.result && Object.hasOwn(modes, line.mode) &&
       [line.mine, line.theirs, line.best, line.covers, line.drives].every(count) &&
@@ -59,6 +66,8 @@ function picklePartners(me, goal, people, together, portrait) {
       row.pet = name(id);
       row[line.mine > line.theirs ? "wins" : "losses"]++;
       row.best = Math.max(row.best, line.best);
+      row.weekCovers = Math.min(3, covers(row) + line.covers);
+      row.week = week();
       row.covers += line.covers;
       row.drives += line.drives;
       row.recent = [line, ...row.recent.slice(0, 4)];
@@ -80,6 +89,12 @@ function picklePartners(me, goal, people, together, portrait) {
     portrait(theirs, id, name(id));
     $("gy-partner-name").textContent = "You + " + name(id);
     $("gy-partner-record").textContent = row.wins + "W · " + row.losses + "L";
+    const weekly = $("gy-week-covers"), total = covers(row);
+    weekly.querySelector("strong").textContent = total + "/3";
+    weekly.querySelector("small").textContent = total === 3 ? "Goal reached together!" :
+      total === 2 ? "One more wide cover" : "Return a ball on your partner’s side";
+    weekly.querySelector("progress").value = total;
+    weekly.dataset.close = String(total >= 2);
     const badges = [["best", 10], ["covers", 3], ["drives", 5]];
     let earned = 0;
     for (const [stat, target] of badges) {
@@ -126,6 +141,6 @@ function picklePartners(me, goal, people, together, portrait) {
     const row = rows.get(id);
     return row ? "Together " + row.wins + "–" + row.losses : "";
   }
-  return {load, record, refresh, summary, key, temporary:() => temporary,
+  return {load, record, refresh, summary, nudge, key, temporary:() => temporary,
     last:id => rows.get(id)?.recent[0].result, action:() => action(Number(picker.value))};
 }

@@ -1,3 +1,27 @@
+## Weekly pickleball goals and finding a fourth — December 23, 2026
+
+[PR #993](https://github.com/jongsky25/css-is/pull/993) merged at
+`39774c94`. The [automatic deployment](https://github.com/jongsky25/css-is/actions/runs/51340440347)
+passed its backup gate and verified 13.18. The public sign-in version
+and service and database health checks agreed.
+
+Phase 6 is on `review/pickleball-return-visits` at `e90979d6`.
+See the [rules and phone captures](OFFICE_GYM_PLAN.md#weekly-pickleball-goals-and-finding-a-fourth).
+Weekly rivalry scores and partner covers live in existing browser records.
+Finding a replacement keeps the proposed positions, leaves the court
+available while waiting and asks everyone to confirm again.
+
+Across isolated development runs, 78 pickleball tests passed, including
+the Clutch decider, Monday rollover, fourth-seat timeout and Classic
+lineup on simulated phones. CI caught a missing Filipino announcement.
+After adding it, all 24 tour and announcement tests passed locally.
+JavaScript syntax, Python compilation, vendor files, lock inputs,
+whitespace and the release note passed. The dry run showed 13.19.
+See [PR #996](https://github.com/jongsky25/css-is/pull/996) for CI.
+Next, try a weekly decider and a replacement on physical phones.
+No shared preview or production release for phase 6. Availability windows
+and cross-device records with deletion controls remain separate follow-ups.
+
 ## Live pickleball phases 5A and 5B — December 23, 2026
 
 [PR #988](https://github.com/jongsky25/css-is/pull/988) landed on main
