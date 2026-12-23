@@ -1,3 +1,19 @@
+## Office Search follow-up — December 23, 2026
+
+[PR #981](https://github.com/jongsky25/css-is/pull/981) merged as `ca35dbb1`
+and [deployed 13.14](https://github.com/jongsky25/css-is/actions/runs/51216707044).
+Review branch `feat/office-search-round-ten` builds on that release.
+The three earlier misses now rank first. [Two new synthetic sets](../evaluations/search/README.md#two-comparisons-on-200-new-queries-each)
+scored 189/200 and 187/200 on both interfaces before follow-up changes.
+Both fell short of 98%. Keep those first-run scores separate from retests.
+
+The latest matcher at `c3d41e82` leaves requests for paperwork needing
+review today in ordinary search because My next steps has no such filter.
+Check CI on the review branch before a merge decision. No production
+release is authorized for this round. The next evaluation needs independent
+phrasing and aggregate category counts from Admin → UX Insights. No staff
+export was available during development. Keep private queries out of Git.
+
 ## Office Search accuracy review — December 22, 2026
 
 [Release #976](https://github.com/jongsky25/css-is/pull/976) merged as
