@@ -2910,12 +2910,12 @@ and the in-match chemistry meter keep their existing rules.
   pair show a head-to-head score for that list. Switching left and
   right keeps the same pairing.
 - Spectating, replays, forfeits and unfinished rotations leave the
-  record alone. Each participant's browser builds its own record from
+  record alone. By default each browser builds its own record from
   completed results that it receives. The account identifies the player
   even if their pet changes. No prior matches are backfilled.
-- Clearing site data removes the history. A warning appears if saving
-  fails. Changes then last until reload. The room never receives the
-  saved record. Different devices may show different totals.
+- Clearing site data removes local history. A warning appears if saving
+  fails. Changes then last until reload. Optional account records are
+  separate from local history. See [private records](#private-play-time-and-account-records).
 
 ### Play together again
 
@@ -3048,9 +3048,9 @@ watching and replaying a finish earn no progress.
   for its own game. Tap the result shortcut to review your progress.
   Reviewing a lineup leaves the four-person vote in your hands.
 
-Weekly goals reset at midnight on Monday on the office clock. Records
-stay private to your account in this browser. Switching devices can show
-a different history. If storage is unavailable, changes last until reload.
+Weekly goals reset at midnight on Monday on the office clock. By default,
+records stay private to this account in this browser. Switching devices
+can show a different history. If local storage fails, changes last until reload.
 There are no streak penalties, XP bonuses or gameplay advantages.
 
 ### Finding a fourth
@@ -3074,3 +3074,70 @@ carry over. The new match starts from scratch.
 
 These 390 × 844 Chromium captures use synthetic accounts and a simulated
 partner history. Physical phone testing is still pending.
+
+## Private play time and account records
+
+In **Pickleball progress → Rivals → Live rivals**, choose **1v1 · Rivals**
+or **2v2 · Partners**. Select a companion, then open **Play time & records**.
+The same controls are available from your match history after a game.
+
+### Find a time together
+
+Pick **Start now** or a half-hour start in the next 24 hours. Times use
+the Philippine clock regardless of phone settings. Save one 30-minute
+window at a time. You can replace or remove it. The other player must
+be in the gym or in your synced records for that mode when you save it.
+
+- Your choice stays private until you both pick each other in the same
+  mode with overlapping times. Only the overlap is shown to both of you.
+  Check this panel again when you come back. While open it checks every
+  30 seconds unless the time selector has focus.
+- A shared time sends no messages, reserves no court and starts no match.
+  Challenge your rival or invite your partner as usual. Doubles still
+  requires all four players to agree.
+- A window disappears at its end. The next window check or update removes
+  expired entries. Removing a window leaves your game records alone.
+
+### Decide where to keep your results
+
+Records stay in the browser by default. **Turn on account sync** starts a
+fresh private history for future matches. Earlier browser records stay on
+that device and can be viewed with **View local records**. You can switch
+back to the account view or close Live Rivalries to return to it. Weekly
+goals use the selected history. Local progress is never uploaded or added
+to account totals.
+
+The account keeps the 100 most recent rivals and 100 most recent partners.
+Each has totals, weekly progress and up to five recent results. These
+include companion names, scores, modes and rally stats. Only the signed-in
+owner receives that history. A full Showdown adds one result. A completed
+Round Robin credits each partner separately. Spectating, co-op, forfeits
+and unfinished games add nothing. There is no change to XP or public ranks.
+
+- **Turn off sync & delete records** asks for confirmation, removes both
+  account histories and returns connected devices to local records.
+  Enabling again starts fresh.
+- **Clear local game records** asks separately before removing this
+  account's singles and partner records in this browser. It leaves saved
+  account records, solo progress, XP, and other accounts alone.
+- Play times have their own removal button. Deleting your records does
+  not remove another player's own results.
+
+### Storage and verification
+
+The authenticated room stream appends only server-produced finishes for
+an opted-in participant. A transaction checks the current subscription
+and result ID so duplicate tabs cannot add the same result twice. The
+two settings endpoints use the session account and accept no scores.
+SQLite stores the opt-in record in `office_gym_records` and the independent
+window in `office_gym_window`. Both are removed when the owner account is
+deleted. Standard database backup retention applies. If a finish cannot
+be saved, the game still finishes and the player sees a warning.
+
+| Singles on another device | Doubles on another device | Matching play times |
+| --- | --- | --- |
+| ![A Clutch win synced across browsers](evidence/gym/private-rival.webp) | ![A 5–0 doubles result with Clover](evidence/gym/private-partner.webp) | ![Both partners free for the same 30 minutes](evidence/gym/private-time.webp) |
+
+Captures use synthetic accounts and isolated Chromium sessions at
+390 × 844. The settings panel was also checked at 320 × 568 and
+568 × 320. Real phone usability remains to be verified.

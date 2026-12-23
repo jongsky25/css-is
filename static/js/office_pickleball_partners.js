@@ -25,7 +25,12 @@ function picklePartners(me, goal, people, together, portrait, week) {
         line.mode === "series" ? 2 : goal) && line.mine !== line.theirs &&
       typeof line.opponents === "string" && typeof line.pair === "string";
   }
-  function load() {
+  function load(archive) {
+    if (archive) {
+      rows.clear();
+      for (const row of archive.partners) rows.set(row.id, row);
+      return;
+    }
     if (temporary) return;
     let saved;
     try { saved = JSON.parse(localStorage.getItem(key)); }
@@ -141,6 +146,6 @@ function picklePartners(me, goal, people, together, portrait, week) {
     const row = rows.get(id);
     return row ? "Together " + row.wins + "–" + row.losses : "";
   }
-  return {load, record, refresh, summary, nudge, key, temporary:() => temporary,
+  return {load, record, refresh, summary, nudge, name, key, clear:() => rows.clear(), temporary:() => temporary,
     last:id => rows.get(id)?.recent[0].result, action:() => action(Number(picker.value))};
 }

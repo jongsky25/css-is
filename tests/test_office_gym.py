@@ -10605,3 +10605,96 @@ def test_weekly_decider_rematch_on_phone(gym_server, monkeypatch):
         expect(page.locator("#gy-rematch")).to_have_text("Clutch rematch")
         assert not errors
         browser.close()
+
+
+@pytest.mark.parametrize("doubles", [False, True])
+def test_private_play_on_phones(gym_server, monkeypatch, doubles):
+    from playwright.sync_api import sync_playwright, expect
+
+    origin, cookies = gym_server
+    monkeypatch.setattr(gym, "ACTION_GAP_SECONDS", 0)
+    monkeypatch.setattr(gym, "READY_SECONDS", 0)
+
+    def open_history(page):
+        page.tap("#gy-rank-open")
+        page.tap("#gy-show-rivals")
+        page.tap("#gy-live-rivals-open")
+        if doubles:
+            page.tap("#gy-rival-partners")
+
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch()
+        errors = []
+        a, b = [_doubles_phone(browser, cookie, origin, errors) for cookie in cookies[:2]]
+        expect(a.locator("#gy-people li")).to_have_count(2)
+        me, peer = [int(p.locator("#gym").get_attribute("data-me")) for p in (a, b)]
+        open_history(a)
+        a.tap("#gy-private-open")
+        expect(a.locator("#gy-window-empty")).to_be_visible()
+        a.tap("#gy-sync-toggle")
+        expect(a.locator("#gy-sync-state")).to_have_text("Sync on")
+        a.tap("#gy-private-close")
+        a.tap("#gy-live-rivals-close")
+        a.keyboard.press("Escape")
+        if doubles:
+            enter(101, "Mint")
+            enter(102, "Sky")
+            lineup = (me, peer, 101, 102)
+            for i, uid in enumerate(lineup):
+                assert gym.pairs_action(uid, "join", i // 2) is None
+            for uid in lineup:
+                assert gym.pairs_action(uid, "ready", call=_pairs()["call"]) is None
+        else:
+            assert gym.challenge(me, peer, clutch=True) is None
+            assert gym.accept(peer, me, clutch=True) is None
+        expect(a.locator("#gy-live")).to_be_visible()
+        if doubles:
+            for _ in range(gym.WIN_POINTS):
+                _rotation_point(0)
+        else:
+            _award_miss()
+        for page, source in ((a, "Account"), (b, "This browser")):
+            page.tap("#gy-live-rival-result", timeout=12000)
+            expect(page.locator("#gy-private-source")).to_have_text(source)
+            page.tap("#gy-private-open")
+            expect(page.locator("#gy-window-label")).to_contain_text("2v2" if doubles else "1v1")
+            page.tap("#gy-window-save")
+            expect(page.locator("#gy-window-offer")).to_contain_text("Both free" if page == b else "No shared time")
+        a.tap("#gy-private-close")
+        a.tap("#gy-private-open")
+        expect(a.locator("#gy-window-offer")).to_contain_text("Both free")
+        a.set_viewport_size({"width": 320, "height": 568})
+        assert a.locator("#gy-private").evaluate("el => el.scrollWidth <= el.clientWidth")
+        a.set_viewport_size({"width": 568, "height": 320})
+        assert a.locator("#gy-private").evaluate("el => el.scrollWidth <= el.clientWidth")
+        a.tap("#gy-window-clear")
+        expect(a.locator("#gy-window-message")).to_have_text("Play time removed.")
+        other = _doubles_phone(browser, cookies[0], origin, errors)
+        open_history(other)
+        expect(other.locator("#gy-private-source")).to_have_text("Account")
+        expect(other.locator("#gy-partner-record" if doubles else "#gy-live-wins")).to_have_text("1W · 0L" if doubles else "1")
+        other.tap("#gy-private-open")
+        other.tap("#gy-sync-view")
+        expect(other.locator("#gy-private-source")).to_have_text("This browser")
+        expect(other.locator("#gy-partner-empty" if doubles else "#gy-live-rivals-empty")).to_be_visible()
+        other.tap("#gy-private-open")
+        other.tap("#gy-sync-view")
+        expect(other.locator("#gy-private-source")).to_have_text("Account")
+        other.tap("#gy-private-open")
+        expect(other.locator("#gy-window-offer")).to_be_hidden()
+        other.tap("#gy-sync-toggle")
+        other.tap("#gy-erase-no")
+        expect(other.locator("#gy-sync-state")).to_have_text("Sync on")
+        other.tap("#gy-sync-toggle")
+        other.tap("#gy-erase-yes")
+        for page in (a, other):
+            expect(page.locator("#gy-sync-state")).to_have_text("Sync off")
+            page.tap("#gy-private-close")
+            expect(page.locator("#gy-partner-empty" if doubles else "#gy-live-rivals-empty")).to_be_visible()
+        b.tap("#gy-device-erase")
+        b.tap("#gy-erase-yes")
+        expect(b.locator("#gy-sync-message")).to_have_text("Browser records cleared.")
+        b.tap("#gy-private-close")
+        expect(b.locator("#gy-partner-empty" if doubles else "#gy-live-rivals-empty")).to_be_visible()
+        assert not errors
+        browser.close()

@@ -7,6 +7,9 @@
     <button type="button" id="gy-rival-singles" aria-pressed="true">1v1 · Rivals</button>
     <button type="button" id="gy-rival-partners" aria-pressed="false">2v2 · Partners</button>
   </div>
+  <button id="gy-private-open" type="button" aria-haspopup="dialog">
+    <span>Play time &amp; records</span><small id="gy-private-source">This browser</small><b aria-hidden="true">›</b>
+  </button>
   <p id="gy-live-rivals-empty">Finish a live singles match to start a rivalry. Your last five results against each player will appear here.</p>
   <div id="gy-live-rivals-body" hidden>
     <div class="gy-live-matchup">
@@ -61,4 +64,41 @@
     </div>
   </section>
   <p id="gy-live-rivals-note"></p>
+</dialog>
+<dialog id="gy-private" aria-labelledby="gy-private-title">
+  <header>
+    <h2 id="gy-private-title">Play time &amp; records</h2>
+    <button type="button" id="gy-private-close" aria-label="Close play time and records">×</button>
+  </header>
+  <section>
+    <h3>Private play time</h3>
+    <p>Pick each other in the same mode to see when you’re both free. Only the overlap is shared. No invites or reservations.</p>
+    <div id="gy-window-offer" hidden>
+      <strong></strong>
+      <span></span>
+      <b role="status"></b>
+    </div>
+    <div id="gy-window-picker">
+      <label for="gy-window-time" id="gy-window-label"></label>
+      <select id="gy-window-time"></select>
+      <small>30 minutes · Philippine time</small>
+      <button type="button" id="gy-window-save" disabled>Save play time</button>
+    </div>
+    <p id="gy-window-empty">Choose a rival or partner in Live Rivalries after a completed match.</p>
+    <button type="button" id="gy-window-clear" hidden>Remove my time</button>
+    <p id="gy-window-message" role="status"></p>
+  </section>
+  <section>
+    <h3>Private records <small id="gy-sync-state"></small></h3>
+    <p id="gy-sync-info"></p>
+    <button type="button" id="gy-sync-view" hidden>View local records</button>
+    <button type="button" id="gy-sync-toggle">Turn on account sync</button>
+    <button type="button" id="gy-device-erase">Clear local game records</button>
+    <div id="gy-erase-confirm" hidden>
+      <p id="gy-erase-text"></p>
+      <button type="button" id="gy-erase-yes">Delete records</button>
+      <button type="button" id="gy-erase-no">Cancel</button>
+    </div>
+    <p id="gy-sync-message" role="status"></p>
+  </section>
 </dialog>

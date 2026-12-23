@@ -306,6 +306,19 @@ def init_db(conn):
         bureau_access TEXT NOT NULL DEFAULT ''   -- '' / 'awa' / 'all' (BUREAU_ACCESS_LEVELS)
     );
 
+    CREATE TABLE IF NOT EXISTS office_gym_records (
+        user_id INTEGER PRIMARY KEY REFERENCES admin_user(id) ON DELETE CASCADE,
+        generation TEXT NOT NULL,
+        records TEXT NOT NULL
+    );
+    CREATE TABLE IF NOT EXISTS office_gym_window (
+        user_id INTEGER PRIMARY KEY REFERENCES admin_user(id) ON DELETE CASCADE,
+        peer INTEGER NOT NULL REFERENCES admin_user(id) ON DELETE CASCADE,
+        mode TEXT NOT NULL CHECK(mode IN ('singles','partners')),
+        starts TEXT NOT NULL,
+        ends TEXT NOT NULL,
+        CHECK(user_id != peer AND starts < ends)
+    );
     CREATE TABLE IF NOT EXISTS office_gym_week (
         user_id INTEGER PRIMARY KEY REFERENCES admin_user(id) ON DELETE CASCADE,
         week_start TEXT NOT NULL,

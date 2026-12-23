@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import sqlite3
 
 from fastapi import APIRouter, Request
 from fastapi.responses import HTMLResponse, JSONResponse, StreamingResponse
@@ -12,6 +13,7 @@ from starlette.concurrency import run_in_threadpool
 import office_championship as championship
 import office_floor as of
 import office_gym as gym
+import office_gym_records as records
 import storage as st
 import tzutil as tz
 
@@ -130,19 +132,52 @@ def make_router(templates, get_conn):
             "team_sync": gym.TEAM_SYNC, "boss_hp": gym.BOSS_HP, "boss_rush_hp": gym.BOSS_RUSH_HP,
             "today": now.date().isoformat(), "office_now": now.isoformat(timespec="milliseconds")})
 
+    def _private(operation, *args):
+        conn = get_conn()
+        try:
+            return operation(conn, *args)
+        finally:
+            conn.close()
+
+    @router.post("/office/gym/records")
+    async def gym_records(request: Request):
+        uid = request.state.user["id"]
+        data = await _json(request)
+        try:
+            await run_in_threadpool(_private, records.configure, uid, data.get("action"), data.get("generation"))
+        except ValueError as exc:
+            return JSONResponse({"error": str(exc)}, status_code=400)
+        gym.records_changed(uid)
+        return JSONResponse({"ok": True}, headers={"Cache-Control": "no-store"})
+
+    @router.post("/office/gym/window")
+    async def gym_window(request: Request):
+        uid = request.state.user["id"]
+        data = await _json(request)
+        try:
+            result = await run_in_threadpool(_private, records.window, uid, data, gym.companions())
+        except ValueError as exc:
+            return JSONResponse({"error": str(exc)}, status_code=400)
+        return JSONResponse(result, headers={"Cache-Control": "no-store"})
+
     @router.get("/office/gym/stream")
     async def gym_stream(request: Request):
         uid = request.state.user["id"]
         conn = get_conn()
         try:
             me = _own_companion(conn, uid)
+            initial_records = records.read(conn, uid)
         finally:
             conn.close()
 
         async def stream():
+            archive = initial_records
             q = gym.join(uid, me)
             try:
-                yield f"data: {json.dumps(gym.snapshot())}\n\n"
+                # The room queue only carries public match data and private invalidations.
+                # Attach the account's own records to this stream alone.
+                initial = dict(gym.snapshot(), archive=archive)
+                yield f"data: {json.dumps(initial)}\n\n"
                 while True:
                     if await request.is_disconnected():
                         break
@@ -154,12 +189,23 @@ def make_router(templates, get_conn):
                         of.touch(uid)
                         yield ": keepalive\n\n"
                     else:
+                        if ev["type"] == "records_changed":
+                            archive = await run_in_threadpool(_private, records.read, uid)
+                            ev = dict(ev, archive=archive)
+                        elif archive and records.participant(ev, uid):
+                            try:
+                                archive = await run_in_threadpool(_private, records.record, uid, archive["generation"],
+                                                                  ev, gym.companions(), tz.today_local())
+                                ev = dict(ev, archive=archive)
+                            except sqlite3.Error:
+                                # The completed game and its awards must still reach the player.
+                                ev = dict(ev, records_error=True)
                         yield f"data: {json.dumps(ev)}\n\n"
             finally:
                 gym.leave(uid, q, reconnect=True)
 
         return _GymStream(stream(), media_type="text/event-stream",
-                          headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})
+                          headers={"Cache-Control": "no-store", "X-Accel-Buffering": "no"})
 
     def _gym_reply(err):
         if err:
