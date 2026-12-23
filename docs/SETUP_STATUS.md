@@ -1675,6 +1675,35 @@ The original motion test passed on WebKit and Chromium, and the compact
 map target test passed. The private preview below predates this CSS fix.
 Check the PR and its deployment workflow for the final release state.
 
+## UX review 32 — Guest conference room requests, December 23, 2026
+
+Branch `ux/room-guest-request` from `b15ce301`. Implementation
+`4e0aeac4`. The [six-page comparison](design/room-guest-request.pdf)
+uses synthetic bookings and contact details. Guests at the permanent
+`/room` address can see six upcoming workdays, expand later dates by
+month and choose a continuous time. Pending hours remain requestable.
+The page shows availability without meeting titles or closure reasons.
+
+Changing dates sends form entries in the POST body, resets the hours
+and uses the view limit without filing a request. The server rejects
+reversed or unavailable ranges. Contact corrections focus the relevant
+field. The form accepts a phone number without an email. The existing
+consent, retention, request limits and tracking redirect remain in place.
+
+100 tests passed including phone-only error recovery, a no-script date
+change and submission, and stale availability. A Starlette test client
+deprecation warning remains. Another 68 checks passed with 29 prior UX
+branches in a temporary checkout. Application code combined cleanly.
+The local checkout retained both sets of overlapping status notes for
+Team, Door display setup and QR poster.
+
+Reviewed 30 Chromium layouts at 320 to 1366 pixels, including dark mode
+and high contrast with large text. Verified the comparison at five widths,
+the PDF page count, JavaScript syntax, workspace doctor, release note,
+lock inputs and whitespace. No physical phone test, shared preview change,
+merge or deployment. Next proposed feature is guest request tracking
+and withdrawal at `/room/t/{token}`.
+
 ## Garden office through phase 10 — December 18, 2026
 
 [Draft #892](https://github.com/jongsky25/css-is/pull/892) stays on
