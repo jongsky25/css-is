@@ -6,13 +6,13 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Gym room — Office Connect</title>
-  <link rel="stylesheet" href="/static/css/office_gym.css?v=20">
+  <link rel="stylesheet" href="/static/css/office_gym.css?v=21">
   <link rel="preload" as="image" href="/static/img/gym/court.webp">
   <script src="/static/js/office_gym_audio.js?v=15" defer></script>
   <link rel="stylesheet" href="/static/css/office_pickleball_spin.css?v=1">
   <script src="/static/js/office_pickleball_spin.js?v=4" defer></script>
   <script src="/static/js/office_pickleball_signatures.js?v=2" defer></script>
-  <script src="/static/js/office_court.js?v=26" defer></script>
+  <script src="/static/js/office_court.js?v=27" defer></script>
   <link rel="stylesheet" href="/static/css/office_workouts.css?v=1">
   <script src="/static/js/office_workouts.js?v=1" defer></script>
   <link rel="stylesheet" href="/static/css/office_pickleball_progress.css?v=2">
@@ -25,7 +25,7 @@
   <script src="/static/js/office_pickleball_practice.js?v=3" defer></script>
   <script src="/static/js/office_pickleball.js?v=25" defer></script>
   <link rel="stylesheet" href="/static/css/office_pickleball_coach.css?v=2">
-  <script src="/static/js/office_pickleball_coach.js?v=7" defer></script>
+  <script src="/static/js/office_pickleball_coach.js?v=8" defer></script>
   <link rel="stylesheet" href="/static/css/office_pickleball_training.css?v=2">
   <script src="/static/js/office_pickleball_adaptive.js?v=3" defer></script>
   <link rel="stylesheet" href="/static/css/office_pickleball_mastery.css?v=3">
@@ -78,7 +78,7 @@
   <link rel="stylesheet" href="/static/css/office_pickleball_tournament.css?v=2">
   <script src="/static/js/office_pickleball_tournament.js?v=1" defer></script>
   <link rel="stylesheet" href="/static/css/office_pickleball_pairs.css?v=6">
-  <script src="/static/js/office_pickleball_pairs.js?v=7" defer></script>
+  <script src="/static/js/office_pickleball_pairs.js?v=8" defer></script>
   <link rel="stylesheet" href="/static/css/office_pickleball_rotation.css?v=1">
   <script src="/static/js/office_pickleball_rotation.js?v=1" defer></script>
   <link rel="stylesheet" href="/static/css/office_pickleball_awards.css?v=1">
@@ -88,7 +88,7 @@
   <link rel="stylesheet" href="/static/css/office_pickleball_live_rivals.css?v=2">
   <script src="/static/js/office_pickleball_partners.js?v=1" defer></script>
   <script src="/static/js/office_pickleball_live_rivals.js?v=4" defer></script>
-  <script src="/static/js/office_gym.js?v=68" defer></script>
+  <script src="/static/js/office_gym.js?v=69" defer></script>
 </head>
 <body>
 {{ avatar_defs() }}
@@ -312,7 +312,7 @@
             <svg viewBox="0 0 32 24" aria-hidden="true"><path d="M2 20Q14 -12 29 16m-8-3 8 3 1-8"/></svg>Lob
           </button>
           <button type="button" data-choice="dink" aria-pressed="false" aria-keyshortcuts="ArrowDown">
-            <svg viewBox="0 0 32 24" aria-hidden="true"><path d="M2 14Q16 0 22 20m-7-3 7 3 3-7M29 12v8"/></svg>Dink
+            <svg viewBox="0 0 32 24" aria-hidden="true"><path d="M2 14Q16 0 22 20m-7-3 7 3 3-7M29 12v8"/></svg><span id="gy-touch-name">Dink</span>
           </button>
         </div>
         <button id="gy-spin" type="button" aria-expanded="false">
@@ -335,6 +335,14 @@
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20h18M5 8l7 7 7-7m-7 7V3"/></svg>Back
           </button>
         </div>
+      </div>
+      <div id="gy-plan" hidden role="group">
+        <button type="button" data-plan="wide"><small>Serve</small>Wide</button>
+        <button type="button" data-plan="body"><small>Serve</small>Body</button>
+        <button type="button" data-plan="tee"><small>Serve</small>Down the T</button>
+        <button type="button" data-plan="middle"><small>I’ll take</small>Middle</button>
+        <button type="button" data-plan="line"><small>I’ll hold</small>Line</button>
+        <button type="button" data-plan="switch"><small>Next ball</small>Switch</button>
       </div>
       <div id="gy-shots" hidden role="group" aria-label="Aim your return">
         <button type="button" class="gy-gold" id="gy-left" data-shot="-1"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M20 20 4 4m0 13V4h13"/></svg> Left</button>
@@ -1153,6 +1161,8 @@
     <p id="gy-best" hidden></p>
     <div id="gy-guide">
       <p>In live singles, the automatic serve crosses the court from the right on an even score and the left on an odd score. Both opening shots bounce. Every rally scores a point.</p>
+      <p>During the countdown, choose Wide to pull the receiver out, Body for a quicker serve or Down the T near the center line. Skip the choice for the usual serve. On a deep third shot, Dink becomes Drop. Aim with Great or Perfect timing to land short and choose Net to advance. A mistimed drop floats up for a smash.</p>
+      <p>While your doubles partner returns, call Middle to step in at the net, Line to stay back and leave the middle to them, or Switch to trade sidelines for one ball. Watch for a lob or a drive down the line when you move in. Skip the call for automatic coverage. After two turns by one partner, coverage is automatic.</p>
       <p>In singles and doubles, force a long reach with a fast shot to the open side. On the stretch, a Perfect standard hit becomes a soft reset. Dinks and lobs slow the rally and give you time to recover.</p>
       <p>Pick Kitchen for a battle at the net. First to {{ kitchen_points }} wins. Dink to one corner and switch to the other to force a reach. Time a reach Great or Perfect to keep it low. Center or repeat dinks invite a drive. Smash a pop-up into the open corner for extra speed.</p>
       <p>Pick Clutch for one deciding rally at {{ win_points - 1 }}–{{ win_points - 1 }}. The challenger serves. Results count toward Live Rivalries and shot awards. Quick matches leave XP, daily goals and solo stars unchanged.</p>

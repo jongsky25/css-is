@@ -263,6 +263,12 @@ def make_router(templates, get_conn):
         data = await _json(request)
         return _gym_reply(gym.decline(request.state.user["id"], _int(data.get("from"))))
 
+    @router.post("/office/gym/plan")
+    async def gym_plan(request: Request):
+        data = await _json(request)
+        return _gym_reply(gym.plan(request.state.user["id"], _int(data.get("match")),
+                                   _int(data.get("shot")), data.get("option")))
+
     @router.post("/office/gym/hit")
     async def gym_hit(request: Request):
         data = await _json(request)
