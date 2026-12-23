@@ -1758,6 +1758,43 @@ The original motion test passed on WebKit and Chromium, and the compact
 map target test passed. The private preview below predates this CSS fix.
 Check the PR and its deployment workflow for the final release state.
 
+## UX review 42 — Weekly roster, December 23, 2026
+
+[Daily roster PR #1001](https://github.com/jongsky25/css-is/pull/1001)
+merged at `3cce46e4` after all required checks passed.
+The [automatic deployment](https://github.com/jongsky25/css-is/actions/runs/51378053206)
+secured and verified a fresh live snapshot, then verified 13.21.
+The public sign-in version matched. The service and database both
+returned healthy status.
+
+Weekly roster branch `ux/weekly-roster` starts at that merge.
+Implementation `9648acdc` includes the [six-page comparison](design/weekly-roster.pdf)
+with synthetic data. At `/work-arrangement/roster`, all five on-site
+totals fit across a phone. Selecting a day shows full names grouped
+by plan. All days shows the entire week. Name search spans the week
+and keeps the original on-site totals. Without JavaScript, the five
+days remain visible and the totals link to the relevant headings.
+
+Switching scope keeps the selected date. Day and Schedule follow it,
+even across the middle of the month. Schedule viewers can distinguish
+a single missing day from no submissions all week. Outside the team,
+the bureau view omits field locations and reporting details. Leave
+reasons stay private.
+
+292 targeted tests passed. Another 269 passed alongside 38 prior UX
+branches in a temporary checkout. Application changes combined cleanly.
+Thirteen overlapping status entries were retained locally. The browser
+test for switching scope now waits for the roster to finish loading.
+The Starlette test client deprecation warning remains.
+
+Checked 30 Chromium capture pairs at 320, 390, 768 and 1366 pixels
+including dark mode and high contrast with large text. Verified the
+comparison controls at five widths, six PDF pages, workspace doctor,
+Python compilation, JavaScript syntax, release note, lock inputs and
+whitespace. No physical phone acceptance, full local release suite,
+shared preview change, merge or deployment for the weekly roster.
+Next proposed feature is Report my week at `/work-arrangement/week`.
+
 ## UX review 41 — Who’s in the office, December 23, 2026
 
 Branch `ux/work-arrangement-day` from `6793ee39`, implementation
