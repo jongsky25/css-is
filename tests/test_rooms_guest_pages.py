@@ -143,9 +143,12 @@ def test_a_guest_sees_status_without_staff_names_then_withdraws(client, admin, c
     loc = submit(client, conn).split("?")[0]
     rid = conn.execute("SELECT id FROM room_reservation").fetchone()[0]
     admin.post(f"/rooms/{rid}/decide", data={"action": "approve", "note": "ok"})
-    page = client.get(loc).text
+    response = client.get(loc)
+    page = response.text
+    reviewed = response.context["review"]
+    assert f'name="reviewed" value="{reviewed}"' in page
     assert "Approved" in page and "the Administrative Section" in page and "admin@test.local" not in page
-    r = client.post(loc + "/withdraw", data={"reason": "Changed plans"}, follow_redirects=False)
+    r = client.post(loc + "/withdraw", data={"reason": "Changed plans", "reviewed": reviewed}, follow_redirects=False)
     assert r.status_code == 303 and "done=withdrawn" in r.headers["location"]
     assert "withdrawn" in client.get(r.headers["location"]).text.lower()
     assert rooms.get_reservation(conn, rid)["status"] == "withdrawn"

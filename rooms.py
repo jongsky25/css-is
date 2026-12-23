@@ -680,11 +680,15 @@ def timeline(conn, res, names=True):
             return ""
     bits = [f"Requested {md(res['created_at'])}".strip()]
     word = {"approved": "Approved", "declined": "Declined", "cancelled": "Cancelled",
-            "withdrawn": "Withdrawn", "expired": "Expired"}.get(res["status"])
+            "expired": "Expired"}.get(res["status"])
+    if res["status"] == "withdrawn" and res["decided_at"]:
+        word = "Approved"  # An earlier approval still belongs to the decision maker.
     if word:
         when = md(res["decided_at"] or res["updated_at"])
         who = (person_label(conn, res["decided_by"]) if names else "the Administrative Section") if res["decided_by"] else None
         bits.append(f"{word} {when}".strip() + (f" by {who}" if who else ""))
+    if res["status"] == "withdrawn":
+        bits.append(f"Withdrawn {md(res['updated_at'])}".strip())
     return " → ".join(bits)
 
 

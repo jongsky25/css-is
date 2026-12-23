@@ -545,19 +545,37 @@ def make_router(templates, get_conn, today_local, *, base_url=None, qr_data_uri=
         res = rooms.get_reservation(conn, rid) if rid else None
         return res if res and res["requester_user_id"] is None else None
 
-    def _track_page(request, conn, token, res, *, msg="", err="", new=False, status_code=200):
+    track_headers = {"Cache-Control": "no-store", "Referrer-Policy": "same-origin",
+                     "X-Robots-Tag": "noindex, nofollow"}
+
+    def _invalid_track(request):
+        return templates.TemplateResponse(request, "room_track.html", {"invalid": True, "show_scope": False},
+                                          status_code=404, headers=track_headers)
+
+    def _withdraw_review(res, today):
+        if res["status"] not in ("requested", "approved") or rooms._d(res["day"]) < today:
+            return None
+        # Recheck the facts that affect the guest's decision, including newly added meals.
+        return "|".join((res["status"], res["day"], ",".join(map(str, res["slot_ids"])),
+                         str(int(bool(res["meals_requested"])))))
+
+    def _track_page(request, conn, token, res, *, err="", new=False):
         today = today_local()
-        res = rooms.get_reservation(conn, res["id"])
         res["hours"] = rooms.hours_text(conn, res)
         res["when"] = rooms.queue_when(res)
         offers = rooms.suggestions_for(conn, res, today=today)
+        if res["meals_requested"]:
+            offers = [o for o in offers if not rooms.meal_request_reason(o["day"], today)]
+        guidance = rooms_guidance.reservation(
+            res, peers=rooms_guidance.guest_relations(conn, res), offers=offers, today=today)
         return templates.TemplateResponse(request, "room_track.html", {
-            "guidance": rooms_guidance.reservation(res, peers=rooms_guidance.guest_relations(conn, res), offers=offers, today=today),
-            "r": res, "token": token, "badge": STATUS_BADGE.get(res["status"], ("grey", res["status"].title())),
+            "guidance": guidance, "r": res, "token": token,
             "timeline": rooms.timeline(conn, res, names=False), "offers": offers,
             "was_bumped": res["status"] == "cancelled" and res["bumped_by_reservation_id"] is not None,
-            "can_withdraw": res["status"] in ("requested", "approved") and rooms._d(res["day"]) >= today,
-            "msg": msg, "err": err, "new": new, "show_scope": False}, status_code=status_code)
+            "review": _withdraw_review(res, today), "meal_cutoff": rooms.meal_request_reason(res["day"], today),
+            "err": err, "new": new and res["status"] in ("requested", "approved"),
+            "show_scope": False},
+            status_code=409 if err else 200, headers=track_headers)
 
     @router.get("/room/t/{token}", response_class=HTMLResponse)
     def room_track(request: Request, token: str):
@@ -565,14 +583,11 @@ def make_router(templates, get_conn, today_local, *, base_url=None, qr_data_uri=
         try:
             res = _track(conn, token)
             if not res:
-                return templates.TemplateResponse(request, "room_track.html", {"invalid": True, "show_scope": False},
-                                                  status_code=404)
+                return _invalid_track(request)
             new = request.query_params.get("new") == "1"
-            if not new and not res["ext_email_verified_at"]:
+            if not new and res["ext_email"] and not res["ext_email_verified_at"]:
                 rooms.mark_email_verified(conn, res["id"])
-            q = request.query_params
-            msg = {"withdrawn": "Your request was withdrawn. Check availability before requesting these hours again."}.get(q.get("done"), "")
-            return _track_page(request, conn, token, res, msg=msg, err=(q.get("err") or "")[:200], new=new)
+            return _track_page(request, conn, token, res, new=new)
         finally:
             conn.close()
 
@@ -581,14 +596,18 @@ def make_router(templates, get_conn, today_local, *, base_url=None, qr_data_uri=
         f = await _posted(request)
         conn = get_conn()
         try:
+            # Hold the write lock from the review check through rooms.withdraw's commit.
+            conn.execute("BEGIN IMMEDIATE")
             res = _track(conn, token)
             if not res:
-                return templates.TemplateResponse(request, "room_track.html", {"invalid": True, "show_scope": False},
-                                                  status_code=404)
-            try:
-                rooms.withdraw(conn, res["id"], None, reason=f.get("reason"), guest=True)
-            except rooms.RoomError as e:
-                return RedirectResponse(f"/room/t/{quote(token)}?" + urlencode({"err": str(e)}), status_code=303)
+                conn.rollback()
+                return _invalid_track(request)
+            review = _withdraw_review(res, today_local())
+            if not review or f.get("reviewed") != review:
+                conn.rollback()
+                return _track_page(request, conn, token, res,
+                                   err="Nothing was withdrawn. Check the current status and hours below.")
+            rooms.withdraw(conn, res["id"], None, reason=f.get("reason"), guest=True)
         finally:
             conn.close()
         return RedirectResponse(f"/room/t/{quote(token)}?done=withdrawn", status_code=303)
@@ -600,13 +619,15 @@ def make_router(templates, get_conn, today_local, *, base_url=None, qr_data_uri=
         try:
             res = _track(conn, token)
             if not res:
-                return templates.TemplateResponse(request, "room_track.html", {"invalid": True, "show_scope": False},
-                                                  status_code=404)
+                return _invalid_track(request)
             try:
-                ids = [int(x) for x in (f.get("slots") or "").split(",") if x.strip().isdigit()]
+                slots = (f.get("slots") or "").split(",")
+                if not all(x.isdecimal() and len(x) <= 20 for x in slots):
+                    raise rooms.RoomError("Choose a time from the current suggestions.")
+                ids = [int(x) for x in slots]
                 new = rooms.take_suggestion(conn, res["id"], None, f.get("day", ""), ids, today=today_local(), guest=True)
             except rooms.RoomError as e:
-                return RedirectResponse(f"/room/t/{quote(token)}?" + urlencode({"err": str(e)}), status_code=303)
+                return _track_page(request, conn, token, res, err=str(e))
         finally:
             conn.close()
         return RedirectResponse(f"/room/t/{quote(auth.make_room_track_token(new['id']))}?new=1", status_code=303)
