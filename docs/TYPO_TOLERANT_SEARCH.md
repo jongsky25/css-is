@@ -51,9 +51,11 @@ global Search and Full results offer **Choose a profile**. The staff link
 comes first. For example, try **Mira Luntian**, **Luntian** or **Luntian
 Mira**. Search accepts the last word of a displayed name, alone or followed by
 the rest of the name in order. It also recognizes surnames starting with
-de, del, dela, de la, de los, de las, san and santa when a given name precedes
-them. Try **De Leon** or **Del Rosario Bea**. These are shortcuts for matching
-display names. They do not establish anyone's identity.
+de, del, dela, delos, delas, de la, de los, de las, san and santa when a
+given name precedes them. Try **De Leon** or **Delos Santos Marco**.
+Keep the spelling and spacing used in the displayed name. For example,
+**Delos** and **De Los** remain distinct. These shortcuts match display
+names and do not establish identity.
 
 Use the position and unit to distinguish people who share a name. The
 links stay separate. Two different full names sharing only a surname
@@ -95,6 +97,13 @@ Filipino and Taglish to concepts. Search reads the longest known phrase
 first, up to four words. Each page requires specific concepts and permits
 a limited set of other concepts. Order can vary. A request for an action
 and a request to view its history can lead to different pages.
+
+Try **Which papers are pending review by me?** for document actions,
+**Nasaan ang document tracker ng office?** for the register or
+**Who is working sa office today?** for today's roster.
+**Ilang staff ang nag-answer ng survey?** opens the participation report.
+A request for a specific team or a different date can change the meaning,
+so these shortcuts leave such requests to ordinary search.
 
 The letter in **team A** is a unit label. Search keeps that qualifier
 instead of promoting the general team report. Questions about current

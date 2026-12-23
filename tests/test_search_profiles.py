@@ -68,6 +68,19 @@ def test_compound_surname_requires_a_full_visible_pair():
     assert sources._profile_choices([other, staff], "de la cruz") == [other, staff]
 
 
+@pytest.mark.parametrize("particle", ["Delos", "Delas"])
+def test_joined_surname_particle_requires_the_same_visible_name(particle):
+    surname = f"{particle} Santos"
+    staff = dict(section="Colleagues", title=f"Ana Mae {surname}")
+    report = dict(section="People", title=staff["title"])
+    for query in (surname.lower(), surname.lower() + " ana mae"):
+        assert sources._profile_choices([report, staff], query) == [
+            dict(staff, profile_choice=True), dict(report, profile_choice=True)]
+        assert sources._profile_choices([staff], query) == [staff]
+    for query in (particle.lower(), surname.lower() + " ana", "de los santos"):
+        assert sources._profile_choices([report, staff], query) == [report, staff]
+
+
 def test_surname_alone_does_not_pair_different_names_or_partial_matches():
     report = dict(section="People", title="Mira Luntian")
     staff = dict(section="Colleagues", title="Paolo Luntian")

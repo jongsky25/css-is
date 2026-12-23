@@ -223,3 +223,17 @@ only in 4.3.0, so `requirements-tools.in` and `requirements-deploy.in` pin filel
 both locks were regenerated with locked uv 0.13.4 without upgrading other packages. Both
 locks install with hashes, pass `pip check` and audit clean. The runtime and test locks do
 not include filelock. No advisory exclusion or weakened check is added.
+
+## pypdf audit repair (December 22, 2026)
+
+The [runtime audit](https://github.com/jongsky25/css-is/actions/runs/51146112624/job/157954139155)
+blocked pypdf 6.21.4. [CVE-2026-150312](https://osv.dev/vulnerability/GHSA-vxwm-8m4v-3m2w)
+concerns excessive memory use during PDF processing. The advisory lists
+7.2.0 as fixed. The runtime and test locks use 7.4.2, the current stable
+release for Python 3.11. Locked uv 0.13.4 regenerated both files without
+changing any other package version. Both distribution hashes match PyPI.
+
+The hashed test install passed `pip check`. The strict local inventory
+scan reported only the existing Pillow finding, and the repository
+verified the backported module. Keep the existing process isolation,
+resource limits, Pillow checks and release gates in place.
