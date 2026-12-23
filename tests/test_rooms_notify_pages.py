@@ -97,7 +97,9 @@ def test_the_confirm_page_opens_without_login_and_changes_nothing(client, admin,
 def test_confirming_approves_and_tells_the_requester(client, conn):
     r = ask(conn)
     me = uid(conn, "admin@test.local")
-    resp = client.post(f"/rooms/decide/{r['id']}", data={"token": auth.make_room_decide_token(r["id"], me), "action": "approve"})
+    review = client.get(link(r["id"], me)).context["reviewed"]
+    resp = client.post(f"/rooms/decide/{r['id']}", data={"token": auth.make_room_decide_token(r["id"], me),
+                                                        "action": "approve", "reviewed": review})
     assert resp.status_code == 200 and "Approved" in resp.text
     got = rooms.get_reservation(conn, r["id"])
     assert got["status"] == "approved" and got["decided_by"] == "admin@test.local"
@@ -107,10 +109,11 @@ def test_confirming_approves_and_tells_the_requester(client, conn):
 def test_declining_by_link_needs_a_reason(client, conn):
     r = ask(conn)
     tok = auth.make_room_decide_token(r["id"], uid(conn, "admin@test.local"))
-    resp = client.post(f"/rooms/decide/{r['id']}", data={"token": tok, "action": "decline", "note": ""})
+    form = {"token": tok, "action": "decline", "reviewed": rooms.email_review(r)}
+    resp = client.post(f"/rooms/decide/{r['id']}", data={**form, "note": ""})
     assert resp.status_code == 400 and "reason" in resp.text and "Confirm your decision" in resp.text
     assert rooms.get_reservation(conn, r["id"])["status"] == "requested"
-    resp = client.post(f"/rooms/decide/{r['id']}", data={"token": tok, "action": "decline", "note": "No room"})
+    resp = client.post(f"/rooms/decide/{r['id']}", data={**form, "note": "No room"})
     assert "Declined" in resp.text and rooms.get_reservation(conn, r["id"])["status"] == "declined"
 
 

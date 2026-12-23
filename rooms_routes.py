@@ -409,63 +409,78 @@ def make_router(templates, get_conn, today_local, *, base_url=None, qr_data_uri=
             return None
         return u
 
-    def _link_card(conn, rid):
-        res = rooms.get_reservation(conn, rid)
-        if not res:
-            return None
-        name, unit, ext = rooms.requester_label(conn, res)
-        return {**res, "requester_name": name, "requester_unit": unit, "is_external": ext,
-                "hours": rooms.hours_text(conn, res), "when": rooms.queue_when(res)}
+    def _decision_page(request, conn, rid, approver, token="", action="", *, done=False,
+                       error="", note=""):
+        """Never render a credential or reservation details for an invalid link."""
+        card = rooms.get_reservation(conn, rid) if approver else None
+        context = {"card": card, "show_scope": False, "done": done}
+        status = 200
+        if not card:
+            status = 400
+        elif card["status"] != "requested":
+            if card["status"] in ("approved", "declined", "cancelled"):
+                context["decider"] = rooms.person_label(conn, card["decided_by"])
+        else:
+            today = today_local()
+            day, slots = card["day"], card["slot_ids"]
+            unavailable = ""
+            if rooms._d(day) < today:
+                unavailable = "This date has passed."
+            elif rooms._blocked_reason(conn, day, slots):
+                unavailable = "The room is closed for these hours."
+            elif rooms._approved_overlapping(conn, day, slots):
+                unavailable = "Another booking holds these hours."
+            name, unit, external = rooms.requester_label(conn, card)
+            card.update(requester_name=name, requester_unit=unit, is_external=external)
+            if card["source"] == "move" and card["moves_reservation_id"]:
+                previous = rooms.get_reservation(conn, card["moves_reservation_id"])
+                if previous and previous["status"] == "approved":
+                    context["move_from"] = rooms.queue_when(previous)
+            context.update(token=token, action=action, note=note, err=error, unavailable=unavailable,
+                           reviewed=rooms.email_review(card), rivals=len(rooms.competing(conn, rid)),
+                           approver_name=rooms.person_label(conn, approver["username"]))
+            if error:
+                status = 400
+        if card:
+            card.update(hours=rooms.hours_text(conn, card), when=rooms.queue_when(card))
+        return templates.TemplateResponse(request, "rooms_decide_link.html", context, status_code=status,
+                                          headers={"Cache-Control": "private, no-store",
+                                                   "Referrer-Policy": "no-referrer",
+                                                   "X-Robots-Tag": "noindex, nofollow"})
 
     @router.get("/rooms/decide/{rid}", response_class=HTMLResponse)
-    def rooms_decide_link_form(request: Request, rid: int, token: str = "", action: str = "approve"):
-        """The confirm page the emailed link opens: a preview and a button the approver must click,
-        so a mail client or link scanner prefetching the GET can't decide anything on its own."""
-        action = action if action in ("approve", "decline") else "approve"
+    def rooms_decide_link_form(request: Request, rid: int, token: str = "", action: str = ""):
+        """Email previews and link scanners must never save a decision."""
         conn = get_conn()
         try:
-            approver = _link_approver(conn, rid, token)
-            card = _link_card(conn, rid) if approver else None
-            err = ""
-            if card and card["status"] != "requested":
-                who = rooms.person_label(conn, card["decided_by"])
-                err = f"This request was already {card['status']}" + (f" by {who}." if who else ".")
-                card = None
+            return _decision_page(request, conn, rid, _link_approver(conn, rid, token), token, action)
         finally:
             conn.close()
-        return templates.TemplateResponse(request, "rooms_decide_link.html", {
-            "valid": bool(card), "card": card, "token": token, "action": action, "err": err,
-            # Already decided is information, not an error (UX telemetry, December 2026).
-            "show_scope": False}, status_code=200 if card or err else 400)
 
     @router.post("/rooms/decide/{rid}")
     async def rooms_decide_link_submit(request: Request, rid: int):
         f = await _posted(request)
-        token, action = f.get("token", ""), f.get("action", "")
+        token, action, note = f.get("token", ""), f.get("action", ""), f.get("note", "")
         conn = get_conn()
         try:
             approver = _link_approver(conn, rid, token)
             if not approver or action not in ("approve", "decline"):
-                return templates.TemplateResponse(request, "rooms_decide_link.html",
-                                                  {"valid": False, "show_scope": False}, status_code=400)
+                return _decision_page(request, conn, rid, None)
             try:
-                if action == "approve":
-                    res = rooms.approve(conn, rid, approver["username"], f.get("note"), today=today_local())
+                rooms.decide_by_email(conn, rid, approver["username"], action, note, f.get("reviewed"), today_local())
+            except rooms.RoomError as exc:
+                # An already decided request is information. Never echo another booking's title.
+                if isinstance(exc, rooms.SlotTaken):
+                    error = "These hours are no longer available. Nothing was saved."
+                elif isinstance(exc, rooms.ReviewChanged):
+                    action = ""
+                    error = str(exc)
                 else:
-                    res = rooms.decline(conn, rid, approver["username"], f.get("note"))
-            except rooms.AlreadyDecided as e:
-                return templates.TemplateResponse(request, "rooms_decide_link.html", {
-                    "valid": False, "show_scope": False, "err": f"{e}"})
-            except rooms.RoomError as e:                  # e.g. a decline with no reason, or the hours were taken
-                return templates.TemplateResponse(request, "rooms_decide_link.html", {
-                    "valid": True, "card": _link_card(conn, rid), "token": token, "action": action,
-                    "err": str(e), "show_scope": False}, status_code=400)
-            card = _link_card(conn, rid)
+                    error = str(exc)
+                return _decision_page(request, conn, rid, approver, token, action, error=error, note=note)
+            return _decision_page(request, conn, rid, approver, done=True)
         finally:
             conn.close()
-        return templates.TemplateResponse(request, "rooms_decide_link.html", {
-            "valid": True, "done": True, "verb": "approved" if action == "approve" else "declined",
-            "card": card, "show_scope": False})
 
     # ====================================================================
     # Guests: the permanent QR page (/room) and their tracking link. No login.
