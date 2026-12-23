@@ -1,125 +1,121 @@
 {% extends "dash_layout.html" %}
-{% from "_components.html" import page_header, empty_state %}
-{% block title %}Who's in — week{% endblock %}
+{% from "_components.html" import page_header %}
+{% block title %}Who's in the office · Week{% endblock %}
 {% block page_width %}full{% endblock %}
+{% block head %}
+<link rel="stylesheet" href="/static/css/weekly-roster.css?v={{ APP_VERSION }}">
+<script src="/static/js/weekly_roster.js?v={{ APP_VERSION }}" defer></script>
+{% endblock %}
+
 {% block content %}
-<style>
-  .panel { border:1px solid var(--line); background:var(--surface); border-radius:16px;
-           padding:1.2rem 1.4rem; margin-bottom:1.1rem; box-shadow:0 1px 3px rgba(20,30,50,.05); }
-  .backbar { margin-bottom:1rem; display:flex; gap:.8rem; flex-wrap:wrap; }
-  .tabs { display:inline-flex; gap:0; border:1px solid var(--line); border-radius:999px; overflow:hidden; }
-  .tabs a { padding:.3rem .9rem; font-weight:700; font-size:.85rem; text-decoration:none; color:var(--ink-soft); }
-  .tabs a[aria-current=page] { background:var(--accent); color:var(--on-accent, #fff); }
-  .weekbar { display:flex; align-items:center; gap:1rem; flex-wrap:wrap; margin-bottom:.8rem; }
-  .weekbar a { font-weight:700; text-decoration:none; }
-  .weekbar .now { font-size:1.15rem; font-weight:800; }
-  .tiles { display:flex; gap:1.6rem; flex-wrap:wrap; margin-bottom:.6rem; }
-  .tile .n { font-size:1.5rem; font-weight:800; line-height:1.1; }
-  .tile .n.warn { color:var(--amber); }
-  .tile .l { color:var(--soft); font-size:.78rem; text-transform:uppercase; letter-spacing:.04em; }
-  .scroll { overflow-x:auto; }
-  .g { width:100%; border-collapse:collapse; min-width:720px; table-layout:fixed; }
-  .g th, .g td { padding:.55rem .6rem; border-bottom:1px solid var(--line); font-size:.9rem; vertical-align:top; text-align:left; }
-  .g thead th { color:var(--soft); font-size:.74rem; text-transform:uppercase; letter-spacing:.04em; text-align:center; }
-  .g thead th small { display:block; text-transform:none; letter-spacing:0; font-weight:500; }
-  .g th.who, .g th.cat { width:9.5rem; }
-  .g th.cat { font-size:.8rem; font-weight:800; }
-  .g th.cat.onsite { color:var(--green); } .g th.cat.wfh { color:var(--accent); }
-  .g th.cat.field { color:var(--amber); }  .g th.cat.leave, .g th.cat.dayoff { color:var(--ink-soft); }
-  .g th.cat.noawa, .g th.cat.unfiled { color:var(--soft); }
-  .g td { border-left:1px solid var(--line); }
-  .nm { display:block; font-weight:600; line-height:1.5; }
-  .nm small { font-weight:500; color:var(--soft); }
-  /* Plotted from the filing, not yet confirmed by the person: shown, but quieter. */
-  .nm.plotted { opacity:.5; font-weight:500; }
-  .none { color:var(--soft); }
-  .hol { color:var(--soft); font-size:.8rem; font-style:italic; }
-  .nr { color:var(--amber); font-style:normal; font-weight:800; margin-left:.15rem; }
-  tfoot th, tfoot td { font-weight:800; border-top:2px solid var(--line); border-bottom:0; }
-  tfoot td { text-align:center; }
-  .key { display:flex; gap:1.1rem; flex-wrap:wrap; margin-top:.7rem; font-size:.78rem; color:var(--soft); align-items:center; }
-  .key .nm { display:inline; }
-  .legend { color:var(--soft); font-size:.78rem; line-height:1.4; margin-top:.9rem; }
-  .key { display:flex; gap:.9rem; flex-wrap:wrap; margin-top:.7rem; font-size:.78rem; color:var(--soft); align-items:center; }
-</style>
-
-{{ page_header("Who's in — week", "Where everyone at your level will be, Monday to Friday.") }}
-
-<div class="backbar">
-  <a href="/work-arrangement">← My work arrangement</a>
-  <span class="tabs" role="tablist" aria-label="Day or week">
-    <a href="/work-arrangement/day">Day</a><a href="/work-arrangement/roster" aria-current="page">Week</a>
-  </span>
-  <a href="/work-arrangement/week?week={{ monday }}">Report my week</a>
-  {% if can_schedule %}<a href="/work-arrangement/schedule">Team schedule (fortnight)</a>{% endif %}
-</div>
-
-<div class="panel">
-  <div class="weekbar">
-    {% set sq = '&scope=bureau' if wide else '' %}
-    <a href="/work-arrangement/roster?week={{ prev_week }}{{ sq }}">‹ previous week</a>
-    <span class="now">{{ d.label }}</span>
-    <a href="/work-arrangement/roster?week={{ next_week }}{{ sq }}">next week ›</a>
-    {% if monday != this_week %}<a href="/work-arrangement/roster{{ '?scope=bureau' if wide else '' }}">This week</a>{% endif %}
-  </div>
-  {% if bureau_allowed and d.kind != "none" %}
-  <p class="tabs" role="group" aria-label="Whose week" style="margin:.4rem 0;">
-    {% if wide %}<a href="/work-arrangement/roster?week={{ monday }}">My team</a> · <strong>Whole bureau</strong>
-    {% else %}<strong>My team</strong> · <a href="/work-arrangement/roster?week={{ monday }}&amp;scope=bureau">Whole bureau</a>{% endif %}
-  </p>
-  {% if wide %}<p class="sub" style="margin:.2rem 0 .6rem;">Everyone in the bureau. For people outside your team only the basic status is shown, never a place or a note.</p>{% endif %}
-  {% endif %}
-
-  {% if d.kind == "none" %}
-    {{ empty_state("We can't tell who your colleagues are",
-                   "Your account isn't linked to a directory record yet, so we don't know which section to show you. Add it on My profile.", "🗓") }}
-    <p><a href="/me">Complete your profile →</a></p>
-  {% elif not d.people %}
-    {{ empty_state("Nobody to show", "There is nobody on the roster at your level this week.", "🗓") }}
-  {% else %}
-  {% if can_schedule and d.tracked and d.undeclared %}
-  <div class="tiles"><div class="tile"><div class="n warn">{{ d.undeclared }}</div>
-    <div class="l">Haven't reported this week</div></div></div>
-  {% endif %}
-  <div class="scroll">
-  <table class="g m">
-    <thead><tr><th class="who"></th>
-      {% for day in d.days %}<th>{{ day.name[:3] }}<small>{{ day.short }}</small></th>{% endfor %}</tr></thead>
-    <tbody>
-    {% for row in d.matrix %}
-      <tr class="r-{{ row.key }}">
-        <th scope="row" class="cat {{ row.key }}">{{ row.label }}</th>
-        {% for cell in row.cells %}
-        <td>
-          {% if d.days[loop.index0].holiday %}
-            {% if row.key == "onsite" %}<span class="hol">{{ d.days[loop.index0].holiday.name }}</span>{% endif %}
-          {% else %}
-            {% for p in cell %}<span class="nm{{ ' plotted' if p.plotted }}" title="{{ p.full }}{% if p.plotted %} — plotted from the work arrangement, not yet confirmed{% endif %}">{{ p.name }}{% if p.note %} <small>({{ p.note }})</small>{% endif %}{% if p.undeclared and can_schedule %}<i class="nr" title="Hasn't reported">?</i>{% endif %}</span>{% else %}<span class="none">—</span>{% endfor %}
-          {% endif %}
-        </td>
+{% set scope_query = '&scope=bureau' if wide else '' %}
+<div class="wr">
+  <header>
+    {{ page_header("Who's in the office") }}
+    <nav class="wr-switch" aria-label="Schedule view">
+      <a id="wr-day-link" href="/work-arrangement/day?day={{ selected }}">Day</a>
+      <a href="/work-arrangement/roster?week={{ selected }}{{ scope_query }}" aria-current="page">Week</a>
+    </nav>
+  </header>
+  <nav class="wr-links" aria-label="Work arrangements">
+    <a href="/work-arrangement">My arrangement</a>
+    <a href="/work-arrangement/week?week={{ monday }}">{{ 'Report my week' if editable else 'My weekly report' }}</a>
+    {% if can_schedule %}<a id="wr-period" href="/work-arrangement/schedule?period={{ period }}">Schedule</a>{% endif %}
+  </nav>
+  <section class="wr-panel wr-week" aria-labelledby="wr-title">
+    <div class="wr-bar">
+      <h2 id="wr-title">{{ d.label }}</h2>
+      <nav aria-label="Change week">
+        <a href="/work-arrangement/roster?week={{ prev_week }}{{ scope_query }}" aria-label="Go to previous week">‹ Previous</a>
+        {% if monday != this_week %}<a href="/work-arrangement/roster{{ '?scope=bureau' if wide }}">This week</a>{% endif %}
+        <a href="/work-arrangement/roster?week={{ next_week }}{{ scope_query }}" aria-label="Go to next week">Next ›</a>
+      </nav>
+    </div>
+    {% if d.kind == "none" %}
+      <h3>Connect your directory profile</h3>
+      <p>Link your account to a directory record to see your team’s schedule.</p>
+      <a href="/me">Complete your profile</a>
+    {% else %}
+    <div class="wr-bar wr-scope">
+      {% if bureau_allowed %}
+      <nav class="wr-switch" aria-label="Whose week">
+        <a href="/work-arrangement/roster?week={{ selected }}" {% if not wide %}aria-current="page"{% endif %}>My team</a>
+        <a href="/work-arrangement/roster?week={{ selected }}&amp;scope=bureau" {% if wide %}aria-current="page"{% endif %}>Whole bureau</a>
+      </nav>
+      {% endif %}
+      {% if can_schedule and d.tracked and d.undeclared %}
+      <p class="wr-alert">{{ d.undeclared }} {{ 'person has' if d.undeclared == 1 else 'people have' }} yet to report this week</p>
+      {% endif %}
+    </div>
+    {% if wide %}<p>Outside your team, only basic status is visible. Day opens your team’s schedule.</p>{% endif %}
+    {% if not d.people %}
+      <h3>No one to show</h3><p>There are no staff in this roster for the selected week.</p>
+    {% else %}
+      <div class="wr-days">
+        <div class="wr-bar">
+          <h3>In the office/Onsite</h3>
+          <button type="button" id="wr-all" hidden>All days</button>
+        </div>
+        <nav aria-label="On-site totals by day">
+          {% for day in d.days %}
+          {% set count = d.totals[loop.index0].onsite %}
+          <a data-weekday="{{ day.iso }}" data-period="{{ day.period }}" href="#wr-{{ day.iso }}" {% if day.iso == today %}class="wr-today"{% endif %}
+             aria-label="{{ day.name }}, {{ day.short }} · {{ day.holiday.name if day.holiday else count|string ~ ' on-site' }}{{ ' · Today' if day.iso == today }}">
+            <span>{{ day.name[:3] }} {{ day.date.day }}</span><strong>{{ '—' if day.holiday else count }}</strong>
+          </a>
+          {% endfor %}
+        </nav>
+        <div class="wr-tools" hidden>
+          <input type="search" id="wr-search" aria-label="Search names across the week" placeholder="Find a colleague">
+          <button type="button" id="wr-clear" hidden>Clear search</button>
+        </div>
+        <p class="wr-feedback" role="status"></p>
+        <span class="sr-only" id="wr-announcement" role="status"></span>
+      </div>
+    {% endif %}
+    {% endif %}
+  </section>
+  {% if d.people %}
+  <div class="wr-board" data-selected="{{ selected }}">
+    {% for day in d.days %}
+    {% set idx = loop.index0 %}
+    <section class="wr-panel wr-column" style="--wr-col:{{ loop.index }}" id="wr-{{ day.iso }}" aria-labelledby="wr-label-{{ idx }}">
+      <h2 id="wr-label-{{ idx }}">{{ day.name }} · {{ day.short }}{% if day.iso == today %} <small>Today</small>{% endif %}</h2>
+      {% if day.holiday %}
+      <div class="wr-holiday"><strong>{{ day.holiday.name }}</strong><p>{{ day.holiday.kind_label }}</p></div>
+      {% else %}
+      {% for row in d.matrix %}
+      {% set cell = row.cells[idx] %}
+      {% if cell %}
+      <div class="wr-group wr-{{ row.key }}">
+        <h3>{{ row.label }} <b>{{ cell|length }}</b></h3>
+        <ul>
+        {% for p in cell %}
+          <li data-short="{{ p.name }}">
+            <span class="wr-name">{{ p.full }}</span>
+            {% if p.note %}<span class="wr-note">{{ p.note }}</span>{% endif %}
+            {% if not p.basic_only %}
+              {% if can_schedule and p.undeclared %}<span class="wr-status wr-alert">No report</span>
+              {% elif not p.plotted %}<span class="wr-status wr-reported">Reported</span>
+              {% elif row.key not in ('unfiled', 'noawa') %}<span class="wr-status">Planned</span>{% endif %}
+            {% endif %}
+          </li>
         {% endfor %}
-      </tr>
+        </ul>
+      </div>
+      {% endif %}
+      {% endfor %}
+      {% endif %}
+    </section>
     {% endfor %}
-    </tbody>
-    <tfoot>
-      <tr><th scope="row" class="cat">In the office/Onsite</th>
-        {% for t in d.totals %}<td>{% if d.days[loop.index0].holiday %}—{% else %}{{ t.onsite }}{% endif %}</td>{% endfor %}</tr>
-    </tfoot>
-  </table>
   </div>
-  <div class="key">
-    <span><span class="nm">Name</span> confirmed</span>
-    <span><span class="nm plotted">Name</span> plotted from the work arrangement, not yet confirmed</span>
-    {% if can_schedule %}<span><i class="nr">?</i> hasn't reported this week</span>{% endif %}
-    <span>Hover a name for the full name.</span>
-  </div>
+  <details class="wr-panel wr-guide">
+    <summary>How to read the week</summary>
+    <p>On-site totals cover everyone in the selected roster, even while you search. A dash marks a holiday or work suspension.</p>
+    <p>Reported means the person submitted a plan for that day. Planned means a calendar trip or work arrangement supplies the status. Office Connect does not record attendance.</p>
+    {% if can_schedule %}<p>No report beside a name means the person was asked to report and left that day blank. The weekly count includes only people who were asked and submitted nothing for the whole week.</p>{% endif %}
+    <p>WFH means work from home. No AWA means no alternative work arrangement. Leave reasons stay private.</p>
+  </details>
   {% endif %}
-</div>
-
-<div class="panel">
-  <p class="legend">{{ legend }}</p>
-  <p class="legend">This is what people filed and reported, not an attendance record — the system never
-  tracks who actually came in. Leave never shows a reason. Holidays and work suspensions
-  an administrator has added appear as such; any others still read as ordinary working days.</p>
 </div>
 {% endblock %}

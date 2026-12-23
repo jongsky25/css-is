@@ -18877,11 +18877,23 @@ def work_arrangement_week_roster(request: Request, week: str = "", scope: str = 
     Who's in day view is (own level; an unlinked account sees nothing). Only the
     "not reported" marking is held back for chiefs and schedule viewers."""
     user = request.state.user
-    monday = _whereabouts_monday(week)
+    today = _today_local()
+    try:
+        selected = date.fromisoformat(week) if week else today
+        monday = st.whereabouts_week_start(selected)
+        prev_week = monday - timedelta(days=7)
+        next_week = monday + timedelta(days=7)
+    except (ValueError, OverflowError):
+        return RedirectResponse("/work-arrangement/roster", status_code=303)
+    # Weekend links still open the week that just ended.
+    if selected.weekday() >= 5:
+        selected = monday + timedelta(days=4)
     conn = get_conn()
     try:
         wide = scope == "bureau"
         data = st.whereabouts_roster_week(conn, monday, user, whole_bureau=wide)
+        for day in data["days"]:
+            day["period"] = st.work_arrangement_period(day["date"])
         can_schedule = st.user_can_view_work_arrangement_schedule(conn, user)
         bureau_allowed = st.colleague_status_scope(conn) == "bureau"
     finally:
@@ -18890,11 +18902,13 @@ def work_arrangement_week_roster(request: Request, week: str = "", scope: str = 
         "nav_active": "work_arrangement", "show_scope": False,
         "d": data, "can_schedule": can_schedule,
         "wide": wide and bureau_allowed, "bureau_allowed": bureau_allowed,
-        "prev_week": (monday - timedelta(days=7)).isoformat(),
-        "next_week": (monday + timedelta(days=7)).isoformat(),
+        "prev_week": prev_week.isoformat(),
+        "next_week": next_week.isoformat(),
         "this_week": st.whereabouts_week_start().isoformat(),
         "monday": monday.isoformat(),
-        "legend": st.WORK_ARRANGEMENT_LEGEND,
+        "selected": selected.isoformat(), "today": today.isoformat(),
+        "period": st.work_arrangement_period(selected),
+        "editable": st.whereabouts_week_editable(monday, today),
     })
 
 

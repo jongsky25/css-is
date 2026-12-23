@@ -11859,7 +11859,8 @@ def _whereabouts_matrix(people, ndays):
                 continue
             rows[c["state"]][i].append({
                 "name": short[uid], "full": p["name"], "note": c.get("note") or "",
-                "plotted": c.get("plotted", False), "undeclared": c.get("undeclared", False)})
+                "plotted": c.get("plotted", False), "undeclared": c.get("undeclared", False),
+                "basic_only": c.get("basic_only", False)})
     return [{"key": k, "label": label, "cells": rows[k]}
             for k, label in _WB_MATRIX_ROWS
             if k == "onsite" or any(rows[k])]
@@ -11957,7 +11958,8 @@ def whereabouts_roster_week(conn, monday, user, whole_bureau=False):
             if state in totals[i]:
                 totals[i][state] += 1
             p["cells"].append({"state": state, "label": _WA_CELL_LABEL[state],
-                               "note": note, "plotted": plotted, "undeclared": und})
+                               "note": note, "plotted": plotted, "undeclared": und,
+                               "basic_only": uid not in own_team})
     by_section = {}
     for p in people.values():
         by_section.setdefault((p["org_path"], p["section"]), []).append(p)
