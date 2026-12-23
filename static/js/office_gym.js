@@ -93,7 +93,10 @@
       return {classic:rematchMode.classic, series:rematchMode.showdown, clutch:rematchMode.clutch, kitchen:rematchMode.kitchen, play:() => $("gy-rematch").click()};
     if (root.dataset.view === "map") return {play:() => challenge(id)};
     return null;
-  }, id => king.blocked(id) || tournament.blocked(id) ? null : pairs.together(id));
+  }, id => king.blocked(id) || tournament.blocked(id) ? null : pairs.together(id), () => {
+    drawPeople();
+    if (rematchId && !$("gy-rematch").disabled) offerRematch();
+  });
   const awards = pickleMatchAwards(ME, people, nameOf, artFor);
   const rotation = pickleRoundRobin(ME, WIN, nameOf);
   let replayLineup;
@@ -998,7 +1001,8 @@
     const btn = $("gy-rematch");
     btn.hidden = !rematchId || !people.has(rematchId) || !!match || blocked(rematchId);
     btn.disabled = false;
-    btn.textContent = rematchMode.coop ? "Team up again" : rematchMode.showdown ? "New series" :
+    btn.textContent = rematchMode.coop ? "Team up again" : liveRivals.decider(rematchId) ? "Play the decider" :
+      rematchMode.showdown ? "New series" :
       rematchMode.classic ? "Classic rematch" : rematchMode.kitchen ? "Kitchen rematch" : rematchMode.clutch ? "Clutch rematch" : "Rematch";
   }
   $("gy-rematch").onclick = async () => {
@@ -1099,6 +1103,7 @@
     }
     if (m.teams) {
       $("gy-pairs-next").hidden = false;
+      pairs.refill.view(false);
       $("gy-result").dataset.series = "";
       if (m.rotation) rotation.result(m, ev.reason === "points");
       else if (!m.series) $("gy-winner").textContent = label(ev.winner) + " wins!";
@@ -1110,7 +1115,8 @@
     if (ev.reason === "points" && m.classic && m.last.reason !== "miss") {
       $("gy-summary").prepend((m.last.reason === "net" ? "Net" : "Out") + " · ");
     }
-    const focus = m.teams ? $("gy-pairs-next") : m.tournament ? $("gy-bracket-next") :
+    const focus = !$("gy-refill-open").hidden ? $("gy-refill-open") :
+      m.teams ? $("gy-pairs-next") : m.tournament ? $("gy-bracket-next") :
       m.king ? $("gy-king-next") : $("gy-rematch").hidden ? $("gy-done") : $("gy-rematch");
     focus.focus({preventScroll:true});
     if (ev.reason === "points") {

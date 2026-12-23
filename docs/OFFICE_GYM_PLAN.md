@@ -3032,3 +3032,45 @@ feeds still come from this tab. Practice and replays cannot affect scores.
 These Chromium captures use synthetic players at 390 × 844. The doubles
 example uses reduced motion. Physical phone play and audio balance still
 need human review.
+
+## Weekly pickleball goals and finding a fourth
+
+Open **Live Rivalries** to see weekly progress alongside your existing
+history. Only completed matches decided by points count. Leaving a match,
+watching and replaying a finish earn no progress.
+
+- **1v1** — Each opponent has a separate race to three match wins.
+  Showdown counts as one match. At 2–2, **Play the decider** sends a
+  challenge. From the result screen it keeps the previous format.
+  The weekly score stops at three wins while lifetime totals keep growing.
+- **2v2** — Make three wide covers together with each partner. Either
+  player's covers count. A completed Round Robin credits each partnership
+  for its own game. Tap the result shortcut to review your progress.
+  Reviewing a lineup leaves the four-person vote in your hands.
+
+Weekly goals reset at midnight on Monday on the office clock. Records
+stay private to your account in this browser. Switching devices can show
+a different history. If storage is unavailable, changes last until reload.
+There are no streak penalties, XP bonuses or gameplay advantages.
+
+### Finding a fourth
+
+When a player leaves during a doubles game or passes on a rematch,
+the remaining three can choose **Find a fourth** for 60 seconds.
+**Keep my seat** keeps your side and position in the proposed lineup.
+After one player opts in, another person can choose **Open seat** in
+Live Doubles and join. You can close the window while waiting or withdraw.
+
+The proposal leaves the court available. A new match or normal team
+signup can take it. A second departure from the original three closes
+the proposal. If the replacement leaves while waiting, the seat reopens.
+Once four players join, everyone gets a fresh 30-second **Ready** check
+for the displayed lineup and format. Votes from the old lineup do not
+carry over. The new match starts from scratch.
+
+| Singles decider | Partner goal | Open doubles seat |
+| --- | --- | --- |
+| ![A tied weekly rivalry with Mint](evidence/gym/weekly-race.webp) | ![Two of three wide covers with Clover](evidence/gym/weekly-covers.webp) | ![A left seat open in Classic 11](evidence/gym/find-fourth.webp) |
+
+These 390 × 844 Chromium captures use synthetic accounts and a simulated
+partner history. Physical phone testing is still pending.

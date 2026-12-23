@@ -8,6 +8,7 @@ function pickleLiveDoubles(me, people, artFor, post) {
   const formats = [...$("gy-pairs-format").querySelectorAll("button")];
   const goal = Number($("gym").dataset.win);
   const vote = pickleDoublesVote(me, people, artFor, post, open);
+  const refill = pickleFindFourth(me, people, artFor, post, open);
   let format = "single";
   const formatOf = lineup => lineup.classic ? "classic" : lineup.round_robin ? "round" : lineup.showdown ? "showdown" : "single";
   let state = {teams:[[], []], ready:[]}, timer, deadline, unavailable;
@@ -36,7 +37,8 @@ function pickleLiveDoubles(me, people, artFor, post) {
     const rule = format === "classic" ? "Serve to score · Win by two" :
       round ? "3 games · First to " + goal : showdown ? "Win 2 games · First to " + goal : "2 vs 2 · First to " + goal;
     if ($("gy-pairs-rule").textContent !== rule) $("gy-pairs-rule").textContent = rule;
-    $("gy-pairs-preview").textContent = vote.available() ? "Rematch vote open" : count ?
+    $("gy-pairs-preview").textContent = vote.available() ? "Rematch vote open" :
+      refill.available() ? refill.preview() : count ?
       (format === "classic" ? "Classic 11" : round ? "Round Robin" : showdown ? "Best of 3" : "One game") + " · " + status : "One game · Best of 3 · Round Robin";
     $("gy-pairs-status").textContent = status;
     sections.forEach((section, i) => {
@@ -97,6 +99,7 @@ function pickleLiveDoubles(me, people, artFor, post) {
     if (request && (entered(me) || state.teams[request.side].length !== 1 ||
         state.teams[request.side][0] !== request.from)) request = null;
     vote.sync(state.rematch);
+    refill.sync(state.refill);
     if (rejoin && (state.rematch || entered(me) || state.teams[rejoin.side].length === 2 ||
         (state.teams.flat().length && format !== rejoin.format))) rejoin = null;
     if (rejoin) $("gy-pairs-next").textContent = "Rejoin " + names[rejoin.side];
@@ -115,6 +118,7 @@ function pickleLiveDoubles(me, people, artFor, post) {
     }
     if (unavailable || (request && !people.has(request.from))) request = null;
     if (busy || match) dialog.close();
+    refill.view(unavailable);
     draw();
   }
   async function act(action, side, partner) {
@@ -162,7 +166,7 @@ function pickleLiveDoubles(me, people, artFor, post) {
   dialog.onclose = () => { request = null; };
   ready.onclick = () => act("ready");
   leave.onclick = () => act("leave");
-  $("gy-pairs-open").onclick = vote.open;
+  $("gy-pairs-open").onclick = () => refill.available() ? refill.open() : vote.open();
   $("gy-pairs-next").onclick = () => {
     if (!rejoin) return vote.open();
     const {side, format:previous} = rejoin;
@@ -234,10 +238,10 @@ function pickleLiveDoubles(me, people, artFor, post) {
     delete $("gy-top-name").dataset.team;
     delete $("gy-bottom-name").dataset.team;
     $("gy-chem-top").hidden = $("gy-chem-bottom").hidden = true;
-    $("gy-pairs-next").hidden = true;
+    $("gy-pairs-next").hidden = $("gy-refill-open").hidden = true;
   }
-  return {sync, open, view, together, promptPartner, entered, called, role, scores, name, same, charged, predict, supportNet, cue, clear, pass:vote.pass,
-    close:() => dialog.close(), blocked:id => !!state.call || entered(me) || entered(id)};
+  return {sync, open, view, refill, together, promptPartner, entered, called, role, scores, name, same, charged, predict, supportNet, cue, clear, pass:vote.pass,
+    close() { dialog.close(); refill.close(); }, blocked:id => !!state.call || entered(me) || entered(id)};
 }
 
 // Everyone sees the exact same proposed partners. Voting never reserves the court.
@@ -335,4 +339,81 @@ function pickleDoublesVote(me, people, artFor, post, openTeams) {
     }
   };
   return {sync, open, pass, available:() => !!ballot};
+}
+
+// Opt in to the old positions first. Only a complete group gets a fresh Ready call.
+function pickleFindFourth(me, people, artFor, post, openTeams) {
+  const $ = id => document.getElementById(id);
+  const dialog = $("gy-refill"), join = $("gy-refill-join"), next = $("gy-refill-open");
+  const slots = [...$("gy-refill-teams").querySelectorAll("section > div")];
+  let offer, timer, deadline, pending = false;
+  const original = () => offer?.original.includes(me);
+  const available = () => !!offer && (original() || (offer.joined.length > 0 && (!offer.fourth || offer.fourth === me)));
+  function preview() {
+    return (original() || offer.fourth ? "Find a fourth" : "Open seat") + " · " + offer.joined.length + "/4 joined";
+  }
+  function tick() {
+    const seconds = Math.max(0, Math.ceil((deadline - performance.now())/1000));
+    $("gy-refill-clock").textContent = seconds + "s";
+    join.disabled = pending || !seconds;
+  }
+  function draw() {
+    $("gy-refill-format").textContent = offer.classic ? "Classic 11" : offer.round_robin ? "Round Robin" :
+      offer.showdown ? "Best of 3" : "One game";
+    slots.forEach((slot, index) => {
+      const id = offer.original[index] ?? offer.fourth, person = people.get(id);
+      const joined = offer.joined.includes(id), pic = slot.querySelector("i");
+      slot.dataset.state = !id ? "open" : joined ? "joined" : "waiting";
+      slot.querySelector("b").textContent = !id ? "Open" : id === me ? "You" : person?.pet || "Companion";
+      slot.querySelector("small").textContent = joined ? "✓ Joined" : id ? "Waiting" : "Fourth player";
+      if (slot.uid === id) return;
+      slot.uid = id;
+      pic.textContent = id ? "" : "+";
+      if (person) artFor(person).then(svg => { if (slot.uid === id) pic.innerHTML = svg; });
+    });
+    const mine = offer.joined.includes(me);
+    join.textContent = mine ? "Withdraw" : original() ? "Keep my seat" : "Join open seat";
+    join.setAttribute("aria-pressed", String(mine));
+    $("gy-refill-note").textContent = offer.joined.length + "/4 joined · " +
+      (!offer.joined.length ? "Keep your seat to show the opening in Live Doubles." :
+        mine ? "You can close this while you wait." : "Join this lineup before time runs out.");
+    tick();
+  }
+  function view(busy) {
+    const teams = $("gy-pairs-next");
+    next.hidden = busy || !original() || teams.hidden;
+    teams.className = next.hidden ? "gy-gold" : "gy-pill";
+    if (busy || !available()) dialog.close();
+  }
+  function sync(proposal) {
+    offer = proposal;
+    if (!available()) { dialog.close(); return; }
+    deadline = performance.now() + offer.remaining;
+    if (dialog.open) draw();
+  }
+  function open() {
+    if (!available()) return openTeams();
+    draw();
+    if (!dialog.open) dialog.showModal();
+    clearInterval(timer);
+    timer = setInterval(tick, 250);
+  }
+  join.onclick = async () => {
+    if (pending || !available()) return;
+    const call = offer.call;
+    pending = true;
+    tick();
+    const action = offer.joined.includes(me) ? "unjoin" : "refill";
+    const ok = await post("pairs", {action, call});
+    pending = false;
+    if (offer?.call === call) {
+      tick();
+      if (!ok) $("gy-refill-note").textContent = "Lineup changed. Check who’s here and try again.";
+    }
+  };
+  next.onclick = open;
+  $("gy-refill-close").onclick = () => dialog.close();
+  $("gy-refill-other").onclick = () => { dialog.close(); openTeams(); };
+  dialog.onclose = () => clearInterval(timer);
+  return {view, sync, open, available, preview, close:() => dialog.close()};
 }

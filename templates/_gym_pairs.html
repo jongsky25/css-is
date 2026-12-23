@@ -39,6 +39,28 @@
   </footer>
 </dialog>
 
+<dialog id="gy-refill" aria-labelledby="gy-refill-title">
+  <header>
+    <div><h2 id="gy-refill-title">Find a fourth</h2><small id="gy-refill-format"></small></div>
+    <strong id="gy-refill-clock" role="timer"></strong>
+    <button id="gy-refill-close" type="button" aria-label="Close lineup">×</button>
+  </header>
+  <div id="gy-refill-teams">
+    {% for team in ['Tide', 'Flare'] %}
+    <section>
+      <h3>{{ team }}</h3>
+      {% for seat in ['Left', 'Right'] %}
+      <div><i aria-hidden="true"></i><span>{{ seat }}</span><b></b><small></small></div>
+      {% endfor %}
+    </section>
+    {% endfor %}
+  </div>
+  <p id="gy-refill-note" role="status"></p>
+  <p>The court stays free until four join. Then everyone must tap Ready.</p>
+  <button type="button" id="gy-refill-join" class="gy-gold"></button>
+  <button type="button" id="gy-refill-other" class="gy-pill">Choose other teams</button>
+</dialog>
+
 <dialog id="gy-vote" aria-labelledby="gy-vote-title" aria-describedby="gy-vote-tip">
   <header>
     <span class="gy-pairs-icon" aria-hidden="true">{% include "_gym_pair_icon.html" %}</span>

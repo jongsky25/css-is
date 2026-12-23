@@ -449,6 +449,7 @@ class _LiveDoubles:
 
     def __init__(self):
         self.rematch = None
+        self.refill = None
         self.teams = [[], []]
         self.mode = "singles"
         self.ready = set()
@@ -487,10 +488,84 @@ class _LiveDoubles:
         return self.rematch and any(uid in team for team in self.rematch["keep"])
 
     def close_vote(self, uid=None):
-        if self.rematch and (uid is None or self.eligible(uid)):
-            self.rematch = None
+        # A proposal never blocks other court activities or a normal signup.
+        if self.refill and uid is not None and uid == self.refill["fourth"]:
+            self.refill["joined"].discard(uid)
+            self.refill["fourth"] = None
+            self.publish()
+        elif self.refill and (uid is None or uid in self.refill["original"]):
+            self.refill = None
             self.cancel()
+            self.publish()
+        if self.rematch and (uid is None or self.eligible(uid)):
+            old, self.rematch = self.rematch, None
+            self.cancel()
+            if uid is not None and _now() < old["until"]:
+                self.propose(old["keep"], uid, old)
             self.publish(departed=uid)
+
+    def propose(self, teams, departed, flags):
+        """Preserve three positions without signing anyone up or carrying votes over."""
+        original = tuple(None if uid == departed else uid for team in teams for uid in team)
+        if any(self.teams) or original.count(None) != 1 or any(
+                uid not in _people or uid in _away for uid in original if uid is not None):
+            return
+        call = uuid.uuid4().hex
+        self.refill = dict(call=call, original=original, fourth=None, joined=set(),
+                           until=_now() + REMATCH_SECONDS, classic=flags.get("classic", False),
+                           showdown=flags["showdown"], round_robin=flags["round_robin"])
+        try:
+            loop = asyncio.get_running_loop()
+        except RuntimeError:  # Synchronous rules tests advance time explicitly.
+            return
+        self.timer = loop.call_later(REMATCH_SECONDS, self.expire_refill, call)
+
+    def expire_refill(self, call):
+        if self.refill and self.refill["call"] == call:
+            self.close_vote()
+
+    def refill_action(self, uid, action, call):
+        offer = self.refill
+        if not offer or not call or call != offer["call"]:
+            return "pairs_stale"
+        if _now() >= offer["until"]:
+            self.expire_refill(call)
+            return "pairs_stale"
+        joined = offer["joined"]
+        if action == "unjoin":
+            if uid not in joined:
+                return "pairs_stale"
+            joined.remove(uid)
+            if uid == offer["fourth"]:
+                offer["fourth"] = None
+            if not joined or joined == {offer["fourth"]}:
+                self.close_vote()
+                return None
+        else:
+            if uid not in offer["original"]:
+                if not joined or offer["fourth"] not in (None, uid):
+                    return "pairs_stale"
+                offer["fourth"] = uid
+            joined.add(uid)
+        if len(joined) == 4:
+            slots = [uid if uid is not None else offer["fourth"] for uid in offer["original"]]
+            self.refill = None
+            self.cancel()
+            self.mode = _doubles_mode(offer["showdown"], offer["round_robin"], offer["classic"])
+            self.teams = [slots[:2], slots[2:]]
+            self.confirm_lineup()
+        self.publish()
+        return None
+
+    def confirm_lineup(self):
+        _invites.clear()
+        self.call = uuid.uuid4().hex
+        self.until = _now() + PAIR_READY_SECONDS
+        try:
+            loop = asyncio.get_running_loop()
+        except RuntimeError:  # Synchronous rules tests drive expiry.
+            return
+        self.timer = loop.call_later(PAIR_READY_SECONDS, self.expire, self.call)
 
     def vote(self, uid, action, call):
         ballot = self.rematch
@@ -523,7 +598,11 @@ class _LiveDoubles:
         if self.rematch:
             rematch = dict(self.rematch, votes={str(uid): choice for uid, choice in self.rematch["votes"].items()})
             rematch["remaining"] = max(0, round((rematch.pop("until") - _now()) * 1000))
-        return dict(rematch=rematch, teams=[team.copy() for team in self.teams], ready=sorted(self.ready),
+        refill = None
+        if self.refill:
+            refill = dict(self.refill, joined=sorted(self.refill["joined"]))
+            refill["remaining"] = max(0, round((refill.pop("until") - _now()) * 1000))
+        return dict(rematch=rematch, refill=refill, teams=[team.copy() for team in self.teams], ready=sorted(self.ready),
                     classic=self.mode == "classic", showdown=self.mode == "showdown", round_robin=self.mode == "round_robin",
                     call=self.call, remaining=max(0, round((self.until - _now()) * 1000)) if self.call else 0)
 
@@ -568,6 +647,8 @@ class _LiveDoubles:
             return "draw_busy"
         if _people[uid]["activity"] not in ("rest", "watching") or uid in _king.line or _king.call:
             return "king_busy"
+        if action in ("refill", "unjoin"):
+            return self.refill_action(uid, action, call)
         if action in ("keep", "shuffle", "either", "undo", "pass"):
             return self.vote(uid, action, call)
         # The first seat sets the format. A stale screen cannot sign up
@@ -616,15 +697,7 @@ class _LiveDoubles:
                 if uid in (frm, to):
                     del _invites[frm]
             if all(len(team) == 2 for team in self.teams):
-                _invites.clear()
-                self.call = uuid.uuid4().hex
-                self.until = _now() + PAIR_READY_SECONDS
-                try:
-                    loop = asyncio.get_running_loop()
-                except RuntimeError:  # synchronous rules tests drive expiry
-                    pass
-                else:
-                    self.timer = loop.call_later(PAIR_READY_SECONDS, self.expire, self.call)
+                self.confirm_lineup()
         else:
             return "kind"
         self.publish()
@@ -1004,7 +1077,7 @@ def join(user_id: int, info: dict) -> asyncio.Queue:
 def _disconnect_timeout(user_id: int, match_id: int) -> None:
     if _match and _match["id"] == match_id and user_id in _away:
         other = _opponent(user_id)
-        _end(winner=other, reason="left")
+        _end(winner=other, reason="left", departed=user_id)
 
 
 def leave(user_id: int, q: asyncio.Queue, *, reconnect: bool = False) -> None:
@@ -1029,7 +1102,7 @@ def leave(user_id: int, q: asyncio.Queue, *, reconnect: bool = False) -> None:
                 RECONNECT_SECONDS, _disconnect_timeout, user_id, _match["id"])
             _publish({"type": "connection", "match": match_state()})
             return
-        _end(winner=_opponent(user_id), reason="left")
+        _end(winner=_opponent(user_id), reason="left", departed=user_id)
     _depart(user_id)
 
 
@@ -1699,11 +1772,11 @@ def _lose_rally(user_id, fault="miss", lane=0):
 def forfeit(user_id: int, match_id: int) -> str | None:
     if not _match or match_id != _match["id"] or not playing(user_id):
         return "no_match"
-    _end(winner=_opponent(user_id), reason="forfeit")
+    _end(winner=_opponent(user_id), reason="forfeit", departed=user_id)
     return None
 
 
-def _end(winner: int | None, reason: str) -> None:
+def _end(winner: int | None, reason: str, *, departed: int | None = None) -> None:
     global _match
     _cancel_deadline()
     done = match_state()
@@ -1724,8 +1797,13 @@ def _end(winner: int | None, reason: str) -> None:
         _rush_bests[_pair(done)] = done["rush"]["score"]
     if done["king"]:
         _king.finish(winner, reason)
-    if "teams" in done and reason == "points" and len(_king.line) < 2:
-        _pairs.offer(done)
+    if "teams" in done and len(_king.line) < 2:
+        if reason == "points":
+            _pairs.offer(done)
+        elif departed is not None:
+            _pairs.propose(done["teams"], departed, dict(classic=done.get("classic", False),
+                           showdown="series" in done, round_robin="rotation" in done))
+            _pairs.publish()
     # One result across tabs, even when the process restarts and match numbers repeat.
     _publish({"type": "match_end", "match": done, "winner": winner, "reason": reason,
               "king": _king.state(), "result_id": uuid.uuid4().hex})

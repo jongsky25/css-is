@@ -8347,6 +8347,92 @@ def test_doubles_rematch_does_not_reserve_the_court(monkeypatch, exit_action):
     assert gym.match_state() is None or exit_action == "singles"
 
 
+@pytest.mark.parametrize("departed", [1, 2, 3, 4])
+def test_find_fourth_preserves_positions_and_requires_fresh_consent(monkeypatch, departed):
+    streams, _, vote = _finish_pairs_for_vote(monkeypatch, showdown=True)
+    trio = [uid for uid in range(1, 5) if uid != departed]
+    for uid in trio:
+        assert gym.pairs_action(uid, "keep", call=vote["call"]) is None
+    gym.leave(departed, streams[departed])
+    offer = _pairs()["refill"]
+    assert offer["showdown"] and not offer["joined"] and not _pairs()["ready"]
+    assert not _pairs()["rematch"] and _pairs()["teams"] == [[], []]
+    call = offer["call"]
+    assert gym.pairs_action(5, "refill", call=call) == "pairs_stale"
+    assert gym.pairs_action(trio[0], "refill", call=vote["call"]) == "pairs_stale"
+    assert gym.pairs_action(trio[0], "refill", call=call) is None
+    assert gym.pairs_action(5, "refill", call=call) is None
+    enter(6)
+    assert gym.pairs_action(6, "refill", call=call) == "pairs_stale"
+    assert gym.pairs_action(5, "unjoin", call=call) is None
+    assert _pairs()["refill"]["joined"] == [trio[0]]
+    for uid in (trio[1], 6, trio[2]):
+        assert gym.pairs_action(uid, "refill", call=call) is None
+    ready = _pairs()["call"]
+    slots = [6 if uid == departed else uid for uid in range(1, 5)]
+    assert _pairs()["teams"] == [slots[:2], slots[2:]]
+    assert not _pairs()["refill"] and ready != call and not _pairs()["ready"]
+    assert gym.pairs_action(6, "ready", call=call, showdown=True) == "pairs_stale"
+    assert gym.pairs_action(6, "ready", call=ready) == "pairs_stale"
+    for uid in slots:
+        assert gym.match_state() is None
+        assert gym.pairs_action(uid, "ready", call=ready, showdown=True) is None
+    assert gym.match_state()["teams"] == (tuple(slots[:2]), tuple(slots[2:]))
+    assert gym.match_state()["series"] == []
+
+
+@pytest.mark.parametrize("change", ["time", "leave", "singles", "lineup", "workout"])
+def test_find_fourth_never_reserves_court_or_reuses_offer(monkeypatch, change):
+    now = [100.]
+    monkeypatch.setattr(gym, "_now", lambda: now[0])
+    streams = _play_pairs(classic=True)
+    assert gym.forfeit(2, gym.match_state()["id"]) is None
+    offer = _pairs()["refill"]
+    assert offer["classic"] and offer["original"] == (1, None, 3, 4)
+    call = offer["call"]
+    for uid in (1, 3):
+        assert gym.pairs_action(uid, "refill", call=call) is None
+    if change == "time":
+        now[0] += gym.REMATCH_SECONDS
+    elif change == "leave":
+        gym.leave(4, streams[4])
+    elif change == "singles":
+        enter(6)
+        assert gym.challenge(5, 6) is None and gym.accept(6, 5) is None
+    elif change == "lineup":
+        assert gym.pairs_action(5, "join", 0) is None
+        assert _pairs()["teams"] == [[5], []] and not _pairs()["classic"]
+    else:
+        assert gym.set_activity(4, "court") is None
+    expected = "in_match" if change == "singles" else "pairs_stale"
+    assert gym.pairs_action(5, "refill", call=call) == expected
+    assert not _pairs()["refill"] and not _pairs()["call"]
+
+
+def test_find_fourth_reopens_vacancy_then_expires(monkeypatch):
+    import asyncio
+
+    async def play():
+        streams, _, ballot = _finish_pairs_for_vote(monkeypatch)
+        monkeypatch.setattr(gym, "REMATCH_SECONDS", .1)
+        assert gym.pairs_action(1, "pass", call=ballot["call"]) is None
+        call = _pairs()["refill"]["call"]
+        for uid in (2, 3, 5):
+            assert gym.pairs_action(uid, "refill", call=call) is None
+        gym.leave(5, streams[5])
+        assert _pairs()["refill"]["fourth"] is None
+        assert _pairs()["refill"]["joined"] == [2, 3]
+        observer = streams[2]
+        while not observer.empty():
+            observer.get_nowait()
+        expired = await asyncio.wait_for(observer.get(), timeout=2)
+        assert expired["type"] == "pairs" and expired["pairs"]["refill"] is None
+        assert gym.pairs_action(4, "refill", call=call) == "pairs_stale"
+        assert not any(_pairs()["teams"])
+
+    asyncio.run(play())
+
+
 def test_doubles_rematch_expires_without_another_request(monkeypatch):
     import asyncio
 
@@ -10371,5 +10457,151 @@ def test_classic_on_phone(gym_server, monkeypatch, doubles):
             expect(page.locator("#gy-gap")).to_be_visible()
             page.keyboard.press("Escape")
             expect(page.locator("#gy-gap")).to_be_hidden()
+        assert not errors
+        browser.close()
+
+
+def test_find_fourth_on_phones(gym_server, monkeypatch):
+    from playwright.sync_api import sync_playwright, expect
+
+    origin, cookies = gym_server
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch()
+        errors = []
+        first, fourth = [_doubles_phone(browser, cookie, origin, errors) for cookie in cookies[:2]]
+        me, replacement = [int(page.locator("#gym").get_attribute("data-me")) for page in (first, fourth)]
+        streams = [enter(uid, pet) for uid, pet in ((101, "Mint"), (102, "Sky"), (103, "Pip"))]
+        old = [101, me, 102, 103]
+        for i, uid in enumerate(old):
+            assert gym.pairs_action(uid, "join", i // 2, classic=True) is None
+        for uid in old:
+            assert gym.pairs_action(uid, "ready", call=_pairs()["call"], classic=True) is None
+        expect(first.locator("#gy-live")).to_be_visible()
+        gym.leave(101, streams[0])
+        expect(first.locator("#gy-result")).to_be_visible()
+        expect(fourth.locator("#gy-refill-open")).to_be_hidden()
+        first.tap("#gy-refill-open")
+        expect(first.locator("#gy-refill-format")).to_have_text("Classic 11")
+        expect(first.locator("#gy-refill-teams b")).to_have_text(["Open", "You", "Sky", "Pip"])
+        first.tap("#gy-refill-join")
+        expect(first.locator("#gy-refill-join")).to_have_text("Withdraw")
+        assert not any(_pairs()["teams"]) and gym.match_state() is None
+        fourth.tap("#gy-done")
+        fourth.tap("#gy-challenge")
+        expect(fourth.locator("#gy-pairs-preview")).to_contain_text("Open seat")
+        fourth.tap("#gy-pairs-open")
+        expect(fourth.locator("#gy-refill-join")).to_have_text("Join open seat")
+        call = _pairs()["refill"]["call"]
+        assert gym.pairs_action(102, "refill", call=call) is None
+        expect(fourth.locator("#gy-refill-note")).to_contain_text("2/4")
+        fourth.tap("#gy-refill-join")
+        expect(first.locator("#gy-refill-note")).to_contain_text("3/4")
+        assert gym.pairs_action(103, "refill", call=call) is None
+        for page in (first, fourth):
+            expect(page.locator("#gy-refill")).to_be_hidden()
+            expect(page.locator("#gy-pairs-ready")).to_be_enabled()
+            page.tap("#gy-pairs-ready")
+        expect(first.locator("#gy-pairs-status")).to_have_text("2/4 ready")
+        assert _pairs()["teams"] == [[replacement, me], [102, 103]]
+        assert gym.match_state() is None
+        for uid in (102, 103):
+            assert gym.pairs_action(uid, "ready", call=_pairs()["call"], classic=True) is None
+        expect(fourth.locator("#gy-games")).to_have_text("0–0–2")
+        assert not errors
+        browser.close()
+
+
+def test_weekly_pvp_on_phone(gym_server):
+    from playwright.sync_api import sync_playwright, expect
+
+    origin, cookies = gym_server
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch()
+        ctx = browser.new_context(viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True,
+                                  timezone_id="America/Los_Angeles")
+        ctx.add_cookies([cookies[0]])
+        ctx.route("**/office_gym.js?*", lambda route: route.fulfill(body="", content_type="application/javascript"))
+        page = ctx.new_page()
+        page.clock.install()
+        page.goto(origin + "/office/gym")
+        page.evaluate("""() => {
+          document.querySelector("#gym").dataset.officeNow = "2026-12-27T23:58:00";
+          const people = new Map([[1,{pet:"Sky"}],[2,{pet:"Clover"}],[3,{pet:"Pip"}]]);
+          window.invites = [];
+          window.tracker = pickleLiveRivals(1, 5, people, async () => "", id => ({play:() => invites.push(id)}));
+          window.play = (n,won) => {
+            const ev = {match:{a:1,b:2,score:{1:won?5:3,2:won?3:5}}, reason:"points",
+              winner:won?1:2, result_id:String(n)};
+            tracker.record(ev);
+            tracker.result(ev);
+          };
+          window.cover = (n,covers) => {
+            const ev = {match:{teams:[[1,2],[3,4]], score:{1:5,3:2},
+              partnerships:[{best:8, covers:[covers,0], drives:[0,0]}]}, reason:"points",result_id:String(n)};
+            tracker.record(ev);
+            tracker.result(ev);
+          };
+          play(1,true); play(2,false); play(1,true); play(3,true); play(4,false);
+          document.getElementById("gy-live-rivals-open").click();
+        }""")
+        expect(page.locator("#gy-week-race strong")).to_have_text("2–2")
+        expect(page.locator("#gy-live-challenge")).to_have_text("Play the decider")
+        expect(page.locator("#gy-live-rival-result")).to_contain_text("Week tied")
+        page.tap("#gy-live-challenge")
+        assert page.evaluate("invites") == [2]
+        page.evaluate("""() => {
+          play(5,true); play(6,false);
+          document.getElementById("gy-live-rivals-open").click();
+        }""")
+        expect(page.locator("#gy-week-race strong")).to_have_text("3–2")
+        expect(page.locator("#gy-live-losses")).to_have_text("3")
+        page.evaluate("cover(7,2); cover(7,2)")
+        page.tap("#gy-rival-partners")
+        expect(page.locator("#gy-week-covers strong")).to_have_text("2/3")
+        expect(page.locator("#gy-live-rival-result")).to_contain_text("One more")
+        page.evaluate("cover(8,2); tracker.refresh()")
+        expect(page.locator("#gy-week-covers strong")).to_have_text("3/3")
+        page.clock.fast_forward(125000)
+        expect(page.locator("#gy-week-covers strong")).to_have_text("0/3")
+        expect(page.locator("#gy-partner-covers b")).to_have_text("4")
+        expect(page.locator("#gy-live-rival-result")).to_have_text("Together 2–0 ›")
+        page.tap("#gy-rival-singles")
+        expect(page.locator("#gy-week-race strong")).to_have_text("0–0")
+        expect(page.locator("#gy-live-wins")).to_have_text("3")
+        browser.close()
+
+
+def test_weekly_decider_rematch_on_phone(gym_server, monkeypatch):
+    from playwright.sync_api import sync_playwright, expect
+
+    origin, cookies = gym_server
+    monkeypatch.setattr(gym, "ACTION_GAP_SECONDS", 0)
+    monkeypatch.setattr(gym, "READY_SECONDS", 0)
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch()
+        errors = []
+        page = _doubles_phone(browser, cookies[0], origin, errors)
+        me = int(page.locator("#gym").get_attribute("data-me"))
+        enter(101, "Mint")
+        expect(page.locator("#gy-people li")).to_have_count(2)
+        for server, receiver in [(me, 101), (101, me)] * 2:
+            assert gym.challenge(server, receiver, clutch=True) is None
+            assert gym.accept(receiver, server, clutch=True) is None
+            expect(page.locator("#gy-live")).to_be_visible()
+            _award_miss()
+            expect(page.locator("#gy-result")).to_be_visible()
+        expect(page.locator("#gy-live-rival-result")).to_have_text("Week tied 2–2 ›")
+        page.tap("#gy-live-rival-result")
+        expect(page.locator("#gy-week-race strong")).to_have_text("2–2")
+        page.tap("#gy-live-rivals-close")
+        expect(page.locator("#gy-rematch")).to_have_text("Play the decider")
+        with page.expect_response("**/office/gym/challenge"):
+            page.tap("#gy-rematch")
+        assert gym.accept(101, me) == "no_invite"
+        assert gym.accept(101, me, clutch=True) is None
+        expect(page.locator("#gy-live")).to_be_visible()
+        _award_miss()
+        expect(page.locator("#gy-live-rival-result")).to_have_text("Week won! ›")
+        expect(page.locator("#gy-rematch")).to_have_text("Clutch rematch")
         assert not errors
         browser.close()
