@@ -37,7 +37,7 @@ _WORDS = {
               "register of|in the register|in the tracker|on the register|on the tracker"),
     "review": ("review action pending awaiting waiting susuriin suriin asikasuhin kailangan dapat kailangang i-review "
                "rerepasuhin tapusin gawin nakabinbin nakabinbing aksyunan aksiyunan|"
-               "act on|need to|i need to|for review|need to do|to review|to finish|to complete|"
+               "act on|need to|for review|need to do|to review|to finish|to complete|"
                "for my review|for my action|"
                "waiting on me|waiting for me|for me to review|for me to do|"
                "i need to finish|i need to complete|i need to review|i need to do|"
@@ -172,6 +172,9 @@ _CONVERSATION = {
               "|waiting for my|requiring action|need action|needs action|to act on"
               "|for action|for my attention|na susuriin|naghihintay ng pagsusuri|pagsusuri ko"
               "|kailangan nang|nangangailangan ng aksyon",
+    # Expressing a need is neutral for page navigation. It can describe
+    # a deadline only when combined with a claim, filing verb and period.
+    "obligation": "|i need to",
     "record_due": "|are due|is due",
     "due": "due deadline deadlines takda|has to be in|have to be in|needs to be filed"
            "|need to be filed|due date|due dates|last day|must be filed|must be submitted|to be submitted|takdang araw|huling araw",
@@ -181,7 +184,7 @@ _CONVERSATION = {
     "work": "pasok|for work",
     "schedule": "sched setup set-up|ayos ng pasok|working arrangement|work scheduling",
     "file": "magfa-file magpa-file i-file maipasa maisumite ifile isend"
-            "|i need to file|i need to submit|send in|turn in|put in|file for|mag file ng|i file|i-submit ang|mag-file ng",
+            "|send in|turn in|put in|file for|mag file ng|i file|i-submit ang|mag-file ng",
     "onsite": "naka-onsite nakapasok papasok pumapasok|naka onsite|on location"
               "|working in person|working in office|reporting in person|in person|reporting for work",
     "working": "magtrabaho magtatrabaho nagwowork nagwo-work|will be|at work",
@@ -301,7 +304,7 @@ RULES = {key: [(required.split(), optional.split()) for required, optional in ru
          for key, rules in _RULES.items()}
 
 
-def concepts(query):
+def concepts(query, *, deadline=False):
     """Mirror intentConcepts in search.js. Unknown words stop the entire match."""
     if not query or len(query) > 120:
         return set()
@@ -320,6 +323,8 @@ def concepts(query):
                 break
         else:
             return set()
+        if label == "obligation" and not deadline:
+            label = ""
         if label == "view" and result:
             return set()
         if label:

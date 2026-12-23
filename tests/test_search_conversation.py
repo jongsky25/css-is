@@ -114,6 +114,9 @@ def test_phrase_spelling_is_only_a_suggestion(viewer):
 def test_conversational_queries_live_and_full(viewer, deadlines, grid_browser, app_mod, monkeypatch):
     uid = seed(deadlines, "Mariel Gubat", "mg@example.test")
     cases = {
+        "I need to order supplies for the office": "/supplies",
+        "I need to turn in my work schedule": "/work-arrangement/file",
+        "What travel claim do I need to turn in next week?": "/travel/f/TF-2610-0006",
         "Patingin po ng survey ratings kada team": "/dashboard/teams",
         "How have our ratings changed over time?": "/dashboard/trends",
         "My shared assignments that I need to do": "/documents/actions?view=work",

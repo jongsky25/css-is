@@ -34,7 +34,7 @@
   function isFilter(raw) {
     if (raw.length > 120) return false;
     var phrase = raw.toLowerCase().replace(/’/g, "'").replace(/\s+/g, " ").replace(/ *\?$/, "");
-    return phrases.has(phrase) || matchesIntent(window.SEARCH_CLAIM_RULES, intentConcepts(phrase));
+    return phrases.has(phrase) || matchesIntent(window.SEARCH_CLAIM_RULES, intentConcepts(phrase, true));
   }
   var openPalette = function () {};      // set by initPalette once the overlay exists
 
@@ -51,7 +51,7 @@
   // Mirror search_intents.concepts. Read only the server's vocabulary.
   // A date, person, reference or other unknown qualifier stops the shortcut.
   var vocabulary = new Map(Object.entries(window.SEARCH_VOCABULARY || {}));
-  function intentConcepts(query) {
+  function intentConcepts(query, deadline) {
     if (!query || query.length > 120) return null;
     var words = query.replace(/’/g, "'").replace(/ ?\?$/, "").split(" ");
     if (words.length > 16) return null;
@@ -65,7 +65,7 @@
         if (label !== undefined) break;
       }
       if (end === i || (label === "view" && terms.size)) return null;
-      if (label) terms.add(label);
+      if (label && (deadline || label !== "obligation")) terms.add(label);
       i = end;
     }
     terms.delete("view");

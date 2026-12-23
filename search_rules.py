@@ -58,15 +58,16 @@ CLAIM_RULES = [
     ([period, *required], ["mine", "trip", "expense", *optional])
     for period in _CLAIM_PERIODS
     for required, optional in (
-        (["claim", "due"], ["file", "review"]),
-        (["claim", "record_due"], ["file", "review"]),
+        (["claim", "due"], ["file", "review", "obligation"]),
+        (["claim", "record_due"], ["file", "review", "obligation"]),
         (["claim", "review", "file"], []),
+        (["claim", "obligation", "file"], []),
     )
 ]
 
 
 def _claim_filter(phrase):
-    terms = search_intents.concepts(phrase)
+    terms = search_intents.concepts(phrase, deadline=True)
     for required, optional in CLAIM_RULES:
         if terms.issuperset(required) and not terms.difference(required, optional):
             return "claims", _CLAIM_PERIODS[required[0]]
