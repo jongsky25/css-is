@@ -13,41 +13,50 @@ _WORDS = {
          "ako akong gusto nais sana sanang bang kumusta puwede pwede puwedeng pwedeng kindly want like|"
          "i would like|can you|could you|would you|that are|that is|ano pang|what's|which of|do we have|"
          "i need to|saan makikita|saan mahahanap|where can we|can we|could we|kung may|kung mayroon|kung meron|"
-         "gusto ko|gusto kong|nais ko|nais kong|have there been|has there been|have we had"),
+         "gusto ko|gusto kong|nais ko|nais kong|have there been|has there been|have we had|"
+         "gaano karaming|gaano pang karaming|gaano pa karaming|gaano na karaming|ilan pang|ilang pang|"
+         "how many more|how much more|how much of|which ones|which of the|i'd like to|can you tell me|could you tell me"),
     "view": ("view see show list check display open find locate access listahan buksan ipakita pakita "
              "tingnan tignan hanapin mahahanap silipin patingin patingnan makita makikita malaman malalaman|"
              "take me to|let me see|pull up|bring up|go to|show me|show us|look for|"
-             "paki-check|pakicheck|pakitingnan|pakipakita|pakibukas|pakihanap|"
-             "saan ko makikita|paano ko makikita|saan ko malalaman|paano ko malalaman"),
-    "mine": "my me mine ko kong akin aking|of my|by me|ba ako|ba akong|ko lang|ko lamang|ko pang|ko pa bang|ko pa rin",
+             "let me check|show a list of|give a list of|list of|i want to see|i need to see|i need to check|"
+             "paki-check|pakicheck|pakitingnan|pakipakita|pakibukas|pakihanap|pakitingin|paki check|paki tingnan|paki show|"
+             "saan ko makikita|paano ko makikita|saan ko malalaman|paano ko malalaman|"
+             "puwede ko bang makita|pwede ko bang makita|patingin naman ng|can i get|could i get"),
+    "mine": "my me mine ko kong akin aking|of my|by me|ba ako|ba akong|ko lang|ko lamang|ko pang|ko pa bang|ko pa rin|for myself",
     "page": "page form pahina",
     "group": "our namin natin ating aming tayo tayong|of our",
     "docs": "document documents doc docs paper papers paperwork dokumento dokumentong papeles",
     "track": ("track tracking tracker trace lookup register talaan subaybayan sundan susundan masusundan "
-              "masusubaybayan mag-track|follow up|look up|mag track|in the office register|in our office register|"
+              "masusubaybayan mag-track|follow up|look up|mag track|i-track|i track|pa-track|pa track|"
+              "in the office register|in our office register|"
               "in the register|in the tracker|on the register|on the tracker"),
     "review": ("review action pending awaiting waiting susuriin suriin asikasuhin kailangan dapat kailangang i-review "
                "rerepasuhin tapusin gawin nakabinbin nakabinbing aksyunan aksiyunan|"
                "act on|need to|for review|need to do|to review|to finish|to complete|need my review|"
                "require my review|need my attention|require my attention|for my review|for my action|"
-               "waiting on me|waiting for me|for me to review|for me to do"),
+               "waiting on me|waiting for me|for me to review|for me to do|"
+               "that need my attention|that require my attention|that need my review|that require my review|"
+               "that i need to|that i have to|"
+               "that need my action|that require my action|need my action|require my action|"
+               "need to review|needs my attention|needs my review|kailangan kong tingnan|kailangang tingnan|kailangan ng aksyon"),
     "tasks": ("task tasks assignment assignments assigned gawain gawaing tungkulin nakatalaga itinalaga naka-assign|"
-              "naka assign|open assignments|open tasks|to-do list|to do list|todo list"),
+              "naka assign|open assignments|open tasks|to-do list|to do list|todo list|to-do|to-do items|things to do"),
     "left": ("unfinished outstanding remaining left natitira natitirang|hindi pa tapos|hindi ko pa tapos|"
-             "di pa tapos|di ko pa tapos|still open|remain open|remains open|not yet done|not yet finished"),
+             "di pa tapos|di ko pa tapos|still open|remain open|remains open|not yet done|not yet finished|not done|not finished|hindi tapos|di tapos"),
     "work": "work trabaho|current work",
-    "schedule": "schedule schedules scheduled iskedyul arrangement arrangements nakatakda nakatakdang",
+    "schedule": "schedule schedules scheduled iskedyul arrangement arrangements nakatakda nakatakdang nakaiskedyul",
     "file": ("submit file magsumite magsusumite magpasa magpapasa maghain maghahain magfile mag-file "
              "mag-submit|mag file|mag submit"),
     "edit": "update edit change replace upload baguhin babaguhin palitan papalitan i-update magpalit magpapalit|i update",
     "new": "new latest recent current bagong bago pinakabagong pinakahuling",
     "calendar": "agenda calendar kalendaryo|nasa kalendaryo|nasa calendar|nasa agenda",
     "meeting": "meeting meetings pulong pagpupulong miting",
-    "today": "today ngayon today's|ngayong araw|as of today|sa araw na ito|right now",
+    "today": "today ngayon today's|ngayong araw|ngayong araw na ito|as of today|sa araw na ito|right now",
     "profile": "profile",
     "photo": "photo picture pic larawan litrato retrato",
     "office": "office opisina tanggapan|from the office|from our office",
-    "notice": ("advisory advisories announcement announcements notice notices updates bulletins "
+    "notice": ("advisory advisories announcement announcements notice notices updates bulletin bulletins "
                "pabatid anunsyo anunsiyo abiso"),
     "activity": "activity activities event events aktibidad",
     "scores": "rating ratings score scores evaluation evaluations assessment assessments marka pagtatasa pagsusuri",
@@ -60,17 +69,18 @@ _WORDS = {
     "people": ("people staff colleagues employees kawani manggagawa empleyado tao taong coworkers|"
                "staff members|mga naka"),
     "trend": "trend trends pagbabago nagbago nagbabago changed changing|trend in|trends in|pagtaas at pagbaba",
-    "who": "who sino sinu-sino|who's",
-    "onsite": ("onsite on-site|nasa opisina|nasa tanggapan|nasa office|pumasok sa opisina|"
+    "who": "who sino sinu-sino|who's|sino-sino|kung sino|kung sinu-sino|kung sino-sino",
+    "onsite": ("onsite on-site|nasa opisina|nasa tanggapan|nasa office|pumasok sa office|pumasok sa opisina|"
                "pumasok sa tanggapan|pumasok sa ating opisina|pumasok sa aming opisina|"
-               "pumasok sa ating tanggapan|nasa ating opisina|nasa aming opisina|nasa ating tanggapan|"
+               "pumasok sa ating tanggapan|pumasok sa aming tanggapan|nasa ating opisina|"
+               "nasa aming opisina|nasa ating tanggapan|"
                "nasa aming tanggapan|on site|in the office|at the office|in our office|at our office|"
-               "reporting to the office|reporting onsite"),
+               "reporting to the office|reporting onsite|at the workplace|in office"),
     "remote": ("wfh remote remotely naka-wfh|from home|work from home|sa bahay|mula sa bahay|mula sa kanilang bahay|"
                "nasa bahay|sa kanilang bahay|sa sariling bahay|sa bahay nila"),
     "working": "working works nagtatrabaho naka|on duty",
     "wellness": "wellness pahinga",
-    "hours": "time hours oras|hours of|time for|oras para sa",
+    "hours": "time hours oras|number of hours|hours of|time for|oras para sa",
     "balance": "balance",
     "available": "available availability free bakante bakanteng maluwag vacant",
     "break": "break",
@@ -112,11 +122,12 @@ VOCABULARY = _vocabulary()
 _RULES = {
     "document_register": [("docs track", "mine page office"), ("docs track group", "page office")],
     "documents": [("docs review", "mine")],
-    "work": [("tasks", "mine review left"), ("tasks mine today", "review left"), ("work left", "mine")],
+    "work": [("tasks", "mine review left"), ("tasks mine today", "review left"), ("work left", "mine"),
+             ("tasks left", "today review")],
     "work_arrangement": [("work schedule", "mine")],
     "work_arrangement_file": [("work schedule file", "new mine page"), ("work schedule edit", "mine")],
     "calendar": [("calendar", "mine today meeting page"), ("meeting mine", "today schedule"),
-                 ("meeting today", "schedule"), ("schedule mine today", "")],
+                 ("meeting today", "schedule group"), ("schedule mine today", "")],
     "my_profile": [("profile photo", "mine"), ("photo edit", "profile mine new")],
     "advisories": [("notice", "office new group"), ("notice new today", "office group")],
     "activities": [("activity scores", "group report")],
@@ -129,7 +140,7 @@ _RULES = {
         ("remote who", "working people today group"), ("remote people", "working today group"),
     ],
     "wellness": [("wellness hours", "available balance left mine break"),
-                 ("wellness hours left", "mine break today available"),
+                 ("wellness hours left", "mine break today available balance"),
                  ("wellness balance", "mine left available break today")],
     "wellness_apply": [("wellness request", "break mine hours file"),
                        ("wellness file", "break mine claim hours")],

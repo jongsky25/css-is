@@ -15,6 +15,17 @@ from tests.test_work_channels_browser import live_app
 
 # Only public navigation labels and invented commands, never recorded queries.
 DESTINATIONS = {
+    "Gaano pa karaming oras ng pahinga ang natitira sa akin?": "/wellness",
+    "Are there any papers that need my attention?": "/documents/actions",
+    "Tingnan kung sino ang pumasok sa ating opisina": "/work-arrangement/day",
+    "Gaano karaming oras ng pahinga ang natitira?": "/wellness",
+    "How much of my wellness break time is left?": "/wellness",
+    "Show me documents that require my review": "/documents/actions",
+    "What paperwork needs my attention?": "/documents/actions",
+    "Pakitingnan kung sinu-sino ang nasa tanggapan": "/work-arrangement/day",
+    "Sino-sino ang mga kawani na naka-WFH?": "/work-arrangement/day",
+    "Pa-track ng mga dokumento ko": "/documents",
+    "Which tasks are not finished?": "/documents/actions?view=work",
     "How many staff have taken our survey?": "/dashboard/participation",
     "Order meals for our meeting": "/meals/new",
     "Mga nakaraang kahilingan para sa pagkain": "/meals/mine",
@@ -249,6 +260,15 @@ def test_all_concept_combinations_belong_to_only_one_destination():
 
 
 UNSUPPORTED = [
+    "Gaano pa karaming oras ng pahinga ang natitira kay Bea?",
+    "Are there any papers that need my attention before noon?",
+    "Check the papers that need my attention DOC-477",
+    "Tingnan kung sino ang pumasok sa ating opisina kahapon",
+    "Check kung sino ang naka-WFH sa Cebu",
+    "Which documents require my review and my travel claims?",
+    "Which tasks are not finished by Paulo?",
+    "Tingnan kung sino ang nasa opisina bukas",
+    "Gaano karaming oras ng pahinga ang ginamit ko noong Lunes?",
     "How many staff have taken the survey for team A?",
     "Order food for our meeting on Monday",
     "Magkano ang ginastos ni Ana sa biyahe?",

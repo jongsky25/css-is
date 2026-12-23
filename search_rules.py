@@ -24,13 +24,20 @@ for period in _PERIODS:
         _PHRASES[f"{prefix} {period}"] = ("all", period)
 for phrase, period in (("due ngayon", "today"), ("due bukas", "tomorrow"),
                        ("due ngayong linggo", "this week"), ("due sa susunod na linggo", "next week")):
-    _PHRASES[phrase] = _PHRASES["ano ang " + phrase] = ("all", period)
+    for prefix in ("", "ano ang ", "ano ang mga ", "alin ang ", "ano pa ang "):
+        _PHRASES[prefix + phrase] = ("all", period)
+    for noun, subject in (("tasks", "tasks"), ("documents", "documents"), ("claims", "claims")):
+        _PHRASES[f"{noun} ko na {phrase}"] = (subject, period)
+        _PHRASES[f"mga {noun} na {phrase}"] = (subject, period)
 for noun, subject in (("tasks", "tasks"), ("documents", "documents"),
                       ("claims", "claims"), ("travel claims", "claims")):
     for prefix in ("", "my "):
         _PHRASES[f"{prefix}overdue {noun}"] = (subject, "overdue")
         for period in _PERIODS:
             _PHRASES[f"{prefix}{noun} due {period}"] = (subject, period)
+    for period in _PERIODS:
+        for prefix in ("which", "what"):
+            _PHRASES[f"{prefix} {noun} are due {period}"] = (subject, period)
 for phrase in ("overdue", "what's overdue", "what is overdue", "my overdue items"):
     _PHRASES[phrase] = ("all", "overdue")
 _PHRASES["overdue claims ko"] = ("claims", "overdue")
