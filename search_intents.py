@@ -281,7 +281,7 @@ _RULES = {
                        ("wellness claim hours", "mine page"), ("wellness application hours", "mine page")],
     "rooms": [("room available", "meeting today group office")],
     "rooms_mine": [("room reserved", "meeting mine history office")],
-    "rooms_meals_mine": [("food order", "meeting new place page mine file"), ("food order meeting", "group new place"),
+    "rooms_meals_mine": [("food order", "meeting new place page file"), ("food order meeting", "group new place"),
                          ("food request meeting", "group new page mine file order"),
                          ("food request new", "page"), ("food_request new", "page meeting")],
     "meals_mine": [("food history", "track request mine order meeting past"), ("food request mine", "track"),
