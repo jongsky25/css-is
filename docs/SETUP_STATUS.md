@@ -1758,6 +1758,35 @@ The original motion test passed on WebKit and Chromium, and the compact
 map target test passed. The private preview below predates this CSS fix.
 Check the PR and its deployment workflow for the final release state.
 
+## UX review 41 — Who’s in the office, December 23, 2026
+
+Branch `ux/work-arrangement-day` from `6793ee39`, implementation
+`3702d9aa`. The [six-page comparison](design/work-arrangement-day.pdf)
+uses synthetic schedules. At `/work-arrangement/day`, choosing a count
+filters the day’s plans. Search matches names, positions and sections
+within the roster the viewer can already see. Each person’s plan and
+reporting status fit on a phone. Only schedule viewers can see who
+has yet to report. The page explains weekly reports, calendar trips
+and filings. No attendance tracking or changes to scheduling rules.
+
+The date picker, weekday arrows and roster work without JavaScript.
+Week, personal report and period links follow the selected date.
+English and Filipino tours describe the controls. The narrow layout
+allows room for the shared date formatter and the native date field.
+
+273 targeted tests passed. Another 263 tests passed with 38 earlier
+UX branches in a temporary checkout. Application changes combined
+cleanly. Twelve overlapping status entries were retained locally.
+The Starlette test client deprecation warning remains.
+
+Checked 30 before and after pairs in Chromium at 320, 390, 768 and
+1366 pixels, including dark mode and high contrast with large text.
+Verified the comparison controls at five widths, PDF page count,
+workspace doctor, Python compilation, JavaScript syntax, release
+note, lock inputs and whitespace. No physical phone acceptance, full
+release suite, shared preview change, merge or deployment.
+Next proposed feature is the weekly roster at `/work-arrangement/roster`.
+
 ## Garden office through phase 10 — December 18, 2026
 
 [Draft #892](https://github.com/jongsky25/css-is/pull/892) stays on
