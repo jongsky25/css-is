@@ -229,7 +229,8 @@ def make_router(templates, get_conn):
         data = await _json(request)
         return _gym_reply(gym.pairs_action(request.state.user["id"], data.get("action"),
                                            data.get("side"), data.get("call"), data.get("showdown", False),
-                                           data.get("round_robin", False), data.get("partner")))
+                                           data.get("round_robin", False), data.get("partner"),
+                                           classic=data.get("classic", False)))
 
     @router.post("/office/gym/tournament")
     async def gym_tournament(request: Request):
@@ -247,7 +248,8 @@ def make_router(templates, get_conn):
         data = await _json(request)
         return _gym_reply(gym.challenge(request.state.user["id"], _int(data.get("to")),
                                         card=data.get("card"), coop=data.get("coop", False), rush=data.get("rush", False),
-                                        showdown=data.get("showdown", False), clutch=data.get("clutch", False), kitchen=data.get("kitchen", False),
+                                        showdown=data.get("showdown", False), clutch=data.get("clutch", False),
+                                        kitchen=data.get("kitchen", False), classic=data.get("classic", False),
                                         boss=data.get("boss", False), boss_rush=data.get("boss_rush", False)))
 
     @router.post("/office/gym/accept")
@@ -255,7 +257,8 @@ def make_router(templates, get_conn):
         data = await _json(request)
         return _gym_reply(gym.accept(request.state.user["id"], _int(data.get("from")),
                                      coop=data.get("coop", False), rush=data.get("rush", False),
-                                     showdown=data.get("showdown", False), clutch=data.get("clutch", False), kitchen=data.get("kitchen", False),
+                                     showdown=data.get("showdown", False), clutch=data.get("clutch", False),
+                                     kitchen=data.get("kitchen", False), classic=data.get("classic", False),
                                      boss=data.get("boss", False), boss_rush=data.get("boss_rush", False)))
 
     @router.post("/office/gym/decline")

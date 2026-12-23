@@ -2979,3 +2979,56 @@ replay. Solo, co-op and the separate Kitchen game keep their controls.
 Chromium captures use synthetic players at 390 × 844. On phones, compare
 a point with no calls to one using Switch. Confirm the same receiver glows
 on both screens and try the wide reply before swapping partners.
+
+## Classic 11 and match presentation (phases 5A and 5B)
+
+Choose **Classic 11** under Challenge a player or Live Doubles. One game
+still defaults to five points with rally scoring. The person accepting
+a singles invitation or confirming a doubles lineup agrees to that exact
+format. A rematch keeps it.
+
+### Serving and shot selection
+
+The top score stays in player order. The highlighted score belongs to
+the serving side. The Classic call below it reads
+serving score, receiving score and, in doubles, server number. Score only
+while serving. At 10–10 keep going until a side leads by two. Serves
+remain automatic with optional placement and the opening two bounces.
+
+- In singles, lose a rally on serve and your opponent serves next.
+- Doubles starts at **0–0–2** with the right player serving. After a side
+  out, the incoming team's right player serves first. Lose that rally and
+  their partner serves second. Lose on second serve and the other team
+  gets the ball. On a point, both serving partners swap halves and the
+  same person serves diagonally again. The receiving pair stays put.
+- A **Weak** normal hit toward a sideline goes out. A Weak dink or drop
+  hits the net. When late, aim a normal hit down the middle for safety.
+  A **Good** dink against a drive or smash clips the tape and drops short.
+  Play on. These calls come from the room's current shot and timing grade.
+  There is no random miss. A fault counts as a miss and earns no return,
+  chemistry or energy credit. A powered shot or emergency save keeps its
+  existing behavior.
+
+### Reading the rally
+
+Full-court PvP uses the incoming side and height for forehands, backhands,
+blocks, overheads and reaches. Wide runs brake into contact. Landing marks
+follow the bounce, including spin. Sound settings control paddle accents,
+crowd reactions and tape sounds. During a winning replay, a dashed arrow
+shows the distance from the receiver's starting lane to a distant ball.
+A fault replay shows the failed return and its call instead. Fixed pairs
+share a paddle tap on their winning podium. Reduced motion keeps the
+final pose and leaves replay under manual control.
+
+Open **Coach** for your wide returns and left/right misses, excluding
+serves. The room keeps counters for each participant through reconnects
+and sends them with the completed result. The timing history and practice
+feeds still come from this tab. Practice and replays cannot affect scores.
+
+| Live doubles | Winning drive | Shot Coach | Winning partners |
+| --- | --- | --- | --- |
+| ![A Good dink clips the tape and stays playable](evidence/gym/classic-cord.webp) | ![Dashed arrow showing the gap on a drive](evidence/gym/classic-gap.webp) | ![Two wide returns and a timing practice option](evidence/gym/classic-coach.webp) | ![The winning pair on the podium](evidence/gym/classic-finish.webp) |
+
+These Chromium captures use synthetic players at 390 × 844. The doubles
+example uses reduced motion. Physical phone play and audio balance still
+need human review.

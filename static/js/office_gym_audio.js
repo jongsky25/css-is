@@ -131,7 +131,7 @@ function officeGymAudio() {
 
   function strike(kind, level, lane = 0, pitch = 1, delay = 0, far = false) {
     if (!audible()) return;
-    const floor = kind === "floor", soft = kind === "dink" || kind === "lob";
+    const floor = kind === "floor", soft = ["dink", "lob", "drop", "tape"].includes(kind);
     const buffer = sample(kind, .32, data => {
       const hard = kind === "drive" || kind === "smash";
       // A quick plastic snap over a hollow 1 kHz pop. Keep the bounce lower.
@@ -143,6 +143,10 @@ function officeGymAudio() {
       if (hard) modes.push([2030,.006,.19],[3010,.004,.12],[223,.010,.29]);
       if (kind === "smash") modes.push([142,.015,.32],[284,.012,.27]);
       if (kind === "lob") modes.push([1220,.009,.24]);
+      if (kind === "block") modes.push([460,.014,.75],[930,.011,.53]);
+      if (kind === "drop") modes.push([690,.016,.63],[840,.014,.58]);
+      if (kind === "rim") modes.push([2610,.016,.61],[3030,.015,.64]);
+      if (kind === "tape") modes.splice(0, modes.length, [180,.038,.74], [360,.028,.72], [690,.013,.4]);
       const attack = floor || soft ? .24 : hard ? 1.2 : .95;
       for (let i = 0; i < (floor ? .18 : .09) * rate; i++) {
         const t = i / rate;
@@ -978,7 +982,12 @@ function officeGymAudio() {
       if (paused) { cancelCues(); clearEcho(); }
       mixRally();
     },
-    impact(style, far, local, lane, quality, special) {
+    sideOut() { notes([587,440], .035); },
+    tape(lane) {
+      strike("tape", .43, lane);
+      reaction("gasp", intensity);
+    },
+    impact(style, far, local, lane, quality, special, contact) {
       const smash = style === "smash", fast = style === "drive" || smash;
       const strength = smash ? 1.10 : style === "dink" ? .58 : style === "lob" ? .81 : 1;
       const level = (far ? .46 : .62) * strength;
@@ -987,12 +996,12 @@ function officeGymAudio() {
       const pitch = {smash:1.16, drive:1.09, lob:1.04, dink:.89}[style] || 1;
       const tone = {perfect:1.08, great:1.04, weak:.89, save:.8}[quality] || 1;
       clearForHit(smash);
-      strike(style, level, lane, pitch * tone, 0, far);
+      strike(quality === "weak" ? "rim" : contact || style, level, lane, pitch * tone, 0, far);
       if (audible()) {
         accent(style, quality, level, lane);
         if (special) release(special, lane);
         if (quality === "save") crowdCall("save", intensity, .065);
-        else if (smash || (intensity >= 3 && quality === "perfect")) {
+        else if (smash || ((deciding || intensity >= 2) && quality === "perfect")) {
           reaction("gasp", intensity);
         }
       }

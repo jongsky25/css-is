@@ -355,6 +355,16 @@ function pickleHighlights(court, sound, say, recordSet) {
     current.push({...ball, stances:court.stances()});
     if (current.length > 64) current.shift();
   }
+  // Attach the call only to the confirmed feed. A fault never becomes a
+  // successful return in the rally count, practice queue or career record.
+  function verdict(last) {
+    const ball = current.at(-1);
+    if (ball && last) {
+      ball.change = last.change;
+      if (last.reason !== "miss") ball.fault = last;
+    }
+    return ball;
+  }
   function point() {
     last = current;
     current = [];
@@ -431,10 +441,13 @@ function pickleHighlights(court, sound, say, recordSet) {
   function advance() {
     if (cursor + 1 < clip.length) { showShot(cursor + 1); return; }
     const finish = $("gy-finish");
-    finish.textContent = shared ? "Team rally!" : clip === best && best !== last ? "Point!" : "Game!";
+    const end = clip.at(-1);
+    if (end.fault) court.fault(end);
+    finish.textContent = end.change ? (end.change === "second" ? "Server 2" : "Side out") : shared ? "Team rally!" :
+      clip === best && best !== last ? "Point!" : "Game!";
     finish.hidden = false;
     controls.hidden = true;
-    hold = setTimeout(stop, 620);
+    hold = setTimeout(stop, end.fault ? 1080 : 620);
   }
   function train(session) {
     if (!session.length || !bar.hidden) return;
@@ -469,19 +482,20 @@ function pickleHighlights(court, sound, say, recordSet) {
   function finish(won, focus, onReveal, outcome) {
     point();
     const winner = last.at(-1);
-    lastButton.hidden = !winner?.rally;
+    lastButton.hidden = !winner?.rally && !winner?.fault;
+    lastButton.textContent = winner?.fault ? "↻ Final rally" : "↻ Winning shot";
     bestButton.hidden = !best.length;
     const reveal = () => {
       sound.result(won, {...outcome, smash:winner?.style === "smash"});
       onReveal?.();
     };
-    if (winner?.rally && !reduced.matches && !document.hidden) {
+    if ((winner?.rally || winner?.fault) && !reduced.matches && !document.hidden) {
       celebrate = reveal;
-      play([winner], "Winning shot", focus);
+      play([winner], winner.fault ? "Final rally" : "Winning shot", focus);
     } else reveal();
   }
   bestButton.onclick = () => play(best, best[0].rally ? "Best rally · final shots" : "Best rally", bestButton);
-  lastButton.onclick = () => play([last.at(-1)], "Winning shot", lastButton);
+  lastButton.onclick = () => play([last.at(-1)], last.at(-1).fault ? "Final rally" : "Winning shot", lastButton);
   skip.onclick = stop;
   document.addEventListener("keydown", e => {
     if (bar.hidden || e.altKey || e.ctrlKey || e.metaKey) return;
@@ -503,5 +517,5 @@ function pickleHighlights(court, sound, say, recordSet) {
     bestButton.hidden = !best.length;
     lastButton.hidden = true;
   }
-  return {record, point, reset, finish, team, stop, train, latest:() => current.at(-1), active:() => !bar.hidden};
+  return {record, verdict, point, reset, finish, team, stop, train, latest:() => current.at(-1), active:() => !bar.hidden};
 }

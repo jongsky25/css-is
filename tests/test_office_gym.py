@@ -7173,18 +7173,18 @@ def _pairs():
     return gym.snapshot()["pairs"]
 
 
-def _join_pairs(*, showdown=False, round_robin=False):
+def _join_pairs(*, showdown=False, round_robin=False, classic=False):
     streams = {uid: enter(uid) for uid in range(1, 6)}
     for uid in range(1, 5):
-        assert gym.pairs_action(uid, "join", (uid-1)//2, showdown=showdown, round_robin=round_robin) is None
+        assert gym.pairs_action(uid, "join", (uid-1)//2, showdown=showdown, round_robin=round_robin, classic=classic) is None
     return streams
 
 
-def _play_pairs(*, showdown=False, round_robin=False):
-    streams = _join_pairs(showdown=showdown, round_robin=round_robin)
+def _play_pairs(*, showdown=False, round_robin=False, classic=False):
+    streams = _join_pairs(showdown=showdown, round_robin=round_robin, classic=classic)
     call = _pairs()["call"]
     for uid in range(1, 5):
-        assert gym.pairs_action(uid, "ready", call=call, showdown=showdown, round_robin=round_robin) is None
+        assert gym.pairs_action(uid, "ready", call=call, showdown=showdown, round_robin=round_robin, classic=classic) is None
     return streams
 
 
@@ -8533,6 +8533,131 @@ def _award_match(monkeypatch, goal=1, **flags):
     assert gym.challenge(1, 2, **flags) is None
     assert gym.accept(2, 1, **flags) is None
     return streams
+
+
+def test_classic_requires_matching_consent_and_launch():
+    enter(1)
+    enter(2)
+    assert gym.challenge(1, 2, classic=1) == "kind"
+    assert gym.challenge(1, 2, classic=True, clutch=True) == "kind"
+    assert gym.challenge(1, 2, classic=True) is None
+    assert gym.accept(2, 1) == "no_invite"
+    assert gym.pairs_action(1, "join", 0, showdown=True, classic=True) == "kind"
+    assert gym.accept(2, 1, classic=True) is None
+    m = gym.match_state()
+    assert gym.miss(2, m["id"], 0, shot=m["shot"]) == "too_fast"
+
+
+def test_classic_singles_side_out_deuce_and_faults(monkeypatch):
+    stream, *_ = _award_match(monkeypatch, classic=True)
+    m = _link_hit(2, grade="weak", lane=1)
+    assert m["score"] == {"1": 1, "2": 0} and m["origin"] == -1
+    assert m["last"] == dict(reason="out", lane=1, loser=2, shot=1, scored=True, change=None)
+    assert gym.hit(2, m["id"], 0, shot=1) == "stale"
+    assert not any(m["stats"]["2"].values())
+    _link_hit(2, lane=1)
+    m = _link_hit(1, grade="weak", choice="drop")
+    assert m["last"]["reason"] == "net" and not m["last"]["scored"]
+    assert m["server"] == 2 and m["origin"] == 1 and m["score"]["2"] == 0
+    for _ in range(10):
+        _award_miss()
+    _link_hit(1, grade="weak")  # safe down the middle
+    _award_miss()
+    for _ in range(10):
+        _award_miss()
+    assert gym.match_state()["score"] == {"1": 11, "2": 10}
+    assert _link_hit(2, grade="weak", choice="dink") is None
+    done = _award_events(stream)["match"]
+    assert done["score"] == {"1": 12, "2": 10}
+    assert done["tactics"]["1"]["left"] == done["tactics"]["1"]["net"] == 1
+    assert done["tactics"]["2"]["out"] == 1 and done["last"]["reason"] == "net"
+
+
+def test_quick_play_keeps_weak_shots_in_play(monkeypatch):
+    _award_match(monkeypatch)
+    m = _link_hit(2, grade="weak", lane=-1)
+    assert m["rally"] == 1 and m["turn"] == 1
+    m = _link_hit(1, grade="weak", choice="drop")
+    assert m["target"] == "high" and m["rally"] == 2 and not m["cord"]
+
+
+def test_classic_doubles_reconnect_on_second_serve(monkeypatch):
+    import asyncio
+
+    async def play():
+        monkeypatch.setattr(gym, "ACTION_GAP_SECONDS", 0)
+        monkeypatch.setattr(gym, "READY_SECONDS", 0)
+        streams = _play_pairs(classic=True)
+        for server in (2, 4):
+            assert gym.match_state()["server"] == server
+            _link_hit(gym.match_state()["turn"])
+            _award_miss()
+        m = gym.match_state()
+        assert m["service"] == 2 and m["server"] == 3 and not any(m["score"].values())
+        gym.leave(3, streams[3], reconnect=True)
+        assert gym.hit(m["turn"], m["id"], 0, shot=m["shot"], quality="weak", lane=1) == "paused"
+        enter(3)
+        restored = gym.match_state()
+        for key in ("server", "turn", "service", "formation", "score", "misses"):
+            assert restored[key] == m[key]
+        assert gym.hit(m["turn"], m["id"], 0, shot=m["shot"], quality="weak", lane=1) == "stale"
+        assert gym.forfeit(3, m["id"]) is None
+        assert not _pairs()["rematch"]
+
+    asyncio.run(play())
+
+
+def test_classic_doubles_service_rotation_and_rematch(monkeypatch):
+    monkeypatch.setattr(gym, "ACTION_GAP_SECONDS", 0)
+    monkeypatch.setattr(gym, "READY_SECONDS", 0)
+    streams = _play_pairs(classic=True)
+
+    def check(server, receiver, number, origin):
+        m = gym.match_state()
+        assert (m["server"], m["turn"], m["service"], m["origin"]) == (server, receiver, number, origin)
+        assert m["lane"] == -origin
+        assert m["teams"] == ((1, 2), (3, 4))
+
+    check(2, 4, 2, 1)
+    _award_miss()
+    check(2, 3, 2, -1)
+    _link_hit(3)
+    _award_miss()
+    check(4, 1, 1, 1)
+    assert gym.match_state()["score"] == {"1": 1, "3": 0}
+    _award_miss()
+    check(4, 2, 1, -1)
+    _link_hit(2)
+    m = _link_hit(gym.match_state()["turn"], grade="weak", lane=-1)
+    check(3, 1, 2, 1)
+    assert m["last"]["reason"] == "out" and m["last"]["change"] == "second"
+    _link_hit(1)
+    _award_miss()
+    check(1, 3, 1, 1)
+    for _ in range(10):
+        _award_miss()
+    done = _award_events(streams[1])
+    assert done["winner"] == 1 and done["match"]["score"] == {"1": 11, "3": 1}
+    ballot = _pairs()["rematch"]
+    assert ballot["classic"]
+    for uid in range(1, 5):
+        assert gym.pairs_action(uid, "keep", call=ballot["call"]) is None
+    check(2, 4, 2, 1)
+
+
+@pytest.mark.parametrize("doubles", [False, True])
+def test_classic_net_cord_stays_playable(monkeypatch, doubles):
+    if doubles:
+        monkeypatch.setattr(gym, "ACTION_GAP_SECONDS", 0)
+        monkeypatch.setattr(gym, "READY_SECONDS", 0)
+        _play_pairs(classic=True)
+    else:
+        _award_match(monkeypatch, classic=True)
+    m = _link_hit(gym.match_state()["turn"], lane=-1)
+    m = _link_hit(m["turn"], grade="good", choice="dink")
+    assert m["cord"] and m["target"] == "short" and m["rally"] == 2
+    m = _link_hit(m["turn"], grade="save")
+    assert not m["cord"] and m["rally"] == 3 and not any(m["score"].values())
 
 
 def test_match_awards_pressure_and_losing_mvp(monkeypatch):
@@ -10106,4 +10231,145 @@ def test_daily_gauntlet_midnight_streak_and_storage_failure(gym_server, monkeypa
         page.evaluate("hit(7)")
         expect(page.locator("#gy-gauntlet-day")).to_contain_text("Run expired")
         expect(streak).to_have_text("Start a streak")
+        browser.close()
+
+
+@pytest.mark.parametrize("doubles", [False, True])
+def test_classic_on_phone(gym_server, monkeypatch, doubles):
+    import re
+    from datetime import datetime, timedelta, timezone
+    from playwright.sync_api import sync_playwright, expect
+
+    origin, cookies = gym_server
+    now = [100.]
+    monkeypatch.setattr(gym, "_now", lambda: now[0])
+    monkeypatch.setattr(gym, "ACTION_GAP_SECONDS", 0)
+    enter(101, "Mint")
+    if doubles:
+        enter(102, "Pip")
+        enter(103, "Sky")
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch()
+        ctx = browser.new_context(viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True,
+                                  reduced_motion="reduce" if doubles else "no-preference")
+        ctx.add_cookies([cookies[1]])
+        page = ctx.new_page()
+        errors = []
+        page.on("pageerror", lambda error: errors.append(str(error)))
+        start = datetime(2026, 10, 20, tzinfo=timezone.utc)
+        page.clock.install(time=start)
+        page.clock.pause_at(start + timedelta(seconds=1))
+        page.goto(origin + "/office/gym")
+        expect(page.locator("#gy-people li")).to_have_count(4 if doubles else 2)
+        me = int(page.locator("#gym").get_attribute("data-me"))
+        page.tap("#gy-challenge")
+        if doubles:
+            page.tap("#gy-pairs-open")
+            page.tap("[data-format=classic]")
+            expect(page.locator("#gy-pairs-rule")).to_contain_text("Win by two")
+            for width, height in ((320, 568), (844, 390), (390, 844)):
+                page.set_viewport_size({"width": width, "height": height})
+                assert page.locator("[data-format=classic]").evaluate("""el => {
+                  const r = el.getBoundingClientRect();
+                  return r.width >= 44 && r.height >= 44 && r.left >= 0 && r.right <= innerWidth &&
+                    el.scrollWidth <= el.clientWidth;
+                }""")
+            with page.expect_response("**/office/gym/pairs"):
+                page.tap("[data-pair-side='0']")
+            assert _pairs()["classic"]
+            assert gym.pairs_action(101, "join", 0) == "pairs_stale"
+            for uid in (101, 102, 103):
+                assert gym.pairs_action(uid, "join", int(uid > 101), classic=True) is None
+            for uid in (101, 102, 103):
+                assert gym.pairs_action(uid, "ready", call=_pairs()["call"], classic=True) is None
+            page.tap("#gy-pairs-ready")
+        else:
+            page.tap("[data-mode=classic]")
+            with page.expect_response("**/office/gym/challenge"):
+                page.tap("#gy-people button")
+            assert gym.accept(101, me, classic=True) is None
+        expect(page.locator("#gy-games")).to_have_text("0–0–2" if doubles else "0–0")
+        panel = page.locator("#gy-court-panel")
+        now[0] += 2
+        page.clock.fast_forward(1900)
+        expect(panel).to_have_attribute("data-flight", "serve")
+        m = _link_hit(gym.match_state()["turn"], lane=1)
+        expect(panel).to_have_attribute("data-flight", "drive")
+        assert m["turn"] == me
+        page.clock.run_for(1050)
+        expect(page.locator("#gy-mark")).to_have_text("IN")
+        # Take the third shot down the middle. Dink is available again
+        # after the deep third-shot drop window has closed.
+        page.clock.run_for(220)
+        with page.expect_response("**/office/gym/hit") as response:
+            page.keyboard.press("Space")
+            page.clock.run_for(100)
+        assert response.value.ok
+        expect(page.locator("#gy-rally")).to_have_text("2")
+        m = _link_hit(gym.match_state()["turn"], lane=1)
+        assert m["turn"] == me
+        expect(page.locator("#gy-rally")).to_have_text("3")
+        page.clock.run_for(1050)
+        page.locator("[data-choice=dink]").evaluate("el => el.click()")
+        with page.expect_response("**/office/gym/hit") as response:
+            page.keyboard.press("Space")
+            page.clock.run_for(240)
+        assert response.value.ok
+        m = gym.match_state()
+        assert m["cord"] and m["quality"] == "good"
+        expect(panel).to_have_attribute("data-flight", "dink")
+        page.clock.run_for(1300)
+        expect(page.locator("#gy-flight-label")).to_have_text("Net cord · Play on")
+        _link_hit(m["turn"], grade="weak", lane=-1)
+        expect(page.locator("#gy-mark")).to_have_text("OUT")
+        expect(page.locator("#gy-status")).to_contain_text("Out")
+        for _ in range(9):
+            now[0] += 2
+            _award_miss()
+        expect(page.locator("#gy-games")).to_have_text("10–0–2" if doubles else "10–0")
+        expect(page.locator("#gy-live")).to_have_class(re.compile(".*gy-decider.*"))
+        now[0] += 2
+        page.clock.fast_forward(1900)
+        expect(panel).to_have_attribute("data-flight", "serve")
+        _link_hit(gym.match_state()["turn"], grade="weak", choice="dink")
+        if not doubles:
+            expect(page.locator("#gy-playback")).to_be_visible()
+            page.clock.run_for(2800)
+            expect(page.locator("#gy-mark")).to_have_text("NET")
+            page.clock.run_for(1200)
+        expect(page.locator("#gy-result")).to_be_visible()
+        expect(page.locator("#gy-summary")).to_contain_text("Net")
+        if doubles:
+            expect(page.locator("#gy-victory-partner svg").first).to_be_visible()
+        page.tap("#gy-coach-open")
+        expect(page.locator("#gy-defense")).to_contain_text("2 of 2 returned")
+        page.tap("#gy-coach-close")
+        if doubles:
+            page.tap("#gy-pairs-next")
+            expect(page.locator("#gy-vote-format")).to_have_text("Classic 11")
+        else:
+            with page.expect_response("**/office/gym/challenge"):
+                page.tap("#gy-rematch")
+            assert gym.accept(101, me) == "no_invite"
+            assert gym.accept(101, me, classic=True) is None
+            expect(page.locator("#gy-games")).to_have_text("0–0")
+            for _ in range(10):
+                now[0] += 2
+                _award_miss()
+            expect(page.locator("#gy-games")).to_have_text("10–0")
+            now[0] += 2
+            page.clock.fast_forward(1900)
+            expect(panel).to_have_attribute("data-flight", "serve")
+            _link_hit(101, lane=1)
+            expect(page.locator("#gy-rally")).to_have_text("1")
+            page.clock.fast_forward(1280)
+            _link_hit(me, lane=1)
+            expect(page.locator("#gy-rally")).to_have_text("2")
+            _award_miss()
+            expect(page.locator("#gy-replay-title")).to_have_text("Winning shot")
+            page.clock.run_for(1200)
+            expect(page.locator("#gy-gap")).to_be_visible()
+            page.keyboard.press("Escape")
+            expect(page.locator("#gy-gap")).to_be_hidden()
+        assert not errors
         browser.close()

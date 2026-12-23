@@ -1,0 +1,60 @@
+#gy-room #gy-singles [data-mode=classic] { grid-column:1/-1 }
+#gy-pairs-format { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)) }
+#gy-pairs-format button { min-height:44px }
+#gy-defense { background:#0b3648; border:1px solid #408b9b; border-radius:14px; padding:12px; margin:10px 0 }
+#gy-defense strong { color:#9effef }
+#gy-defense p { margin:5px 0 0; line-height:1.35 }
+#gy-mark,#gy-gap { position:absolute; pointer-events:none; z-index:5 }
+#gy-mark {
+  translate:-50% -50%; border:2px solid #efffa6; border-radius:50%;
+  width:4%; aspect-ratio:2; box-shadow:0 0 5px #abc53b; background:#eaff7644;
+  color:#092742; font:900 clamp(11px,3.3cqw,16px)/1.2 system-ui; text-shadow:none
+}
+#gy-mark:not(:empty) { width:auto; aspect-ratio:auto; padding:1px 5px; background:#d8ff62; border-radius:7px }
+#gy-mark:is([data-call=NET],[data-call=OUT]) { color:white; background:#ad2547; border-color:#ffb6ad; z-index:8 }
+#gy-gap {
+  border-bottom:3px dashed #fff980; filter:drop-shadow(0 1px 2px #172344); translate:0 -50%; z-index:3
+}
+#gy-gap::after {
+  content:""; position:absolute; right:0; top:-4px; width:9px; height:9px;
+  border:solid #fff980; border-width:3px 3px 0 0; transform:rotate(45deg)
+}
+#gy-gap[data-direction=left] { scale:-1 1 }
+#gy-victory-partner,#gy-victory-partner:not([hidden]) + #gy-victory-pet {
+  position:absolute; width:28%; height:50%; bottom:6%; left:22%; transform-origin:50% 90%
+}
+#gy-victory-partner { left:50%; scale:-1 1 }
+#gy-victory-partner svg { display:block; width:100%; height:100% }
+#gy-victory-partner:not([hidden]) + #gy-victory-pet::after,#gy-victory-partner::after {
+  content:""; position:absolute; width:19%; height:25%; bottom:25%; right:2%;
+  rotate:22deg; border-radius:40%; background:#94faed; border:2px solid #19364a;
+  box-shadow:0 7px 0 -4px #ffca73
+}
+#gy-victory-partner::after { background:#ffcc63 }
+@media (prefers-reduced-motion:no-preference) {
+  .gy-player.gy-swing[data-stroke=forehand] { animation-name:gy-forehand,gy-paddle }
+  .gy-player.gy-swing[data-stroke=backhand] { animation-name:gy-backhand,gy-paddle }
+  .gy-player.gy-swing[data-stroke=block] { animation-name:gy-block,gy-paddle }
+  @keyframes gy-forehand {
+    35% { translate:calc(4% * var(--reach)) -3%; rotate:calc(-10deg * var(--reach)) }
+  }
+  @keyframes gy-backhand {
+    12% { rotate:calc(-8deg * var(--reach)) }
+    52% { translate:calc(6% * var(--reach)) 1%; rotate:calc(13deg * var(--reach)) }
+  }
+  @keyframes gy-block {
+    36% { translate:calc(-3% * var(--reach)) 6%; rotate:calc(4deg * var(--reach)) }
+    75% { translate:calc(2% * var(--reach)) 2% }
+  }
+}
+#gy-mark[data-call=OUT]::after {
+  content:""; position:absolute; top:50%; left:100%; translate:0 -50%;
+  border:6px solid transparent; border-left:8px solid #ffb6ad
+}
+#gy-mark[data-call=OUT][data-edge=left]::after { left:auto; right:100%; scale:-1 1 }
+#gy-court-panel:has(#gy-mark[data-call=NET]:not([hidden])) #gy-countdown { top:31% }
+#gy-court-panel:has(#gy-mark[data-call=NET]:not([hidden])) #gy-finish { top:60% }
+#gy-court-panel:has(#gy-live[data-serving=top]) #gy-top-score,
+#gy-court-panel:has(#gy-live[data-serving=bottom]) #gy-bottom-score {
+  color:#112741; background:#89fff2; outline:2px solid white; outline-offset:2px
+}

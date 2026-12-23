@@ -25,6 +25,8 @@ function pickleVictory() {
     mushroom:  [[0,0,0,.8], [0,8,5,1.08], [0,0,-7,.88], [0,3,4,1.03]],
     succulent: [[0,0,0,.93], [0,0,-6,1.04], [0,0,0,.96], [0,0,4]]
   };
+  const partner = $("gy-victory-partner");
+  let lineup;
   const animations = new Set();
   function animate(node, frames, duration, delay = 0) {
     const animation = node.animate(frames, {duration, delay, fill:"backwards"});
@@ -41,7 +43,9 @@ function pickleVictory() {
   }
   function reset() {
     stop();
-    stage.hidden = ribbon.hidden = true;
+    stage.hidden = ribbon.hidden = partner.hidden = true;
+    lineup = null;
+    partner.replaceChildren();
     delete result.dataset.victory;
   }
   reduced.addEventListener("change", stop);
@@ -65,7 +69,14 @@ function pickleVictory() {
       animate(piece, frames, 1050 + i%7*72, 180 + i%4*55);
     }
   }
-  function show(deficit = 0, title = false) {
+  function crop(svg) {
+    const {x,y,width,height} = svg.getBBox();
+    if (width && height) {
+      svg.setAttribute("viewBox", [x-3, y-3, width+6, height+6].join(" "));
+      svg.setAttribute("preserveAspectRatio", "xMidYMax meet");
+    }
+  }
+  function show(deficit = 0, title = false, teammate = null) {
     reset();
     const comeback = deficit >= 2;
     $("gy-victory-cup").querySelector("use").setAttribute("href", title === "live" ? "#gy-prize-live" : "#gy-prize-cup");
@@ -74,16 +85,30 @@ function pickleVictory() {
     ribbon.textContent = comeback ? deficit + "-point comeback" : "";
     stage.hidden = false;
     // Early growth stages occupy much less of the standard avatar viewBox.
-    const svg = pet.firstElementChild;
-    const {x,y,width,height} = svg.getBBox();
-    if (width && height) {
-      svg.setAttribute("viewBox", [x-3, y-3, width+6, height+6].join(" "));
-      svg.setAttribute("preserveAspectRatio", "xMidYMax meet");
+    crop(pet.firstElementChild);
+    if (teammate) {
+      const token = lineup = {};
+      teammate.then(art => {
+        if (lineup !== token || !art) return;
+        partner.innerHTML = art;
+        const svg = partner.querySelector("svg");
+        if (!svg) return;
+        partner.hidden = false;
+        crop(svg);
+        if (reduced.matches || document.hidden || result.hidden) return;
+        // Meet in the middle, tap paddles and spring up together.
+        for (const node of [pet, partner]) {
+          animate(node, [[-14,0,-10], [10,-8,12], [0,0,0], [0,-22,-8], [0,0,0]].map(([x,y,r]) => ({
+            transform:"translate(" + x + "%," + y + "%) rotate(" + r + "deg)",
+            easing:"ease-in-out"
+          })), 1080);
+        }
+      });
     }
     result.scrollTop = 0;
     if (reduced.matches || document.hidden) return;
     const rest = [0,0,0], move = moves[$("gym").dataset.kind] || moves.plant;
-    animate(pet, [rest, ...move, rest].map(([x,y,angle,scale = 1]) => ({
+    if (!teammate) animate(pet, [rest, ...move, rest].map(([x,y,angle,scale = 1]) => ({
       transform:"translate(" + x + "%," + -y + "%) rotate(" + angle + "deg) scale(" + 1/scale + "," + scale + ")",
       easing:"ease-in-out"
     })), 1150);

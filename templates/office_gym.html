@@ -8,11 +8,11 @@
   <title>Gym room — Office Connect</title>
   <link rel="stylesheet" href="/static/css/office_gym.css?v=21">
   <link rel="preload" as="image" href="/static/img/gym/court.webp">
-  <script src="/static/js/office_gym_audio.js?v=15" defer></script>
+  <script src="/static/js/office_gym_audio.js?v=16" defer></script>
   <link rel="stylesheet" href="/static/css/office_pickleball_spin.css?v=1">
   <script src="/static/js/office_pickleball_spin.js?v=4" defer></script>
   <script src="/static/js/office_pickleball_signatures.js?v=2" defer></script>
-  <script src="/static/js/office_court.js?v=27" defer></script>
+  <script src="/static/js/office_court.js?v=28" defer></script>
   <link rel="stylesheet" href="/static/css/office_workouts.css?v=1">
   <script src="/static/js/office_workouts.js?v=1" defer></script>
   <link rel="stylesheet" href="/static/css/office_pickleball_progress.css?v=2">
@@ -23,9 +23,9 @@
   <link rel="stylesheet" href="/static/css/office_pickleball_cup.css?v=1">
   <script src="/static/js/office_pickleball_cup.js?v=4" defer></script>
   <script src="/static/js/office_pickleball_practice.js?v=3" defer></script>
-  <script src="/static/js/office_pickleball.js?v=25" defer></script>
+  <script src="/static/js/office_pickleball.js?v=26" defer></script>
   <link rel="stylesheet" href="/static/css/office_pickleball_coach.css?v=2">
-  <script src="/static/js/office_pickleball_coach.js?v=8" defer></script>
+  <script src="/static/js/office_pickleball_coach.js?v=9" defer></script>
   <link rel="stylesheet" href="/static/css/office_pickleball_training.css?v=2">
   <script src="/static/js/office_pickleball_adaptive.js?v=3" defer></script>
   <link rel="stylesheet" href="/static/css/office_pickleball_mastery.css?v=3">
@@ -70,15 +70,15 @@
   <link rel="stylesheet" href="/static/css/office_pickleball_trophies.css?v=1">
   <script src="/static/js/office_pickleball_trophies.js?v=3" defer></script>
   <link rel="stylesheet" href="/static/css/office_pickleball_victory.css?v=1">
-  <script src="/static/js/office_pickleball_victory.js?v=3" defer></script>
+  <script src="/static/js/office_pickleball_victory.js?v=4" defer></script>
   <link rel="stylesheet" href="/static/css/office_pickleball_cards.css?v=1">
   <script src="/static/js/office_pickleball_cards.js?v=2" defer></script>
   <link rel="stylesheet" href="/static/css/office_pickleball_showdown.css?v=2">
-  <script src="/static/js/office_pickleball_showdown.js?v=4" defer></script>
+  <script src="/static/js/office_pickleball_showdown.js?v=5" defer></script>
   <link rel="stylesheet" href="/static/css/office_pickleball_tournament.css?v=2">
   <script src="/static/js/office_pickleball_tournament.js?v=1" defer></script>
   <link rel="stylesheet" href="/static/css/office_pickleball_pairs.css?v=6">
-  <script src="/static/js/office_pickleball_pairs.js?v=8" defer></script>
+  <script src="/static/js/office_pickleball_pairs.js?v=9" defer></script>
   <link rel="stylesheet" href="/static/css/office_pickleball_rotation.css?v=1">
   <script src="/static/js/office_pickleball_rotation.js?v=1" defer></script>
   <link rel="stylesheet" href="/static/css/office_pickleball_awards.css?v=1">
@@ -86,9 +86,10 @@
   <link rel="stylesheet" href="/static/css/office_pickleball_medals.css?v=1">
   <script src="/static/js/office_pickleball_medals.js?v=1" defer></script>
   <link rel="stylesheet" href="/static/css/office_pickleball_live_rivals.css?v=2">
-  <script src="/static/js/office_pickleball_partners.js?v=1" defer></script>
-  <script src="/static/js/office_pickleball_live_rivals.js?v=4" defer></script>
-  <script src="/static/js/office_gym.js?v=69" defer></script>
+  <script src="/static/js/office_pickleball_partners.js?v=2" defer></script>
+  <script src="/static/js/office_pickleball_live_rivals.js?v=5" defer></script>
+  <link rel="stylesheet" href="/static/css/office_pickleball_realism.css?v=1">
+  <script src="/static/js/office_gym.js?v=70" defer></script>
 </head>
 <body>
 {{ avatar_defs() }}
@@ -176,6 +177,8 @@
           <strong id="gy-frenzy-rule"></strong><span id="gy-frenzy-speed"></span>
         </div>
         <div class="gy-player" id="gy-player-bottom" aria-hidden="true"></div>
+        <div id="gy-mark" hidden aria-hidden="true"></div>
+        <div id="gy-gap" hidden aria-hidden="true"></div>
         <div id="gy-bounce" aria-hidden="true"></div>
         <div id="gy-shadow" hidden></div>
         <div id="gy-window" hidden></div>
@@ -554,6 +557,10 @@
       <button type="button" id="gy-coach-close" aria-label="Close shot coach">×</button>
     </header>
     <p id="gy-coach-sample"></p>
+    <section id="gy-defense" hidden>
+      <strong>Wide returns</strong>
+      <p></p>
+    </section>
     <section id="gy-training" aria-labelledby="gy-training-title" hidden>
       <div>
         <svg viewBox="0 0 32 32" aria-hidden="true">
@@ -1153,6 +1160,7 @@
             <circle cx="25" cy="6" r="3"/>
           </svg>Kitchen
         </button>
+        <button type="button" data-mode="classic" aria-pressed="false">Classic 11 · Win by two</button>
       </div>
       <small id="gy-format" role="status"></small>
     </section>
@@ -1160,7 +1168,8 @@
     <p id="gy-nobody">Here on your own? Play {{ mine.pet }} or invite a coworker when they arrive.</p>
     <p id="gy-best" hidden></p>
     <div id="gy-guide">
-      <p>In live singles, the automatic serve crosses the court from the right on an even score and the left on an odd score. Both opening shots bounce. Every rally scores a point.</p>
+      <p>In live singles, the automatic serve crosses the court from the right on an even score and the left on an odd score. Both opening shots bounce. In quick games, every rally scores a point.</p>
+      <p>Classic 11 · Only the serving side scores. Win by two. Doubles opens on server 2, then each side gets both servers. Swap halves when you score. A weak sideline hit goes out and a weak dink or drop catches the net. Aim center for safety. A good dink against a drive or smash can clip the tape and stay in play.</p>
       <p>During the countdown, choose Wide to pull the receiver out, Body for a quicker serve or Down the T near the center line. Skip the choice for the usual serve. On a deep third shot, Dink becomes Drop. Aim with Great or Perfect timing to land short and choose Net to advance. A mistimed drop floats up for a smash.</p>
       <p>While your doubles partner returns, call Middle to step in at the net, Line to stay back and leave the middle to them, or Switch to trade sidelines for one ball. Watch for a lob or a drive down the line when you move in. Skip the call for automatic coverage. After two turns by one partner, coverage is automatic.</p>
       <p>In singles and doubles, force a long reach with a fast shot to the open side. On the stretch, a Perfect standard hit becomes a soft reset. Dinks and lobs slow the rally and give you time to recover.</p>
