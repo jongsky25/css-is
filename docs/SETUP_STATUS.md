@@ -1,3 +1,24 @@
+## Private pickleball play times and account records — December 23, 2026
+
+[PR #996](https://github.com/jongsky25/css-is/pull/996) merged at
+`afe28eb9`. Its [automatic deployment](https://github.com/jongsky25/css-is/actions/runs/51354986083)
+verified a fresh backup and the live 13.19 sign-in version. Public health
+checks confirmed the service and database were healthy.
+
+The next PvP phase is on `review/pickleball-private-play`, implementation
+`91c5a427`. See [the guide and captures](OFFICE_GYM_PLAN.md#private-play-time-and-account-records).
+Private time windows show an overlap only when both players choose each
+other in the same mode. Optional account records start with future results.
+Local history, account records and play times have separate deletion controls.
+
+All 134 selected tests passed in an isolated run. These include 1v1 and 2v2
+on separate browser sessions, expiry, deletion, reconnects, deployment
+packaging, database initialization and both languages. Lock inputs, vendor
+files, JS syntax, Python compilation, whitespace and the release note passed.
+The dry run showed 13.20. See the branch PR for CI on the review head.
+Next, try overlapping times and check sync and deletion on physical phones.
+No physical phone review, shared preview or production release for this phase.
+
 ## Weekly pickleball goals and finding a fourth — December 23, 2026
 
 [PR #993](https://github.com/jongsky25/css-is/pull/993) merged at
