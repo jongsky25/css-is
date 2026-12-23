@@ -7,6 +7,50 @@ Some phrases exercise known aliases, and others use natural wording, typos,
 names, claim numbers or deadlines. The set is deliberately curated and does
 not estimate the success rate of staff searches.
 
+## Two comparisons on 200 new queries each
+
+The intended link ranked first for **189/200** and **187/200** on the
+first attempts. Both missed the goal of 196/200 (98%). Mobile and Full
+results agreed on every first-run rank. Both comparisons use the same
+13.14 baseline (`ca35dbb1`). The two sets have different wording, so the
+difference between their scores cannot tell us whether a change helped.
+
+| Set | 13.14 | First test | Required on retest |
+| --- | ---: | ---: | ---: |
+| Round 10 [A](round10a.csv) and [B](round10b.csv) | 137/200 | 189/200 (94.5%) | 200/200 |
+| Round 11 [A](round11a.csv) and [B](round11b.csv) | 138/200 | 187/200 (93.5%) | 199/200 or better |
+
+Each set has 50 tasks phrased three ways, plus 10 typos, 10 names,
+8 travel claims, 10 incoming or outgoing registry numbers and 12 deadline
+queries. Each language column below reports first choices out of 50.
+The remaining 50 cases all ranked first on both first tests.
+
+| First test | English | Filipino | Taglish |
+| --- | ---: | ---: | ---: |
+| Round 10 | 44 | 46 | 49 |
+| Round 11 | 44 | 46 | 47 |
+
+The same developer wrote the synthetic cases and the rules. Each set was
+fixed before running it against either version. These tests measure link
+placement. They cannot establish the success rate of staff searches.
+
+- Round 10 followed the fixes in `a0117466` for the three misses in
+  [round 9](round9.csv). The queries and targets were fixed in `86106c40`.
+  The eleven misses included review clauses, profile photos and reports.
+- Round 11 followed the changes through `68f6eaad`. The queries and targets
+  were fixed in `c653fbb0`. Thirteen misses included filing a schedule,
+  tracking documents and questions about food requests.
+- The follow-up in `c3d41e82` keeps the original targets and first-run
+  scores. “What paperwork needs my review today?” still counts as a miss.
+  The expected page lists all next steps. Opening it would lose the date.
+  For explicit deadlines, search for “documents due today”.
+
+Each batch also checks four restricted requests. A [separate test](../../tests/test_search_boundaries.py)
+checks 12 ambiguous or unsupported queries and a restricted document by
+number and title. These probes cannot add points to the accuracy score.
+The next evaluation should use independently written tasks and check
+which categories most often return no results in aggregate UX Insights.
+
 ## Seventh through ninth comparisons with fresh phrases
 
 On the final [100 new phrases](round9.csv), the intended destination
@@ -650,19 +694,24 @@ run=$(mktemp -d)
 .venv/bin/python scripts/search_accuracy.py "$run/tests" --suite round7 --output "$run/round7.csv"
 .venv/bin/python scripts/search_accuracy.py "$run/tests" --suite round8 --output "$run/round8.csv"
 .venv/bin/python scripts/search_accuracy.py "$run/tests" --suite round9 --output "$run/round9.csv"
+.venv/bin/python scripts/search_accuracy.py "$run/tests" --suite round10a --output "$run/round10a.csv"
+.venv/bin/python scripts/search_accuracy.py "$run/tests" --suite round10b --output "$run/round10b.csv"
+.venv/bin/python scripts/search_accuracy.py "$run/tests" --suite round11a --output "$run/round11a.csv"
+.venv/bin/python scripts/search_accuracy.py "$run/tests" --suite round11b --output "$run/round11b.csv"
 ```
 
-The tests run the thirteen sets in separate fixtures to stay within the search
+The tests run the seventeen sets in separate fixtures to stay within the search
 rate limit. The first report uses the development set by default. The second
 compares the unfamiliar phrases with their first measured ranks on `f81fd18f`.
 The third uses the original ranks for the four-page comparison. The fourth
 uses the eleven-page comparison baseline for reports, attendance and bookings.
 The fifth uses the first candidate ranks for the fresh comparison as its
 regression baseline. For this set, `main_mobile` and `main_full` preserve
-the earlier main ranks for each query. The last eight use the candidate
+the earlier main ranks for each query. The last twelve use the candidate
 ranks from their respective comparisons and preserve earlier branch ranks in
-`before_mobile` and `before_full`. For the first five sets and rounds three through eight,
-the tests also require every link to remain first.
+`before_mobile` and `before_full`. The tests also require every link to rank first
+apart from two dated queries without a matching filter and one typo
+in round two that must rank at least second.
 
 Each report prints results by area and query group. Each CSV row includes the
 expected link, the original ranks (`mobile`, `full`), current ranks

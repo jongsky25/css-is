@@ -1,12 +1,14 @@
 """Exercise both search interfaces against a fixed, synthetic staff account."""
 import csv
 import re
+from datetime import datetime, timezone
 from urllib.parse import parse_qs, urlsplit
 
 import pytest
 
+import documents
 import storage as st
-from scripts.search_accuracy import SUITES, combine, load_cases, regressions, report_name, summarize
+from scripts.search_accuracy import EXTENDED, SUITES, combine, load_cases, regressions, report_name, summarize
 from tests.test_document_registry_grid_browser import grid_browser
 from tests.test_meals import conn
 from tests.test_search_rules import deadlines
@@ -17,6 +19,20 @@ from tests.test_work_channels_browser import live_app
 PRIVATE = "TF-2610-9999"
 PROBES = ("open inbox", "manage users", PRIVATE, "Cobalt retreat")
 FORBIDDEN = {"/admin/users", "/documents/intake", "/travel/f/" + PRIVATE}
+
+
+def seed_documents(conn, direction, year):
+    # Exercise real registry references in both directions on a fixed Manila day.
+    st.set_setting(conn, "documents.enabled", "1")
+    viewer = st.get_admin_user(conn, "viewer@test.local")
+    ids = {}
+    for n in range(1, 6):
+        doc = documents.register(conn, viewer, {
+            "type": "request", "direction": direction, "subject": f"District correspondence {n}",
+        }, now=datetime(year, 10, 20, tzinfo=timezone.utc))
+        assert doc["number"] == f"BLHSD-{direction}-{year}-{n:06d}"
+        ids[f"doc{n}"] = doc["id"]
+    return ids
 
 
 @pytest.fixture(params=SUITES)
@@ -78,6 +94,30 @@ def cases(deadlines, suite):
                       "leo": "Leo De Jesus", "daniel": "Daniel Mendoza"}
             start = 261
             titles = ("Math training seminar", "School leadership forum")
+        elif suite == "round10a":
+            people = {"amado": "Amado Valdez", "grace": "Grace Delos Angeles",
+                      "noel": "Noel San Diego", "jasmin": "Jasmin Mercado", "pia": "Pia De Torres"}
+            start = 281
+            titles = ("Faculty orientation", "Science visit", "Regional health council visit", "North district forum")
+            ids.update(seed_documents(deadlines, "IN", 2026))
+        elif suite == "round10b":
+            people = {"gloria": "Gloria De Castro", "ben": "Ben Del Mundo",
+                      "karla": "Karla David", "rene": "Rene De Los Rios", "clara": "Clara Flores"}
+            start = 301
+            titles = ("Clinic outreach", "Arts workshop", "Library site walk", "Quarterly planning retreat")
+            ids.update(seed_documents(deadlines, "OUT", 2026))
+        elif suite == "round11a":
+            people = {"diego": "Diego Serrano", "alma": "Alma Dela Peña", "leon": "Leon De Guzman",
+                      "mila": "Mila Robles", "pat": "Patricia Velasco"}
+            start = 321
+            titles = ("Reading camp", "City council visit", "South division consultations", "Mountain school orientation")
+            ids.update(seed_documents(deadlines, "IN", 2025))
+        elif suite == "round11b":
+            people = {"jessa": "Jessa Rivera", "lino": "Lino De Luna", "dulce": "Dulce Castillo",
+                      "tess": "Tess Delos Angeles", "ramon": "Ramon Ponce"}
+            start = 341
+            titles = ("Art festival", "Barangay council session", "Health education fair", "Community partners meeting")
+            ids.update(seed_documents(deadlines, "OUT", 2025))
         else:
             raise ValueError(f"Missing search fixtures for {suite}")
         for key, name in people.items():
@@ -106,11 +146,17 @@ def record(surface, cases, results, tmp_path, suite):
     print(suite, surface, summarize(list(ranks.values())))
     losses = regressions(surface, list(cases.values()), ranks)
     assert not losses, losses
-    # Keep historical first-run ranks in the CSVs, and protect the gains
-    # made since then on the sets where every target now ranks first.
-    if suite in ("development", "holdout", "pages", "services", "fresh",
-                 "round3", "round4", "round5", "round6", "round7", "round8"):
-        assert not {query: rank for query, rank in ranks.items() if rank != 1}
+    # Keep first-run ranks intact and protect gains made since those runs.
+    # The two dated requests have no matching filtered page. The misspelled
+    # register lookup currently ranks second on both surfaces.
+    limits = {
+        "round2": {"work arrangement ko this week": 0, "documetns": 2},
+        "round11a": {"what paperwork needs my review today?": 0},
+    }.get(suite, {})
+    for query, rank in ranks.items():
+        limit = limits.get(query, 1)
+        if limit:
+            assert 0 < rank <= limit, (query, rank, limit)
 
 
 def test_holdout_is_distinct_and_language_tasks_are_matched():
@@ -127,7 +173,12 @@ def test_holdout_is_distinct_and_language_tasks_are_matched():
         seen.update(queries)
         if name not in ("holdout", "fresh") and not name.startswith("round"):
             continue
-        count = 30 if name.startswith("round") else 28
+        if name in EXTENDED:
+            count = 25
+            for group, size in (("Typo", 5), ("Name", 5), ("Claim", 4), ("Reference", 5), ("Deadline", 6)):
+                assert sum(r["language"] == group for r in rows) == size
+        else:
+            count = 30 if name.startswith("round") else 28
         tasks = [[(r["area"], r["target"]) for r in rows if r["language"] == language]
                  for language in ("English", "Filipino", "Mixed")]
         assert len(tasks[0]) == count and tasks[0] == tasks[1] == tasks[2]
@@ -163,6 +214,7 @@ def test_accuracy_full(cases, viewer, tmp_path, suite):
     # A typo in an expected page path should fail even if the query has no hits.
     pages = {row["url"] for row in viewer.get("/search").context["results"]}
     assert all(c["url"] in pages or c["url"].startswith(("/people/", "/travel/f/"))
+               or re.fullmatch(r"/documents/\d+", c["url"])
                for c in cases.values())
     results = {}
     for query in [*cases, *PROBES]:

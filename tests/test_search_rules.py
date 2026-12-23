@@ -44,6 +44,21 @@ def test_year_boundary(phrase, dates):
     assert search_rules.resolve(phrase, date(2026, 12, 31), "all", None).dates == dates
 
 
+@pytest.mark.parametrize("query,subject,period", [
+    ("Which travel claims are due tomorrow?", "claims", "tomorrow"),
+    ("Ano pa ang due bukas?", "all", "tomorrow"),
+    ("Mga documents na due ngayong linggo", "documents", "this week"),
+    ("Tasks ko na due ngayon", "tasks", "today"),
+])
+def test_question_filters_keep_source_and_period(query, subject, period):
+    rule = search_rules.resolve(query, TODAY, "all", None)
+    assert (rule.subject, rule.period) == (subject, period)
+    assert search_rules.resolve(query, TODAY, "css", None) is None
+    assert search_rules.resolve(query, TODAY, "all", ("people",)) is None
+    for extra in (" for Bea", " in Cebu", " TF-2610-0456", " or tomorrow"):
+        assert search_rules.resolve(query.rstrip("?") + extra, TODAY, "all", None) is None
+
+
 def test_claim_deadlines_use_active_filings_and_local_day(viewer, admin, deadlines, monkeypatch):
     def hits(q, **params):
         response = viewer.get("/api/search", params={"q": q, "suggest": 1, **params})
