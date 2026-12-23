@@ -90,7 +90,7 @@
   const liveRivals = pickleLiveRivals(ME, WIN, people, artFor, id => {
     if (match || solo || workouts.active() || blocked(id)) return null;
     if (rematchId === id && !$("gy-rematch").hidden && !$("gy-rematch").disabled)
-      return {series:rematchMode.showdown, clutch:rematchMode.clutch, kitchen:rematchMode.kitchen, play:() => $("gy-rematch").click()};
+      return {classic:rematchMode.classic, series:rematchMode.showdown, clutch:rematchMode.clutch, kitchen:rematchMode.kitchen, play:() => $("gy-rematch").click()};
     if (root.dataset.view === "map") return {play:() => challenge(id)};
     return null;
   }, id => king.blocked(id) || tournament.blocked(id) ? null : pairs.together(id));
@@ -100,14 +100,14 @@
   const showdown = pickleShowdown(ME, WIN, nameOf, drawPeople, pairs);
   const coop = pickleCoop(ME, nameOf, challenge, court, bosses);
   let inviteMode = {}, rematchMode = {};
-  const singlesLabels = {singles:"Challenge", showdown:"Best of 3", clutch:"Clutch", kitchen:"Kitchen"};
+  const singlesLabels = {classic:"Classic 11", singles:"Challenge", showdown:"Best of 3", clutch:"Clutch", kitchen:"Kitchen"};
   function singlesFlags(mode) {
-    return {kitchen:!!mode.kitchen, clutch:!!mode.clutch, showdown:!!(mode.showdown || mode.series)};
+    return {classic:!!mode.classic, kitchen:!!mode.kitchen, clutch:!!mode.clutch, showdown:!!(mode.showdown || mode.series)};
   }
   async function challenge(id, mode = "singles") {
     $("gy-frame").scrollIntoView();
     const payload = {to:id, coop:!Object.hasOwn(singlesLabels, mode)};
-    if (["rush", "boss", "boss_rush", "showdown", "clutch", "kitchen"].includes(mode)) payload[mode] = true;
+    if (["rush", "boss", "boss_rush", "showdown", "clutch", "kitchen", "classic"].includes(mode)) payload[mode] = true;
     if (await post("challenge", {...payload, card:cards.outgoing()})) say("Waiting for " + nameOf(id) + " to accept…", 4500);
   }
   $("gy-challenge").onclick = event => {
@@ -623,7 +623,9 @@
         pace:solo.drill === rush ? .48 : solo.drill ? .65 : 1});
     } else if (playing()) {
       // Start the return at contact. The room still decides whether the hit counts.
-      if (input) {
+      const fault = match.classic && input?.play.quality === "weak" && !input.play.special &&
+        (input.choice === "dink" || input.choice === "drop" || (input.choice === "auto" && input.lane));
+      if (input && !fault) {
         const ball = {...input.play, origin, lane:input.lane, rally:rally + 1};
         if (match.teams) {
           Object.assign(ball, pairs.predict(match, input.lane, input.play));
@@ -631,6 +633,7 @@
           if (ball.special === "sync") sound.release("sync", origin);
         }
         if (match.tempo != null) Object.assign(ball, pickleExchange(match, ball));
+        if (match.classic) ball.cord = !!(input.choice === "dink" && !ball.special && ball.quality === "good" && match.fast);
         localHit = {input, ball:{id:match.id, shot:match.shot + 1, ...ball}};
         const timing = match.kitchen ? kitchen.flight(ball, match.kitchen, true) : {flightMs:match.boss?.return_ms};
         court.launch({...ball, from:"bottom", alreadyHit:true, ...timing});
@@ -711,7 +714,17 @@
     match = m;
     receivedAt = performance.now();
   }
-  const matchPoint = () => !match.coop && Math.max(match.score[match.a], match.score[match.b]) === (match.kitchen ? KITCHEN : WIN) - 1;
+  function classicScore() {
+    const first = match.teams ? pairs.same(match, match.server, match.a) : match.server === match.a;
+    return first ? [match.score[match.a], match.score[match.b]] : [match.score[match.b], match.score[match.a]];
+  }
+  function matchPoint() {
+    if (match.classic) {
+      const [serving, receiving] = classicScore();
+      return serving >= 10 && serving > receiving;
+    }
+    return !match.coop && Math.max(match.score[match.a], match.score[match.b]) === (match.kitchen ? KITCHEN : WIN) - 1;
+  }
   function liveLabel() {
     if (match.boss) {
       if (match.turn === null) return coop.opponent(match).name;
@@ -722,6 +735,7 @@
     if (match.kitchen) return matchPoint() ? "MATCH POINT" : "KITCHEN";
     if (match.clutch) return "LIVE CLUTCH";
     if (matchPoint()) return "MATCH POINT";
+    if (match.classic) return "CLASSIC";
     if (match.tournament) return match.tournament === 3 ? "FINAL" : "SEMI " + match.tournament;
     return match.king ? "KING · " + king.streak : "LIVE";
   }
@@ -735,6 +749,15 @@
     if (match.rush) rush.shared(match, receivedAt, b, match.turn === ME ? "" : nameOf(match.turn));
     $("gy-on-air").textContent = match.rotation ? rotation.live(match) : match.series ? showdown.live(match, a, b) : liveLabel();
     if (match.teams) pairs.cue(match);
+    if (match.classic) {
+      const topServes = match.teams ? pairs.same(match, match.server, a) : match.server === a;
+      $("gy-live").dataset.serving = topServes ? "top" : "bottom";
+      const call = classicScore();
+      if (match.teams) call.push(match.service);
+      $("gy-games").hidden = false;
+      $("gy-games").textContent = call.join("–");
+      $("gy-games").setAttribute("aria-label", nameOf(match.server) + " serving · " + call.join(" – "));
+    }
     if (match.kitchen && playing()) kitchen.live(match, ME);
     $("gy-live").classList.toggle("gy-decider", matchPoint());
     $("gy-cheers").textContent = match.cheers;
@@ -815,12 +838,12 @@
       teamSave:match.team_save};
     if (match.tempo != null) {
       Object.assign(ball, {tempo:match.tempo, running:match.running, soft_reset:match.soft_reset,
-        drop:match.drop, serve_aim:match.serve_aim});
+        cord:match.cord, drop:match.drop, serve_aim:match.serve_aim});
       if (!match.teams && !rally) court.serveStance(ball.from, ball.origin);
     }
     if (match.kitchen) Object.assign(ball, kitchen.flight(ball, match.kitchen));
     if (match.teams) {
-      if (match.rotation) ball.lineup = replayLineup;
+      if (match.rotation || match.classic) ball.lineup = replayLineup;
       ball.hitter = pairs.role(match, match.hitter);
       ball.receiver = pairs.role(match, turn);
       ball.guard = match.guard;
@@ -883,23 +906,10 @@
     }
     launch();
   }
-  function showMatch(keepRally = false) {
-    endFlight();
-    solo = null;
-    workouts.stop(false);
-    const m = match;
-    view("court", keepRally);
-    if (m.clutch) $("gy-court-panel").dataset.liveClutch = "";
-    if (m.coop) document.querySelector(".gy-score").hidden = true;
-    const half = m.teams?.some(team => team[0] === bottomId()) ? -1 : 1;
+  function setLineup(m) {
+    const half = (m.formation || m.teams)?.some(team => team[0] === bottomId()) ? -1 : 1;
     if (m.teams) court.doubles(half);
     if (m.boss) court.doubles(bottomId() === m.a ? -1 : 1, true);
-    $("gy-live").hidden = false;
-    $("gy-sideline").hidden = !!playing();
-    $("gy-bracket-watch").hidden = !m.tournament;
-    $("gy-king-watch").hidden = !!(m.tournament || m.teams);
-    if (!playing()) activity("watching");
-    liveScore();
     const seats = [];
     for (const id of players(m)) {
       const p = people.get(id);
@@ -910,18 +920,36 @@
       seats.push(seat);
       artFor(p).then(svg => {
         seat.art = svg;
-        if (match?.id === m.id && match.rotation?.games.length === m.rotation?.games.length)
+        if (match?.id === m.id && match.rotation?.games.length === m.rotation?.games.length &&
+            (!m.formation || match.formation[0][0] === m.formation[0][0] && match.formation[1][0] === m.formation[1][0]))
           court.player(side, p.kind, svg);
       });
     }
     // A replay may come from a game with a different partner and court half.
-    replayLineup = m.rotation ? () => {
+    replayLineup = m.rotation || m.formation ? () => {
       court.doubles(half);
       for (const seat of seats) court.player(seat.side, seat.kind, seat.art);
     } : null;
+  }
+  function showMatch(keepRally = false) {
+    endFlight();
+    solo = null;
+    workouts.stop(false);
+    const m = match;
+    view("court", keepRally);
+    if (m.clutch) $("gy-court-panel").dataset.liveClutch = "";
+    if (m.coop) document.querySelector(".gy-score").hidden = true;
+    setLineup(m);
+    $("gy-live").hidden = false;
+    $("gy-sideline").hidden = !!playing();
+    $("gy-bracket-watch").hidden = !m.tournament;
+    $("gy-king-watch").hidden = !!(m.tournament || m.teams);
+    if (!playing()) activity("watching");
+    liveScore();
     if (m.rotation && m.elapsed < 0) say(rotation.partner(m), 1700);
     else if (m.shot === 1 && m.elapsed + performance.now() - receivedAt < 0) {
-      if (m.teams) say(m.series ? "Doubles Showdown · Best of 3" : "Live Doubles · First to " + WIN, 1300);
+      if (m.classic) say("Serve to score · Win by two", 1300);
+      else if (m.teams) say(m.series ? "Doubles Showdown · Best of 3" : "Live Doubles · First to " + WIN, 1300);
       else if (m.boss) say("Take turns · Perfect hits deal 2!", 1600);
       else if (m.rush) say(m.previous_best ? "Beat " + m.previous_best + " pts together!" : "Aim for the glowing target!", 1600);
       else if (m.coop) say("Keep the rally going together!", 1400);
@@ -945,6 +973,8 @@
     clearPlan();
     kitchen.reset();
     showdown.clear();
+    delete $("gy-live").dataset.serving;
+    $("gy-games").removeAttribute("aria-label");
     rotation.clear();
     liveRivals.clear();
     medals.close();
@@ -969,7 +999,7 @@
     btn.hidden = !rematchId || !people.has(rematchId) || !!match || blocked(rematchId);
     btn.disabled = false;
     btn.textContent = rematchMode.coop ? "Team up again" : rematchMode.showdown ? "New series" :
-      rematchMode.kitchen ? "Kitchen rematch" : rematchMode.clutch ? "Clutch rematch" : "Rematch";
+      rematchMode.classic ? "Classic rematch" : rematchMode.kitchen ? "Kitchen rematch" : rematchMode.clutch ? "Clutch rematch" : "Rematch";
   }
   $("gy-rematch").onclick = async () => {
     const id = rematchId;
@@ -1077,6 +1107,9 @@
         "You returned " + count(ME, "total");
       $("gy-summary").textContent = reason + contribution + " · Best rally " + m.longest;
     }
+    if (ev.reason === "points" && m.classic && m.last.reason !== "miss") {
+      $("gy-summary").prepend((m.last.reason === "net" ? "Net" : "Out") + " · ");
+    }
     const focus = m.teams ? $("gy-pairs-next") : m.tournament ? $("gy-bracket-next") :
       m.king ? $("gy-king-next") : $("gy-rematch").hidden ? $("gy-done") : $("gy-rematch");
     focus.focus({preventScroll:true});
@@ -1088,9 +1121,9 @@
         const returns = count(ME, "total");
         const rival = ME === m.a ? m.b : m.a;
         // Both sides start Live Clutch one point from winning. Only the final miss counts.
-        const misses = m.clutch ? Number(lost) : m.teams ? m.misses[ME] :
+        const misses = m.tactics ? m.tactics[ME].misses : m.clutch ? Number(lost) : m.teams ? m.misses[ME] :
           (m.series || [m.score]).reduce((n, game) => n + game[rival], 0);
-        coach.report({attempts:returns + misses, returns});
+        coach.report({attempts:returns + misses, returns, defense:m.tactics?.[ME]});
         if (!m.clutch && !m.kitchen) {
           career.finish({liveId:ev.result_id, liveCup:m.tournament === 3, won, returns,
             noOpportunity:!!m.teams && returns === 0 && misses === 0,
@@ -1100,9 +1133,10 @@
       }
       const title = !!(m.rotation || m.series || m.tournament === 3);
       const deficit = m.rotation ? 0 : m.deficit?.[ev.winner];
+      const partner = won && !m.rotation && m.teams?.flat().find(id => id !== ME && pairs.same(m, id, ME));
       highlights.finish(!lost, focus, () => {
         if (won && m.clutch) $("gy-clutch-sparks").hidden = false;
-        if (won) victory.show(deficit, m.tournament === 3 ? "live" : title);
+        if (won) victory.show(deficit, m.tournament === 3 ? "live" : title, partner && people.has(partner) && artFor(people.get(partner)));
       }, {title:!lost && title, deficit});
     }
   }
@@ -1218,9 +1252,10 @@
       inviteMode = {...singlesFlags(ev), coop:!!ev.coop, rush:!!ev.rush, boss:!!ev.boss, boss_rush:!!ev.boss_rush};
       $("gy-resume").close();
       pauseSolo();
-      $("gy-accept").textContent = ev.coop ? "Team up" : ev.kitchen ? "Play Kitchen" :
+      $("gy-accept").textContent = ev.coop ? "Team up" : ev.classic ? "Play Classic 11" : ev.kitchen ? "Play Kitchen" :
         ev.clutch ? "Play Clutch" : ev.showdown ? "Play best of 3" : "Play";
-      $("gy-invite-text").textContent = nameOf(invite) + (ev.kitchen ?
+      $("gy-invite-text").textContent = nameOf(invite) + (ev.classic ?
+        " challenges you to Classic 11. Serve to score, win by two. Weak sideline hits go out and weak soft shots hit the net." : ev.kitchen ?
         " challenges you to a Kitchen Battle. First to " + KITCHEN + ". Switch corners to set up a smash." : ev.clutch ?
         " challenges you to Live Clutch at " + showdown.tie + ". One rally wins. You receive." : ev.showdown ?
         " challenges you to a Showdown. Win two games to " + WIN + " points." : ev.boss_rush ?
@@ -1300,6 +1335,7 @@
         medals.record(ev.result_id, ev.match.awards);
         liveRivals.record(ev);
       }
+      if (ev.reason === "points" && ev.match.shot === match.shot) highlights.verdict(ev.match.last);
       match = null;
       king.sync(ev.king);
       for (const p of people.values()) {
@@ -1316,6 +1352,7 @@
     if (scorer != null && match.turn === ME && m.shot === match.shot + 1) {
       coach.record(null, highlights.latest());
     }
+    const lastBall = scorer != null && m.shot === match.shot + 1 ? highlights.verdict(m.last) : null;
     const rotated = m.rotation?.games.length > match.rotation?.games.length;
     const newGame = m.series?.length > match.series?.length;
     const ourPoint = m.teams ? pairs.same(match, scorer, ME) : scorer === ME;
@@ -1338,10 +1375,18 @@
     if (scorer !== undefined) {
       if (newGame || (!defeated && !ourPoint)) combo.breakRun();
       highlights.point();
+      if (m.formation && m.last.scored) setLineup(m);
       court.reset(!!m.kitchen, !!m.kitchen);
+      if (lastBall?.fault) court.fault(lastBall);
       const board = m.coop || newGame ? null : {scorer, a:m.score[m.a], b:m.score[m.b]};
-      sound.point(!!defeated || (!m.coop && (!playing() || ourPoint)), false, board);
-      if (newGame) say(m.series.length === 2 ? "Deciding game · Winner takes all" : "Game 2 · Opening serve switches", 1600);
+      if (m.classic && !m.last.scored) sound.sideOut();
+      else sound.point(!!defeated || (!m.coop && (!playing() || ourPoint)), false, board);
+      if (m.classic) {
+        const reason = {out:"Out · ", net:"Net · ", miss:""}[m.last.reason];
+        const change = m.last.scored ? "Point to " + (m.teams ? pairs.name(m, scorer) : nameOf(scorer)) :
+          m.last.change === "second" ? "Second server" : "Side out";
+        say(reason + change, 1350);
+      } else if (newGame) say(m.series.length === 2 ? "Deciding game · Winner takes all" : "Game 2 · Opening serve switches", 1600);
       else if (defeated) say(defeated.name + " defeated! Next up · " + coop.opponent(m).name, 1600);
       else if (m.rush) say("Miss · multiplier reset", 1100);
       else if (m.coop) say(m.lives === 1 ? "Last life · keep it going!" : m.lives + " lives left", 1100);

@@ -8,13 +8,14 @@ function picklePartners(me, goal, people, together, portrait) {
   const rows = new Map(), picker = $("gy-partner-select"), play = $("gy-partner-play");
   const count = n => Number.isSafeInteger(n) && n >= 0;
   const name = id => people.get(id)?.pet || rows.get(id)?.pet || "Companion";
-  const modes = {single:"One game", series:"Best of 3", round:"Round Robin"};
+  const modes = {classic:"Classic 11", single:"One game", series:"Best of 3", round:"Round Robin"};
   let temporary = false;
 
   function valid(line) {
     return line && typeof line.result === "string" && !!line.result && Object.hasOwn(modes, line.mode) &&
       [line.mine, line.theirs, line.best, line.covers, line.drives].every(count) &&
-      Math.max(line.mine, line.theirs) === (line.mode === "series" ? 2 : goal) && line.mine !== line.theirs &&
+      Math.max(line.mine, line.theirs) === (line.mode === "classic" ? Math.max(11, Math.min(line.mine, line.theirs) + 2) :
+        line.mode === "series" ? 2 : goal) && line.mine !== line.theirs &&
       typeof line.opponents === "string" && typeof line.pair === "string";
   }
   function load() {
@@ -35,7 +36,7 @@ function picklePartners(me, goal, people, together, portrait) {
   }
   function record({match:m, reason, result_id}) {
     if (reason !== "points" || !result_id || !m.teams || m.coop || !m.partnerships) return;
-    const mode = m.rotation ? "round" : m.series ? "series" : "single";
+    const mode = m.classic ? "classic" : m.rotation ? "round" : m.series ? "series" : "single";
     const games = m.rotation?.games || [{teams:m.teams, scores:m.teams.map(([id]) =>
       m.series ? m.series.filter(game => game[id] === goal).length : m.score[id])}];
     if (games.length !== (m.rotation ? 3 : 1) || games.length !== m.partnerships.length) return;

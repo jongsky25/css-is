@@ -14,7 +14,8 @@ function pickleShowdown(me, goal, nameOf, redraw, pairs) {
   function room(busy) {
     for (const option of choices) option.disabled = busy;
     const mode = selected();
-    $("gy-format").textContent = mode === "kitchen" ?
+    $("gy-format").textContent = mode === "classic" ?
+      "Only the server scores · Weak sideline hits go out, weak soft shots hit the net" : mode === "kitchen" ?
       "Kitchen Battles · First to " + $("gym").dataset.kitchenPoints + " · Switch corners" :
       mode === "clutch" ? "Live Clutch · " + tie + " · One rally wins" :
       mode === "showdown" ? "Showdown · Win two games to " + goal : "First to " + goal + " points";

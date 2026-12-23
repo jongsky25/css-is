@@ -9,7 +9,7 @@ function pickleLiveDoubles(me, people, artFor, post) {
   const goal = Number($("gym").dataset.win);
   const vote = pickleDoublesVote(me, people, artFor, post, open);
   let format = "single";
-  const formatOf = lineup => lineup.round_robin ? "round" : lineup.showdown ? "showdown" : "single";
+  const formatOf = lineup => lineup.classic ? "classic" : lineup.round_robin ? "round" : lineup.showdown ? "showdown" : "single";
   let state = {teams:[[], []], ready:[]}, timer, deadline, unavailable;
   const entered = id => state.teams.some(team => team.includes(id));
   const called = () => state.call && entered(me);
@@ -33,10 +33,11 @@ function pickleLiveDoubles(me, people, artFor, post) {
     const round = format === "round", showdown = format === "showdown";
     $("gy-rotation-tip").hidden = !round;
     $("gy-chem-tip").hidden = round;
-    const rule = round ? "3 games · First to " + goal : showdown ? "Win 2 games · First to " + goal : "2 vs 2 · First to " + goal;
+    const rule = format === "classic" ? "Serve to score · Win by two" :
+      round ? "3 games · First to " + goal : showdown ? "Win 2 games · First to " + goal : "2 vs 2 · First to " + goal;
     if ($("gy-pairs-rule").textContent !== rule) $("gy-pairs-rule").textContent = rule;
     $("gy-pairs-preview").textContent = vote.available() ? "Rematch vote open" : count ?
-      (round ? "Round Robin" : showdown ? "Best of 3" : "One game") + " · " + status : "One game · Best of 3 · Round Robin";
+      (format === "classic" ? "Classic 11" : round ? "Round Robin" : showdown ? "Best of 3" : "One game") + " · " + status : "One game · Best of 3 · Round Robin";
     $("gy-pairs-status").textContent = status;
     sections.forEach((section, i) => {
       const team = state.teams[i], button = section.querySelector("button");
@@ -57,7 +58,9 @@ function pickleLiveDoubles(me, people, artFor, post) {
         }
       });
     });
-    tip.textContent = called() && round ? "Ready for all 3 games? Leaving ends the challenge." :
+    tip.textContent = format === "classic" ?
+      "Start on server 2, then both partners serve. Weak sideline hits go out. Weak soft shots hit the net." :
+      called() && round ? "Ready for all 3 games? Leaving ends the challenge." :
       called() && showdown ? "Ready for the series? Leaving ends it for all four players." :
       called() ? "Tap Ready to play. Aim left or right, or hit center to switch defenders." :
       state.call ? "Both teams are full. Watch the match when it starts." :
@@ -116,7 +119,8 @@ function pickleLiveDoubles(me, people, artFor, post) {
   }
   async function act(action, side, partner) {
     const call = state.call;
-    if (!await post("pairs", {action, side, call, partner, showdown:format === "showdown", round_robin:format === "round"}) && state.call === call)
+    const options = {classic:format === "classic", showdown:format === "showdown", round_robin:format === "round"};
+    if (!await post("pairs", {action, side, call, partner, ...options}) && state.call === call)
       tip.textContent = "Couldn’t update the lineup. Check the teams and try again.";
   }
   // A prompt is a suggestion only. The server checks the named player
@@ -178,7 +182,7 @@ function pickleLiveDoubles(me, people, artFor, post) {
   function role(m, id) {
     const team = index(m, id);
     if (team === near(m)) return id === me || (index(m, me) < 0 && id === m.b) ? "bottom" : "partner";
-    return m.teams[team][0] === id ? "wing" : "top";
+    return (m.formation || m.teams)[team][0] === id ? "wing" : "top";
   }
   function scores(m) {
     const i = near(m);
@@ -220,7 +224,7 @@ function pickleLiveDoubles(me, people, artFor, post) {
     const mine = index(m, me) >= 0;
     if (m.turn === me) $("gy-on-air").textContent = "Your shot";
     else if (mine && same(m, m.turn, me)) $("gy-on-air").textContent = "Partner";
-    else if (!m.series && !m.rotation) $("gy-on-air").textContent =
+    else if (!m.series && !m.rotation && !m.classic) $("gy-on-air").textContent =
       Math.max(m.score[m.a], m.score[m.b]) === goal - 1 ? "Match point" : "Live 2v2";
     $("gy-top-name").dataset.team = names[1 - near(m)];
     $("gy-bottom-name").dataset.team = names[near(m)];
@@ -250,7 +254,7 @@ function pickleDoublesVote(me, people, artFor, post, openTeams) {
   function draw() {
     if (!ballot) return;
     const votes = Object.values(ballot.votes), mine = ballot.votes[me];
-    $("gy-vote-format").textContent = ballot.round_robin ? "Round Robin" : ballot.showdown ? "Best of 3" : "One game";
+    $("gy-vote-format").textContent = ballot.classic ? "Classic 11" : ballot.round_robin ? "Round Robin" : ballot.showdown ? "Best of 3" : "One game";
     for (const button of buttons) {
       const choice = button.dataset.lineup;
       const count = votes.filter(vote => vote === choice).length;

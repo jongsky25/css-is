@@ -15,6 +15,7 @@ import uuid
 
 QUEUE_LIMIT = 100                 # a stalled browser drops events instead of growing memory
 KITCHEN_POINTS = 3
+CLASSIC_POINTS = 11               # only the serving side scores, win by two
 WIN_POINTS = 5                    # first to 5 wins a game
 # Contact depth belongs to the shot, so a reconnect can draw the same flight.
 _SERVE = dict(origin=0, lane=0, spin="flat", fast=False, quality="good", style="serve", source="deep", target="deep",
@@ -468,7 +469,7 @@ class _LiveDoubles:
             c, d = d, c
         call = uuid.uuid4().hex
         self.rematch = dict(call=call, keep=match["teams"], shuffle=((a, c), (b, d)),
-                            showdown="series" in match, round_robin="rotation" in match,
+                            classic=match.get("classic", False), showdown="series" in match, round_robin="rotation" in match,
                             votes={}, until=_now() + REMATCH_SECONDS)
         try:
             loop = asyncio.get_running_loop()
@@ -511,7 +512,7 @@ class _LiveDoubles:
             # Flexible votes accept both previews. Keep partners if nobody has a preference.
             teams = ballot[next(iter(preferences), "keep")]
             _invites.clear()
-            mode = _doubles_mode(ballot["showdown"], ballot["round_robin"])
+            mode = _doubles_mode(ballot["showdown"], ballot["round_robin"], ballot["classic"])
             _start(teams[0][0], teams[1][0], teams=teams, mode=mode)
         else:
             self.publish()
@@ -523,7 +524,7 @@ class _LiveDoubles:
             rematch = dict(self.rematch, votes={str(uid): choice for uid, choice in self.rematch["votes"].items()})
             rematch["remaining"] = max(0, round((rematch.pop("until") - _now()) * 1000))
         return dict(rematch=rematch, teams=[team.copy() for team in self.teams], ready=sorted(self.ready),
-                    showdown=self.mode == "showdown", round_robin=self.mode == "round_robin",
+                    classic=self.mode == "classic", showdown=self.mode == "showdown", round_robin=self.mode == "round_robin",
                     call=self.call, remaining=max(0, round((self.until - _now()) * 1000)) if self.call else 0)
 
     def publish(self, *, departed=None):
@@ -635,15 +636,19 @@ class _LiveDoubles:
 _pairs = _LiveDoubles()
 
 
-def _doubles_mode(showdown, round_robin):
-    if type(showdown) is not bool or type(round_robin) is not bool or (showdown and round_robin):
+def _doubles_mode(showdown, round_robin, classic=False):
+    flags = (showdown, round_robin, classic)
+    if not all(type(flag) is bool for flag in flags) or sum(flags) > 1:
         return None
+    if classic:
+        return "classic"
     return "round_robin" if round_robin else "showdown" if showdown else "singles"
 
 
 def pairs_action(user_id: int, action: str, side: int | None = None, call: str = "",
-                 showdown: bool = False, round_robin: bool = False, partner: int | None = None) -> str | None:
-    return _pairs.action(user_id, action, side, call, _doubles_mode(showdown, round_robin), partner)
+                 showdown: bool = False, round_robin: bool = False, partner: int | None = None,
+                 classic: bool = False) -> str | None:
+    return _pairs.action(user_id, action, side, call, _doubles_mode(showdown, round_robin, classic), partner)
 
 
 def _side(uid):
@@ -737,7 +742,7 @@ def _rotate_teams(scorer):
 
 def _live_serve():
     """Reset movement at each point. Singles serves cross from the score side."""
-    _match.update(tempo=0, running=False, soft_reset=False, serve_aim=None, drop=False)
+    _match.update(tempo=0, running=False, soft_reset=False, serve_aim=None, drop=False, cord=False)
     if "teams" in _match:
         _match.update(signal=None, guard=None)
     if "teams" not in _match:
@@ -780,6 +785,14 @@ def plan(user_id: int, match_id: int, shot: int, option: str) -> str | None:
     return None
 
 
+def _formation(index):
+    """Left to right from each pair's perspective. Keep team and history keys stable."""
+    team = _match["teams"][index]
+    if _match.get("classic") and _match["score"][team[0]] % 2:
+        return team[::-1]
+    return team
+
+
 def _exposed_lanes():
     # Lanes are relative to the next hitter. In singles the other player hit
     # from 'origin' facing the opposite way, so that same sign is open now.
@@ -791,7 +804,7 @@ def _exposed_lanes():
         origin = _match["origin"]
         # A serve down the T leaves the returner close to the center.
         return ((1 if origin > 0 else -1),) if abs(origin) >= .5 else ()
-    defenders = _match["teams"][int(_side(_match["turn"]) == _match["a"])]
+    defenders = _formation(int(_side(_match["turn"]) == _match["a"]))
     # A poach leaves the caller's original sideline exposed to a fast drive.
     poach = _match["guard"] == "middle"
     return tuple(lane for lane in (-1, 1)
@@ -811,20 +824,21 @@ def _live_exchange(lane, style, quality, target):
     _match.update(tempo=tempo, running=running, soft_reset=reset)
 
 
-def _doubles_serve(scoring_side):
+def _doubles_serve(serving):
     _live_serve()
     # Start each game with fresh coverage, including after a partner rotation.
-    if not any(_match["score"].values()):
+    if "recent_receivers" not in _match or ("classic" not in _match and not any(_match["score"].values())):
         _match["recent_receivers"] = {team[0]: () for team in _match["teams"]}
-    # Both pairs rotate service and reception after each point.
     for meter in _match["chemistry"].values():
         # A completed pair banks its drive. A half-finished link ends with the rally.
         if len(meter["links"]) < 2:
             meter["links"] = ()
-    slot = sum(_match["score"].values()) % 2
-    team = int(scoring_side == _match["b"])
-    server = _match["teams"][team][slot]
-    receiver = _match["teams"][1 - team][slot]
+    # Quick games alternate slots. Classic keeps the same person serving
+    # after a point and locates their new half by team score parity.
+    team = int(_side(serving) == _match["b"])
+    slot = _formation(team).index(serving) if _match.get("classic") else sum(_match["score"].values()) % 2
+    server = _formation(team)[slot]
+    receiver = _formation(1 - team)[slot]
     _match.update(_SERVE, rally=0, server=server, hitter=server, turn=receiver,
                   origin=2 * slot - 1, lane=1 - 2 * slot, forward=dict.fromkeys(_match["stats"], False))
 
@@ -837,8 +851,8 @@ def _record_receiver(uid):
 
 
 def _doubles_receiver(uid, lane):
-    opposing = _match["teams"][int(_side(uid) == _match["a"])]
-    recent = _match["recent_receivers"][opposing[0]]
+    opposing = _formation(int(_side(uid) == _match["a"]))
+    recent = _match["recent_receivers"][_opponent(uid)]
     if len(recent) == 2 and recent[0] == recent[1]:
         # Keep the shot's actual lane and spin. The partner covers this return.
         return opposing[1 - opposing.index(recent[0])]
@@ -887,9 +901,12 @@ def match_state() -> dict | None:
         return None
     state = dict(_match, score={str(k): v for k, v in _match["score"].items()})
     state.pop("awards", None)
+    state.pop("tactics", None)
     if "tempo" in state:
         state["exposed"] = _exposed_lanes()
     if "teams" in state:
+        if state.get("classic"):
+            state["formation"] = [_formation(0), _formation(1)]
         state.pop("recent_receivers")
         state.pop("partnerships")
         state["cover_locked"] = _cover_locked()
@@ -1080,11 +1097,13 @@ def cheer(user_id: int, match_id: int) -> str | None:
     return None
 
 
-def _mode(coop, rush, boss, boss_rush, showdown, clutch, kitchen):
-    if not all(type(flag) is bool for flag in (coop, rush, boss, boss_rush, showdown, clutch, kitchen)):
+def _mode(coop, rush, boss, boss_rush, showdown, clutch, kitchen, classic=False):
+    if not all(type(flag) is bool for flag in (coop, rush, boss, boss_rush, showdown, clutch, kitchen, classic)):
         return None
-    if sum((rush, boss, boss_rush)) > int(coop) or sum((coop, showdown, clutch, kitchen)) > 1:
+    if sum((rush, boss, boss_rush)) > int(coop) or sum((coop, showdown, clutch, kitchen, classic)) > 1:
         return None
+    if classic:
+        return "classic"
     if kitchen:
         return "kitchen"
     if clutch:
@@ -1120,8 +1139,8 @@ def _player_card(data) -> dict | None:
 
 def challenge(from_id: int, to_id: int, *, coop: bool = False, rush: bool = False,
               boss: bool = False, boss_rush: bool = False, showdown: bool = False,
-              clutch: bool = False, kitchen: bool = False, card=None) -> str | None:
-    mode = _mode(coop, rush, boss, boss_rush, showdown, clutch, kitchen)
+              clutch: bool = False, kitchen: bool = False, classic: bool = False, card=None) -> str | None:
+    mode = _mode(coop, rush, boss, boss_rush, showdown, clutch, kitchen, classic)
     if not mode:
         return "kind"
     if from_id not in _people or to_id not in _people:
@@ -1149,13 +1168,14 @@ def challenge(from_id: int, to_id: int, *, coop: bool = False, rush: bool = Fals
 
 def accept(user_id: int, from_id: int, *, coop: bool = False, rush: bool = False,
            boss: bool = False, boss_rush: bool = False, showdown: bool = False,
-           clutch: bool = False, kitchen: bool = False) -> str | None:
+           clutch: bool = False, kitchen: bool = False, classic: bool = False) -> str | None:
     invite = _invites.get(from_id)
     if invite and _now() - invite[1] > INVITE_SECONDS:
         _invites.pop(from_id, None)                       # lapsed
         return "no_invite"
     # Accept only the mode displayed in the invitation.
-    if not invite or invite[0] != user_id or invite[2] != _mode(coop, rush, boss, boss_rush, showdown, clutch, kitchen):
+    mode = _mode(coop, rush, boss, boss_rush, showdown, clutch, kitchen, classic)
+    if not invite or invite[0] != user_id or invite[2] != mode:
         return "no_invite"
     if from_id not in _people or user_id not in _people:
         return "not_here"
@@ -1178,7 +1198,7 @@ def _start(from_id: int, user_id: int, *, king: bool = False, mode: str = "singl
     _invites.pop(from_id, None)
     _invites.pop(user_id, None)  # simultaneous rematch invitations
     players = teams[0] + teams[1] if teams else (from_id, user_id)
-    coop = mode not in ("singles", "showdown", "clutch", "kitchen", "round_robin")
+    coop = mode not in ("singles", "showdown", "clutch", "kitchen", "round_robin", "classic")
     start = WIN_POINTS - 1 if mode == "clutch" else 0
     _match = {"id": next(_match_ids), "king": king, "coop": coop, "a": from_id, "b": user_id,
               "score": {from_id: start, user_id: start},
@@ -1189,6 +1209,13 @@ def _start(from_id: int, user_id: int, *, king: bool = False, mode: str = "singl
               "shot": 0, "longest": 0, "cheers": 0}
     if not coop:
         _match["awards"] = _MatchAwards(players)
+    if mode == "classic":
+        _match["classic"] = True
+        if teams:
+            _match["service"] = 2  # Opening side gets only one server, starting on the right.
+    if not coop and mode != "kitchen":
+        _match["tactics"] = {uid: dict(wide=0, recovered=0, left=0, right=0, net=0, out=0, misses=0)
+                             for uid in players}
     if not coop and not teams and mode != "kitchen":
         _live_serve()
     if mode == "kitchen":
@@ -1203,7 +1230,7 @@ def _start(from_id: int, user_id: int, *, king: bool = False, mode: str = "singl
         _match.update(teams=teams, misses=dict.fromkeys(players, 0), partnerships=[],
                       chemistry={team[0]: dict(links=(), drives=0) for team in teams})
         _start_partnerships()
-        _doubles_serve(from_id)
+        _doubles_serve(teams[0][1] if mode == "classic" else from_id)
     elif tournament:
         _match["tournament"] = tournament
     elif mode in ("boss", "boss_rush"):
@@ -1353,7 +1380,7 @@ def _check_turn(user_id, match_id, rally, shot):
     if _match["rally"] != rally or _match["shot"] != shot:
         return "stale"
     now = _now()
-    if ("series" in _match or "teams" in _match or "kitchen" in _match) and now < _match["launch_at"]:
+    if now < _match["launch_at"] and any(key in _match for key in ("series", "teams", "kitchen", "classic")):
         return "too_fast"
     if "boss" in _match and now < _match["launch_at"] + _match["boss"]["flight_ms"] / 1000 - .35:
         return "too_fast"
@@ -1427,6 +1454,14 @@ def hit(user_id: int, match_id: int, rally: int, *, shot: int, day: str = "",
     err = _check_turn(user_id, match_id, rally, shot)
     if err:
         return err
+    if _match.get("classic") and quality == "weak" and not powered:
+        # Only a mistimed soft shot or an ambitious sideline drive can fault.
+        if choice in ("drop", "dink"):
+            return _lose_rally(user_id, "net", lane)
+        if choice == "auto" and lane:
+            return _lose_rally(user_id, "out", lane)
+    if "tactics" in _match:
+        _track_defense(user_id)
     if not _match["coop"]:
         defending = kitchen and kitchen["action"] in ("reach", "block")
         _match["awards"].contact(user_id, fast, pressure or bool(defending))
@@ -1464,7 +1499,7 @@ def hit(user_id: int, match_id: int, rally: int, *, shot: int, day: str = "",
         # Count a successful cross-court cover, including a save. A miss,
         # a middle return or a ball hit straight at the partner is not a cover.
         incoming = _match["lane"]
-        if rally and incoming and _match["teams"][side][int(incoming < 0)] != user_id:
+        if rally and incoming and _formation(side)[int(incoming < 0)] != user_id:
             line["covers"][side] += 1
         _record_receiver(user_id)
         other = _doubles_receiver(user_id, lane)
@@ -1484,8 +1519,11 @@ def hit(user_id: int, match_id: int, rally: int, *, shot: int, day: str = "",
             elif receiver_net and style != "lob":
                 target = "volley"
     if "tempo" in _match:
+        _match.pop("last", None)
+        cord = bool(_match.get("classic") and choice == "dink" and not powered
+                    and quality == "good" and _match["fast"])
         _live_exchange(lane, style, quality, target)
-        _match.update(serve_aim=None, drop=drop)
+        _match.update(serve_aim=None, drop=drop, cord=cord)
     if "teams" in _match:
         _match.update(hitter=user_id, guard=_match["signal"], signal=None)
     # A last-second rescue has no controlled spin.
@@ -1533,10 +1571,29 @@ def _publish_hit():
 
 
 def miss(user_id: int, match_id: int, rally: int, *, shot: int) -> str | None:
-    """Alternate serves after a shared miss. In singles the scorer serves next."""
+    """Apply one verified missed return under the current match rules."""
     err = _check_turn(user_id, match_id, rally, shot)
     if err:
         return err
+    return _lose_rally(user_id)
+
+
+def _track_defense(uid, fault=None):
+    row = _match["tactics"][uid]
+    if fault:
+        row["misses"] += 1
+        if fault in ("out", "net"):
+            row[fault] += 1
+    # Exclude feeds and serves. The incoming lane is in the opponent's frame.
+    if _match["rally"] and abs(_match["lane"]) >= .9:
+        row["wide"] += 1
+        if fault:
+            row["left" if _match["lane"] > 0 else "right"] += 1
+        else:
+            row["recovered"] += 1
+
+
+def _lose_rally(user_id, fault="miss", lane=0):
     other = _opponent(user_id)
     if "boss" in _match:
         _match["lives"] -= 1
@@ -1573,7 +1630,15 @@ def miss(user_id: int, match_id: int, rally: int, *, shot: int) -> str | None:
         _arm_shot(READY_SECONDS)
         _publish({"type": "point", "match": match_state(), "to": None})
         return None
-    _match["score"][other] += 1
+    classic = _match.get("classic")
+    scored = not classic or _side(_match["server"]) == other
+    if "tactics" in _match:
+        _track_defense(user_id, fault)
+    if classic:
+        change = None if scored else "second" if _match.get("service") == 1 else "side_out"
+        _match["last"] = dict(reason=fault, lane=lane, loser=user_id, scored=scored, change=change, shot=_match["shot"])
+    if scored:
+        _match["score"][other] += 1
     # Keep the largest deficit through reconnects, even if a player later ties the score.
     side = _side(user_id)
     gap = _match["score"][other] - _match["score"][side]
@@ -1584,7 +1649,20 @@ def miss(user_id: int, match_id: int, rally: int, *, shot: int) -> str | None:
     delay = READY_SECONDS
     server, receiver = other, user_id
     goal = KITCHEN_POINTS if "kitchen" in _match else WIN_POINTS
-    game_over = _match["score"][other] >= goal
+    if classic:
+        game_over = scored and _match["score"][other] >= CLASSIC_POINTS and gap >= 2
+        if scored:
+            server = _match["server"]
+        elif "teams" in _match:
+            if change == "second":
+                pair = _formation(int(side == _match["b"]))
+                server = pair[1 - pair.index(_match["server"])]
+                _match["service"] = 2
+            else:
+                server = _formation(int(other == _match["b"]))[1]
+                _match["service"] = 1
+    else:
+        game_over = _match["score"][other] >= goal
     winners = [uid for uid in _match["stats"] if _side(uid) == other]
     _match["awards"].reset_runs(() if game_over else winners)
     if game_over:
@@ -1630,6 +1708,8 @@ def _end(winner: int | None, reason: str) -> None:
     _cancel_deadline()
     done = match_state()
     if reason == "points" and not done["coop"]:
+        if "tactics" in _match:
+            done["tactics"] = {str(uid): row.copy() for uid, row in _match["tactics"].items()}
         done["awards"] = _match["awards"].results(_match["stats"], _match["perfect"])
         if "teams" in done:
             done["partnerships"] = _match["partnerships"]

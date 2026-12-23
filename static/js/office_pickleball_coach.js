@@ -147,7 +147,21 @@ function pickleCoach(menu, train) {
     train(plan.session());
   };
 
-  function report({attempts, returns = count, exercise, hits, lostToSpinMaster}) {
+  function report({attempts, returns = count, exercise, hits, lostToSpinMaster, defense}) {
+    const section = $("gy-defense");
+    section.hidden = !defense || !(defense.wide || defense.net || defense.out);
+    if (!section.hidden) {
+      const {wide, recovered, left, right, net, out} = defense;
+      section.querySelector("strong").textContent = wide ? "Wide shots · " + recovered + " of " + wide + " returned" : "Shot selection";
+      const detail = [];
+      if (wide > recovered) detail.push("Wide misses · " + left + " left, " + right + " right.");
+      if (net || out) detail.push("Faults · " + net + " net, " + out + " out.");
+      detail.push(out || net ? "When late, aim a normal return down the middle." :
+        left !== right ? "Recover toward the " + (left > right ? "left" : "right") + " sooner after contact." :
+        wide === recovered ? "You kept every wide ball in play. Keep recovering after contact." :
+        "Try a lob to buy time to recover.");
+      section.querySelector("p").textContent = detail.join(" ");
+    }
     const misses = attempts - returns;
     const partial = count !== returns;
     $("gy-coach-sample").textContent = returns + (returns === 1 ? " return" : " returns") +
