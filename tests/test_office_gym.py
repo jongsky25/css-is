@@ -7528,6 +7528,66 @@ def _link_hit(uid, *, grade="perfect", **options):
     return gym.match_state()
 
 
+def test_partner_history_team_up_checks_seats_and_consent():
+    streams = {uid: enter(uid) for uid in (1, 2, 3, 4)}
+    for invalid in (None, True, 1, 42):
+        assert gym.pairs_action(1, "team_up", 0, partner=invalid) == "not_here"
+    assert gym.pairs_action(1, "team_up", 0, partner=2) is None
+    assert _pairs()["teams"] == [[1], []] and not _pairs()["ready"]
+    for uid, stream in streams.items():
+        events = [stream.get_nowait() for _ in range(stream.qsize())]
+        assert [e for e in events if e["type"] == "partner"] == (
+            [{"type": "partner", "from": 1, "side": 0}] if uid == 2 else [])
+    assert gym.pairs_action(1, "team_up", 0, partner=3) == "pairs_stale"
+    assert gym.pairs_action(2, "join_partner", 1, partner=1) == "pairs_stale"
+    assert gym.pairs_action(1, "leave") is None
+    assert gym.pairs_action(3, "join", 0) is None
+    assert gym.pairs_action(2, "join_partner", 0, partner=1) == "pairs_stale"
+    assert gym.pairs_action(2, "join_partner", 0, partner=3) is None
+    assert _pairs()["teams"] == [[3, 2], []] and gym.match_state() is None
+
+
+def test_partner_history_only_completed_covers(monkeypatch):
+    monkeypatch.setattr(gym, "WIN_POINTS", 1)
+    streams = _chemistry_match(monkeypatch)
+    for uid in (3, 1, 3, 1):
+        m = _link_hit(uid, lane=1)
+    assert "partnerships" not in m and m["turn"] == 4
+    assert gym.hit(4, m["id"], 4, shot=4) == "stale"
+    _link_hit(4, lane=1, grade="save")
+    _award_miss()  # Other side misses their cover.
+    end = _award_events(streams[1])
+    assert end["match"]["partnerships"] == [dict(best=5, drives=[0, 0], covers=[0, 1])]
+    assert gym.pairs_action(1, "team_up", 0, partner=2) == "pairs_stale"
+    assert _pairs()["rematch"]
+
+
+@pytest.mark.parametrize("mode", ["showdown", "round_robin", "forfeit"])
+def test_partner_history_belongs_to_each_lineup(monkeypatch, mode):
+    for field in ("ACTION_GAP_SECONDS", "READY_SECONDS", "GAME_BREAK_SECONDS"):
+        monkeypatch.setattr(gym, field, 0)
+    monkeypatch.setattr(gym, "WIN_POINTS", 1)
+    streams = _play_pairs(round_robin=mode == "round_robin", showdown=mode == "showdown")
+    for uid in (3, 2, 4, 1, 3):
+        _link_hit(uid)
+    if mode == "forfeit":
+        assert gym.forfeit(3, gym.match_state()["id"]) is None
+        assert "partnerships" not in _award_events(streams[1])["match"]
+        return
+    _award_miss()
+    if mode == "round_robin":
+        _link_hit(gym.match_state()["turn"])
+        _award_miss()
+    _award_miss()
+    match = _award_events(streams[1])["match"]
+    assert match["partnerships"][0] == dict(best=5, drives=[0, 1], covers=[0, 0])
+    if mode == "round_robin":
+        assert [line["best"] for line in match["partnerships"]] == [5, 1, 0]
+        assert match["partnerships"][1]["drives"] == [0, 0]
+    else:
+        assert len(match["partnerships"]) == 1 and len(match["series"]) == 2
+
+
 def test_live_footwork_diagonal_serve_and_tempo(monkeypatch):
     monkeypatch.setattr(gym, "ACTION_GAP_SECONDS", 0)
     enter(1); enter(2)
@@ -8553,6 +8613,131 @@ def test_medal_collection_storage_and_account_isolation(gym_server):
         browser.close()
 
 
+def test_partner_history_on_phones(gym_server, monkeypatch):
+    from playwright.sync_api import sync_playwright, expect
+
+    origin, cookies = gym_server
+    monkeypatch.setattr(gym, "ACTION_GAP_SECONDS", 0)
+    monkeypatch.setattr(gym, "READY_SECONDS", 0)
+    monkeypatch.setattr(gym, "REMATCH_SECONDS", 120)
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch()
+        pages, errors = [], []
+        for cookie in cookies[:2]:
+            pages.append(_doubles_phone(browser, cookie, origin, errors))
+        a, b = pages
+        first, second = [int(page.locator("#gym").get_attribute("data-me")) for page in pages]
+        enter(501, "Mint")
+        enter(502, "Pip")
+        lineup = (first, second, 501, 502)
+        expect(a.locator("#gy-people li")).to_have_count(4)
+        for i, uid in enumerate(lineup):
+            assert gym.pairs_action(uid, "join", i // 2) is None
+        for uid in lineup:
+            assert gym.pairs_action(uid, "ready", call=_pairs()["call"]) is None
+        for _ in range(10):
+            _link_hit(gym.match_state()["turn"], lane=1)
+        _award_miss()
+        for side in (1, 1, 1, 0, 0, 0, 0):
+            _rotation_point(side)
+        for page in pages:
+            expect(page.locator("#gy-live-rival-result")).to_have_text("Together 1–0 ›", timeout=12000)
+            page.tap("#gy-live-rival-result")
+            expect(page.locator("#gy-partner-best b")).to_have_text("10")
+            expect(page.locator("#gy-partner-covers b")).to_have_text("1")
+            expect(page.locator("#gy-partner-history strong")).to_have_text("5–3")
+            expect(page.locator("#gy-partner-play")).to_have_text("Review same teams")
+        a.tap("#gy-partner-play")
+        expect(a.locator("[data-lineup=keep]")).to_be_focused()
+        assert not _pairs()["rematch"]["votes"]
+        a.tap("#gy-vote-back")
+        assert gym.pairs_action(501, "pass", call=_pairs()["rematch"]["call"]) is None
+        b.tap("#gy-live-rivals-close")
+        a.tap("#gy-live-rival-result")
+        expect(a.locator("#gy-partner-play")).to_have_text("Invite to play together")
+        a.tap("#gy-partner-play")
+        expect(b.locator("#gy-pairs-tip")).to_contain_text("Mingming wants to play with you")
+        assert _pairs()["teams"] == [[first], []]
+        b.tap("[data-pair-side='0']")
+        expect(a.locator("#gy-pairs-status")).to_have_text("2/4 joined")
+        assert _pairs()["teams"] == [[first, second], []] and not _pairs()["ready"]
+        a.tap("#gy-partner-open")
+        expect(a.locator("#gy-partner-name")).to_have_text("You + Clover")
+        expect(a.locator("#gy-partner-play")).to_be_disabled()
+        assert not errors
+        browser.close()
+
+
+def test_partner_history_storage_and_formats(gym_server):
+    from playwright.sync_api import sync_playwright, expect
+
+    origin, cookies = gym_server
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch()
+        ctx = browser.new_context(viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True)
+        ctx.add_cookies([cookies[0]])
+        ctx.route("**/office_gym.js?*", lambda route: route.fulfill(body="", content_type="application/javascript"))
+        page = ctx.new_page()
+
+        def load(account=1):
+            page.goto(origin + "/office/gym")
+            page.evaluate("""me => {
+              window.people = new Map(["Sky","Clover","Mint","Pip"].map((pet,i) => [i+1,{pet}]));
+              const tracker = pickleLiveRivals(me, 5, people, async () => "", () => null);
+              const teams = [[1,2],[3,4]], stats = {best:12, covers:[1,0], drives:[2,1]};
+              window.play = (result_id, opts={}, reason="points") => tracker.record({
+                match:{teams, score:{1:5,3:3}, partnerships:[stats], ...opts}, result_id, reason
+              });
+              window.round = () => play("round", {rotation:{games:[
+                {teams,scores:[2,5]}, {teams:[[1,3],[4,2]],scores:[4,5]}, {teams:[[3,2],[1,4]],scores:[3,5]}
+              ]}, partnerships:[stats, stats, {...stats,best:8}]});
+              window.show = () => document.getElementById("gy-partner-open").click();
+            }""", account)
+
+        load()
+        page.evaluate("""() => {
+          play("watched", {teams:[[2,3],[4,5]]}); play("left", {}, "forfeit");
+          play("invalid", {score:{1:4,3:2}}); show();
+        }""")
+        expect(page.locator("#gy-partner-empty")).to_be_visible()
+        page.tap("#gy-live-rivals-close")
+        page.evaluate("""() => {
+          round(); round();
+          play("series",{series:[{1:5,3:2},{1:2,3:5},{1:5,3:4}]});
+          play("one"); play("two"); play("one"); play("three"); play("four"); show();
+        }""")
+        expect(page.locator("#gy-partner-select option")).to_have_count(3)
+        expect(page.locator("#gy-partner-record")).to_have_text("5W · 1L")
+        expect(page.locator("#gy-partner-history strong")).to_have_text(["5–3"]*4 + ["2–1"])
+        expect(page.locator("#gy-partner-stars")).to_have_text("★ All 3 earned")
+        expect(page.locator("#gy-partner-covers b")).to_have_text("6")
+        expect(page.locator("#gy-partner-versus")).to_contain_text("Mint + Pip · 5–0")
+        page.select_option("#gy-partner-select", "4")
+        expect(page.locator("#gy-partner-history strong")).to_have_text("5–3")
+        expect(page.locator("#gy-partner-best b")).to_have_text("8")
+        expect(page.locator("#gy-partner-covers b")).to_have_text("0")
+        page.tap("#gy-rival-singles")
+        expect(page.locator("#gy-live-rivals-empty")).to_be_visible()
+        load(5)
+        page.evaluate("show()")
+        expect(page.locator("#gy-partner-empty")).to_be_visible()
+        load()
+        page.evaluate("people.delete(2); show()")
+        expect(page.locator("#gy-partner-name")).to_have_text("You + Clover")
+        expect(page.locator("#gy-partner-play")).to_have_text("Out of the gym")
+        for width, height in [(320,568),(740,360)]:
+            page.set_viewport_size({"width":width, "height":height})
+            assert page.locator("#gy-live-rivals").evaluate("el => el.scrollWidth <= el.clientWidth")
+        page.tap("#gy-live-rivals-close")
+        page.evaluate("""() => {
+          Storage.prototype.setItem = () => { throw new Error("quota"); };
+          play("quota"); show();
+        }""")
+        expect(page.locator("#gy-partner-record")).to_have_text("6W · 1L")
+        expect(page.locator("#gy-live-rivals-note")).to_contain_text("until reload")
+        browser.close()
+
+
 def test_live_rival_history_and_storage(gym_server):
     from playwright.sync_api import sync_playwright, expect
 
@@ -8578,7 +8763,7 @@ def test_live_rival_history_and_storage(gym_server):
 
         load()
         page.evaluate("""() => {
-          play(1,5,4);
+          play(1,5,4,{longest:14});
           play(2,5,1,{king:true});
           play(3,5,2,{tournament:3});
           play(4,3,5);
@@ -8595,6 +8780,8 @@ def test_live_rival_history_and_storage(gym_server):
         expect(page.locator("#gy-live-history strong")).to_have_text("5–0")
         page.select_option("#gy-live-opponent", "2")
         expect(page.locator("#gy-live-streak")).to_have_text("You lost 2 straight")
+        expect(page.locator("#gy-live-best")).to_have_text("Best rally 14 · Next star at 20")
+        expect(page.locator("#gy-live-best")).to_have_attribute("data-stars", "★★")
         expect(page.locator("#gy-live-losses")).to_have_text("2")
         page.tap("#gy-live-rivals-close")
         page.evaluate("play(11,5,3)")
@@ -8612,11 +8799,12 @@ def test_live_rival_history_and_storage(gym_server):
         page.tap("#gy-live-rivals-close")
         page.evaluate("""() => {
           Storage.prototype.setItem = () => { throw new Error("quota"); };
-          play(12,5,2);
+          play(12,5,2,{longest:20});
           showRivals();
         }""")
         expect(page.locator("#gy-live-wins")).to_have_text("5")
         expect(page.locator("#gy-live-streak")).to_have_text("You won 2 straight")
+        expect(page.locator("#gy-live-best")).to_have_text("Best rally 20 · All 3 stars earned")
         expect(page.locator("#gy-live-rivals-note")).to_contain_text("until reload")
         browser.close()
 

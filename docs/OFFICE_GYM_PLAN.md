@@ -2881,3 +2881,54 @@ combo going and gives the receiver time to recover.
 | Incoming drive | Perfect return |
 | --- | --- |
 | ![Left arrow and On the stretch beside the incoming drive](evidence/gym/live-stretch.webp) | ![Soft reset and a two-hit Perfect combo](evidence/gym/live-reset.webp) |
+
+## Live rivalries and doubles partners
+
+Open **Live Doubles → Partners** or tap **Together** on a completed
+match. The same records are in **Rivals → Live rivals**. Switch between
+singles rivals and doubles partners, even when a player is away.
+
+| Singles rivals | Doubles partners |
+| --- | --- |
+| Each opponent has a separate record, streak, and five recent results. | Each partner has a separate record and five recent results, including the opposing pair and best rally. |
+| Earn one star each for reaching 5, 10 and 20 returns in a rally against that rival. | Earn one star each for a 10-return rally, 3 successful wide covers and 5 Sync Drives with that partner. |
+| Challenge an available rival or replay the previous format from the result. | Review the proposed rematch lineup, join a waiting partner or invite them to an open side. |
+
+Stars are cosmetic. Taking a break leaves them intact. XP, shot power
+and the in-match chemistry meter keep their existing rules.
+
+### How a pair builds its record
+
+- A completed game counts once. A completed Showdown counts once using
+  the series score and the pair's best rally and totals across all games.
+  A completed Round Robin adds one game for each partner, using each
+  lineup's own stats and score. Overall standings remain separate.
+- A wide cover counts when the player assigned to cross over returns
+  the ball on the other side. A missed ball, a middle return or a
+  repeated input adds nothing. A Sync Drive counts when it fires.
+- In the recent list, repeated meetings with the most recent opposing
+  pair show a head-to-head score for that list. Switching left and
+  right keeps the same pairing.
+- Spectating, replays, forfeits and unfinished rotations leave the
+  record alone. Each participant's browser builds its own record from
+  completed results that it receives. The account identifies the player
+  even if their pet changes. No prior matches are backfilled.
+- Clearing site data removes the history. A warning appears if saving
+  fails. Changes then last until reload. The room never receives the
+  saved record. Different devices may show different totals.
+
+### Play together again
+
+With a rematch vote open, review the option that keeps the chosen pair
+together. Opening the vote casts no ballot. All four must agree.
+From an empty lobby, inviting someone joins you to one side of a
+single game. An existing lobby keeps its format. The other player sees
+an invitation in the gym and can join or close it. Seats stay open.
+The server checks the chosen partner and side again before joining.
+All four players must confirm the lineup before the serve.
+
+These phone captures use synthetic accounts in Chromium at 390 × 844.
+
+| Pair record after a 5–3 win | Invitation on the other phone |
+| --- | --- |
+| ![The pair earned a rally star and made one cover and one Sync Drive](evidence/gym/live-partners.webp) | ![The invited player can join Tide or close the invitation](evidence/gym/live-partner-invite.webp) |

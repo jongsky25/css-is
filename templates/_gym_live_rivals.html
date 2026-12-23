@@ -3,6 +3,10 @@
     <h2 id="gy-live-rivals-title">Live Rivalries</h2>
     <button type="button" id="gy-live-rivals-close" aria-label="Close live rivalries">×</button>
   </header>
+  <div class="gy-live-switch" role="group" aria-label="Live records">
+    <button type="button" id="gy-rival-singles" aria-pressed="true">1v1 · Rivals</button>
+    <button type="button" id="gy-rival-partners" aria-pressed="false">2v2 · Partners</button>
+  </div>
   <p id="gy-live-rivals-empty">Finish a live singles match to start a rivalry. Your last five results against each player will appear here.</p>
   <div id="gy-live-rivals-body" hidden>
     <div class="gy-live-matchup">
@@ -13,6 +17,7 @@
         <span>VS</span>
         <div><i aria-hidden="true"></i><b id="gy-live-name"></b><strong id="gy-live-losses"></strong></div>
         <p id="gy-live-streak"></p>
+        <small id="gy-live-best" hidden></small>
       </div>
       <button type="button" id="gy-live-challenge"></button>
     </div>
@@ -22,5 +27,31 @@
       <ol id="gy-live-history"></ol>
     </div>
   </div>
+  <section id="gy-partners" hidden aria-label="Partner records">
+    <p id="gy-partner-empty">Finish a Live Doubles match to start your partner record. A full Round Robin adds one game with each partner.</p>
+    <div id="gy-partner-body" hidden>
+      <div class="gy-partner-profile">
+        <select id="gy-partner-select" aria-label="Choose partner"></select>
+        <div id="gy-partner-card" aria-live="polite">
+          <div><i></i><i></i></div>
+          <strong id="gy-partner-name"></strong>
+          <b id="gy-partner-record"></b>
+        </div>
+        <button type="button" id="gy-partner-play"></button>
+        <h3>Team chemistry <small id="gy-partner-stars"></small></h3>
+        <div id="gy-partner-badges">
+          {% for stat, label in [('best','Best rally'),('covers','Covers'),('drives','Sync Drives')] %}
+          <div id="gy-partner-{{ stat }}"><b></b>{{ label }}<small></small></div>
+          {% endfor %}
+        </div>
+        <p>Earn a star for a 10-shot rally, 3 wide covers or 5 Sync Drives together.</p>
+      </div>
+      <div class="gy-live-recent">
+        <h3>Recent opponents</h3>
+        <p id="gy-partner-versus"></p>
+        <ol id="gy-partner-history"></ol>
+      </div>
+    </div>
+  </section>
   <p id="gy-live-rivals-note"></p>
 </dialog>
