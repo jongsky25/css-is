@@ -18916,7 +18916,11 @@ def work_arrangement_day(request: Request, day: str = ""):
     user = request.state.user
     try:
         d = date.fromisoformat(day) if day else _today_local()
-    except ValueError:
+        prev_day = st.work_arrangement_day_step(d, -1)
+        next_day = st.work_arrangement_day_step(d, 1)
+        # The final half of December needs a representable January boundary.
+        st.work_arrangement_period_bounds(st.work_arrangement_period(d))
+    except (ValueError, OverflowError):
         # A hand-typed or stale date bounces to today rather than 500-ing.
         return RedirectResponse("/work-arrangement/day", status_code=303)
     conn = get_conn()
@@ -18928,10 +18932,9 @@ def work_arrangement_day(request: Request, day: str = ""):
     return templates.TemplateResponse(request, "work_arrangement_day.html", {
         "nav_active": "work_arrangement_day", "show_scope": False,
         "d": data, "groups": st.WORK_ARRANGEMENT_DAY_GROUPS,
-        "legend": st.WORK_ARRANGEMENT_LEGEND,
-        "prev_day": st.work_arrangement_day_step(d, -1).isoformat(),
-        "next_day": st.work_arrangement_day_step(d, 1).isoformat(),
+        "prev_day": prev_day.isoformat(), "next_day": next_day.isoformat(),
         "today": _today_local().isoformat(),
+        "editable_week": st.whereabouts_week_editable(st.whereabouts_week_start(d)),
         "can_schedule": can_schedule,
     })
 
