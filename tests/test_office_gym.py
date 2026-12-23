@@ -7702,6 +7702,206 @@ def test_live_footwork_flight_and_prediction(monkeypatch):
     """], input=json.dumps(samples), text=True, check=True)
 
 
+@pytest.mark.parametrize("aim,offset", [("wide", 1.1), ("body", .72), ("tee", .34)])
+@pytest.mark.parametrize("doubles", [False, True])
+def test_tactical_serve_only_before_launch(monkeypatch, aim, offset, doubles):
+    now = [100.]
+    monkeypatch.setattr(gym, "_now", lambda: now[0])
+    if doubles:
+        _play_pairs()
+    else:
+        for uid in (1, 2, 5):
+            enter(uid)
+        gym.challenge(1, 2)
+        gym.accept(2, 1)
+    m = gym.match_state()
+    mid = m["id"]
+    assert gym.plan(5, mid, 1, aim) == "not_your_turn"
+    assert gym.plan(m["turn"], mid, 1, aim) == "not_your_turn"
+    assert gym.plan(1, mid, 2, aim) == "stale"
+    assert gym.plan(1, mid, 1, "invalid") == "tactic"
+    assert gym.plan(1, mid, 1, aim) is None
+    assert gym.plan(1, mid, 1, aim) == "stale"
+    chosen = gym.snapshot()["match"]
+    assert chosen["lane"] == -m["origin"] * offset and chosen["serve_aim"] == aim
+    assert all(m[k] == chosen[k] for k in ("server", "turn", "shot", "score", "elapsed", "stats", "energy"))
+    now[0] += 2
+    first = _link_hit(m["turn"], grade="good")
+    assert first["origin"] == -chosen["lane"] and first["serve_aim"] is None
+    if not doubles:
+        assert first["exposed"] == (() if aim == "tee" else (1,))
+    _award_miss()
+    fresh = gym.match_state()
+    assert fresh["serve_aim"] is None and fresh["lane"] == -fresh["origin"]
+    now[0] += gym.READY_SECONDS - .1
+    assert gym.plan(fresh["server"], mid, fresh["shot"], aim) == "stale"
+
+
+@pytest.mark.parametrize("option,receivers", [("middle", [4, 4, 3]), ("line", [4, 3, 3]), ("switch", [3, 4, 4])])
+@pytest.mark.parametrize("lane", [-1, 0, 1])
+def test_tactical_partner_call_lasts_one_ball(monkeypatch, option, receivers, lane):
+    _chemistry_match(monkeypatch)
+    m = gym.match_state()
+    mid = m["id"]
+    for wrong in (1, 2, 3, 5):
+        assert gym.plan(wrong, mid, m["shot"], option) == "not_your_turn"
+    assert gym.plan(4, mid, m["shot"], option) is None
+    assert gym.plan(4, mid, m["shot"], "line") == "stale"
+    assert gym.match_state()["turn"] == 3 and gym.match_state()["receivers"] == m["receivers"]
+    after = _link_hit(3, lane=1)
+    assert after["receivers"] == receivers and after["signal"] is None
+    assert after["forward"]["4"] == (option == "middle")
+    assert after["guard"] == option
+    assert gym.plan(4, mid, m["shot"], "line") == "stale"
+    result = _link_hit(1, lane=lane)
+    assert result["turn"] == receivers[lane + 1]
+    assert result["guard"] is None and not result["forward"]["4"]
+    assert result["receiver_net"] == (option == "middle" and lane != 1)
+    if option == "middle":
+        assert result["running"] == (lane == -1)
+    if result["turn"] == 3:
+        assert result["cover_locked"]
+        assert gym.plan(4, mid, result["shot"], "line") == "stale"
+        assert _link_hit(3)["receivers"] == [4, 4, 4]
+
+
+@pytest.mark.parametrize("quality", ["perfect", "great", "good", "weak"])
+def test_tactical_third_shot_drop(monkeypatch, quality):
+    _chemistry_match(monkeypatch)
+    start = gym.match_state()
+    assert gym.hit(3, start["id"], 0, shot=1, choice="drop") == "tactic"
+    m = _link_hit(3, lane=1)
+    assert gym.hit(1, m["id"], 1, shot=2, choice="drop", powered=True) == "tactic"
+    dropped = _link_hit(1, grade=quality, choice="drop", net=True)
+    assert dropped["drop"] and dropped["net"] and dropped["rally"] == 2
+    assert gym.hit(dropped["turn"], m["id"], 2, shot=3, choice="drop") == "tactic"
+    reply = _link_hit(dropped["turn"])
+    assert not reply["drop"]
+    if quality in ("great", "perfect"):
+        assert (dropped["style"], dropped["target"], dropped["tempo"]) == ("dink", "short", 0)
+        assert reply["soft_reset"]
+    else:
+        assert dropped["target"] == "high" and reply["style"] == "smash"
+
+
+def test_tactical_calls_exclude_coop_and_clear_on_miss(monkeypatch):
+    _chemistry_match(monkeypatch)
+    m = gym.match_state()
+    assert gym.plan(4, m["id"], 1, "middle") is None
+    _award_miss()
+    assert gym.match_state()["signal"] is None and gym.match_state()["guard"] is None
+    gym.reset()
+    enter(1)
+    enter(2)
+    gym.challenge(1, 2, coop=True)
+    gym.accept(2, 1, coop=True)
+    m = gym.match_state()
+    assert gym.plan(1, m["id"], 1, "body") == "stale"
+    _link_hit(2)
+    assert gym.hit(1, m["id"], 1, shot=2, choice="drop") == "tactic"
+
+
+def test_tactical_calls_survive_reissued_serve():
+    import asyncio
+
+    async def play():
+        streams = _play_pairs()
+        mid = gym.match_state()["id"]
+        assert gym.plan(1, mid, 1, "body") is None
+        assert gym.plan(4, mid, 1, "switch") is None
+        gym.leave(2, streams[2], reconnect=True)
+        assert gym.plan(4, mid, 1, "middle") == "paused"
+        enter(2)
+        restored = gym.snapshot()["match"]
+        assert restored["shot"] == 2 and restored["turn"] == 3
+        assert (restored["serve_aim"], restored["lane"], restored["signal"]) == ("body", .72, "switch")
+        assert gym.plan(1, mid, 1, "wide") == gym.plan(1, mid, 2, "wide") == "stale"
+        assert gym.forfeit(2, mid) is None
+
+    asyncio.run(play())
+
+
+def test_opening_play_on_phone(gym_server, monkeypatch):
+    from datetime import datetime, timedelta, timezone
+    from playwright.sync_api import sync_playwright, expect
+    origin, cookies = gym_server
+    now = [100.]
+    monkeypatch.setattr(gym, "_now", lambda: now[0])
+    enter(101, "Mint")
+    enter(102, "Pip")
+    enter(103, "Sky")
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch()
+        ctx = browser.new_context(viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True)
+        ctx.add_cookies([cookies[1]])
+        page = ctx.new_page()
+        errors = []
+        page.on("pageerror", lambda error: errors.append(str(error)))
+        start = datetime(2026, 10, 20, tzinfo=timezone.utc)
+        page.clock.install(time=start)
+        page.clock.pause_at(start + timedelta(seconds=1))
+        page.goto(origin + "/office/gym")
+        expect(page.locator("#gy-people li")).to_have_count(4)
+        me = int(page.locator("#gym").get_attribute("data-me"))
+        assert gym.challenge(me, 101) is None and gym.accept(101, me) is None
+        choices = page.locator("#gy-plan")
+        expect(choices).to_be_visible()
+        expect(page.locator("[data-plan=middle]")).to_be_hidden()
+        expect(page.locator("#gy-hit")).to_be_hidden()
+        with page.expect_response("**/office/gym/plan") as response:
+            page.tap("[data-plan=tee]")
+        assert response.value.ok
+        expect(page.locator("[data-plan=tee]")).to_have_attribute("aria-pressed", "true")
+        assert gym.match_state()["serve_aim"] == "tee"
+        now[0] += 2
+        page.clock.fast_forward(1800)
+        expect(choices).to_be_hidden()
+        expect(page.locator("#gy-flight-label")).to_have_text("Down the T")
+        _link_hit(101, grade="good")
+        expect(page.locator("#gy-touch-name")).to_have_text("Drop")
+        page.tap('[data-choice="dink"]')
+        page.tap('[data-position="net"]')
+        page.clock.fast_forward(1560)  # 1540 ms including the distance from the T.
+        with page.expect_response("**/office/gym/hit") as response:
+            page.keyboard.press("Space")
+        assert response.value.ok
+        expect(page.locator("#gy-flight-label")).to_have_text("Third-shot drop")
+        m = gym.match_state()
+        assert m["drop"] and m["target"] == "short" and m["net"]
+        assert gym.forfeit(me, m["id"]) is None
+        expect(page.locator("#gy-result")).to_be_visible()
+        page.locator("#gy-done").evaluate("el => el.click()")
+        for side, team in enumerate(((101, 102), (103, me))):
+            for uid in team:
+                assert gym.pairs_action(uid, "join", side) is None
+        call = _pairs()["call"]
+        for uid in (101, 102, 103, me):
+            assert gym.pairs_action(uid, "ready", call=call) is None
+        expect(page.locator("[data-plan=middle]")).to_be_visible()
+        expect(page.locator("[data-plan=tee]")).to_be_hidden()
+        for width, height in ((320, 568), (844, 390), (390, 844)):
+            page.set_viewport_size({"width": width, "height": height})
+            assert choices.evaluate("""el => Array.from(el.children).filter(b => !b.hidden).every(b => {
+                const r = b.getBoundingClientRect();
+                return r.left >= 0 && r.right <= innerWidth && r.bottom <= innerHeight &&
+                  r.height >= 44 && b.scrollWidth <= b.clientWidth;
+            })""")
+        with page.expect_response("**/office/gym/plan") as response:
+            page.tap("[data-plan=middle]")
+        assert response.value.ok
+        expect(page.locator("[data-plan=middle]")).to_have_attribute("aria-pressed", "true")
+        now[0] += 2
+        page.clock.fast_forward(1800)
+        assert _link_hit(103, lane=1)["guard"] == "middle"
+        expect(choices).to_be_hidden()
+        assert _link_hit(101, lane=0)["turn"] == me
+        expect(page.locator("#gy-hit")).to_be_enabled()
+        expect(page.locator("#gy-hit")).to_be_visible()
+        expect(page.locator("#gy-on-air")).to_have_text("Your shot")
+        assert not errors
+        browser.close()
+
+
 def test_live_footwork_on_phone(gym_server, monkeypatch):
     from datetime import datetime, timedelta, timezone
     from playwright.sync_api import sync_playwright, expect

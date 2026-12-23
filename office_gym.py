@@ -737,10 +737,47 @@ def _rotate_teams(scorer):
 
 def _live_serve():
     """Reset movement at each point. Singles serves cross from the score side."""
-    _match.update(tempo=0, running=False, soft_reset=False)
+    _match.update(tempo=0, running=False, soft_reset=False, serve_aim=None, drop=False)
+    if "teams" in _match:
+        _match.update(signal=None, guard=None)
     if "teams" not in _match:
         side = 1 if _match["score"][_match["server"]] % 2 == 0 else -1
         _match.update(origin=side, lane=-side)
+
+
+def _cover_locked():
+    # After the current player returns, the next ball is owed to the other partner.
+    uid = _match["turn"]
+    return _match["recent_receivers"][_side(uid)][-1:] == (uid,)
+
+
+def plan(user_id: int, match_id: int, shot: int, option: str) -> str | None:
+    """One optional call per role per flight. Never consume a hit or restart the clock."""
+    m = _match
+    if not m or m["id"] != match_id or m["shot"] != shot or "tempo" not in m:
+        return "stale"
+    if _away:
+        return "paused"
+    if not playing(user_id):
+        return "not_your_turn"
+    if option in ("wide", "body", "tee"):
+        if user_id != m["server"] or m["rally"] or m["style"] != "serve":
+            return "not_your_turn"
+        # Leave time for delivery before launch. All three targets stay diagonal.
+        if m["serve_aim"] or _now() >= m["launch_at"] - .25:
+            return "stale"
+        m["serve_aim"] = option
+        m["lane"] *= {"wide": 1.1, "body": .72, "tee": .34}[option]
+    elif option in ("middle", "line", "switch"):
+        if "teams" not in m or user_id == m["turn"] or _side(user_id) != _side(m["turn"]):
+            return "not_your_turn"
+        if m["signal"] or _cover_locked():
+            return "stale"
+        m["signal"] = option
+    else:
+        return "tactic"
+    _publish(dict(type="plan", match=match_id, shot=shot, option=option, lane=m["lane"]))
+    return None
 
 
 def _exposed_lanes():
@@ -752,10 +789,14 @@ def _exposed_lanes():
         if _match["style"] in ("lob", "dink") or _match["soft_reset"]:
             return ()
         origin = _match["origin"]
-        return (origin,) if origin else ()
+        # A serve down the T leaves the returner close to the center.
+        return ((1 if origin > 0 else -1),) if abs(origin) >= .5 else ()
     defenders = _match["teams"][int(_side(_match["turn"]) == _match["a"])]
+    # A poach leaves the caller's original sideline exposed to a fast drive.
+    poach = _match["guard"] == "middle"
     return tuple(lane for lane in (-1, 1)
-                 if _doubles_receiver(_match["turn"], lane) != defenders[int(lane < 0)])
+                 if _doubles_receiver(_match["turn"], lane) != defenders[int(lane < 0)]
+                 or (poach and defenders[int(lane < 0)] != _match["hitter"]))
 
 
 def _live_exchange(lane, style, quality, target):
@@ -803,8 +844,18 @@ def _doubles_receiver(uid, lane):
         return opposing[1 - opposing.index(recent[0])]
     # Normally wide shots target their lane and middle shots switch defenders.
     if lane:
-        return opposing[0 if lane > 0 else 1]
+        slot = 0 if lane > 0 else 1
+        return opposing[1 - slot if _match["guard"] == "switch" else slot]
+    if _match["guard"] == "line":
+        return _match["hitter"]
     return opposing[1 - opposing.index(_match["hitter"])]
+
+
+def _at_net(uid):
+    """A partner call sets depth for one opposing return, never the player's saved stance."""
+    if _match["guard"] in ("middle", "line") and uid != _match["hitter"] and _side(uid) == _side(_match["hitter"]):
+        return _match["guard"] == "middle"
+    return _match["forward"][uid]
 
 
 def _sync_drive(uid, quality, style, special):
@@ -841,11 +892,12 @@ def match_state() -> dict | None:
     if "teams" in state:
         state.pop("recent_receivers")
         state.pop("partnerships")
+        state["cover_locked"] = _cover_locked()
         # The next hitter can animate immediately using the same decision as the room.
         state["receivers"] = [_doubles_receiver(state["turn"], lane) for lane in (-1, 0, 1)]
         state["chemistry"] = {str(side): dict(meter) for side, meter in _match["chemistry"].items()}
-        for key in ("misses", "forward"):
-            state[key] = {str(uid): val for uid, val in _match[key].items()}
+        state["misses"] = {str(uid): val for uid, val in _match["misses"].items()}
+        state["forward"] = {str(uid): _at_net(uid) for uid in _match["forward"]}
     if "rotation" in state:
         state["rotation"] = dict(games=[dict(teams=t, scores=s) for t, s in _match["rotation"]],
                                  standings=_standings())
@@ -1347,7 +1399,11 @@ def hit(user_id: int, match_id: int, rally: int, *, shot: int, day: str = "",
         lane: int = 0, fast: bool = False, choice: str = "auto", net: bool = False,
         quality: str | None = None, spin: str = "flat", powered: bool = False) -> str | None:
     """The player whose turn it is returned the ball (judged on their own device)."""
-    if choice not in ("auto", "lob", "dink") or type(net) is not bool:
+    if choice not in ("auto", "lob", "dink", "drop") or type(net) is not bool:
+        return "tactic"
+    drop = choice == "drop"
+    if drop and (powered or not _match or "tempo" not in _match or
+                 _match["rally"] != 1 or _match["target"] != "deep"):
         return "tactic"
     if type(powered) is not bool or spin not in ("flat", "top", "back", "side"):
         return "tactic"
@@ -1378,7 +1434,7 @@ def hit(user_id: int, match_id: int, rally: int, *, shot: int, day: str = "",
     # Only opponents looking down opposite sides of the court reverse lanes.
     # The browser reports timing and intent. Derive special hits here so clients
     # cannot call a smash on a low ball or change the other player's position.
-    style, special = choice, None
+    style, special = "dink" if drop else choice, None
     if kitchen:
         net = True
         style, target, _match["kitchen"] = _kitchen_return(kitchen, lane, quality)
@@ -1413,12 +1469,14 @@ def hit(user_id: int, match_id: int, rally: int, *, shot: int, day: str = "",
         _record_receiver(user_id)
         other = _doubles_receiver(user_id, lane)
         _match["forward"][user_id] = net
-        receiver_net = _match["forward"][other]
+        receiver_net = _at_net(other)
     else:
         receiver_net = _match["net"]
     if not kitchen:
         target = "deep"
-        if style == "dink":
+        if drop and quality not in ("perfect", "great"):
+            style, target = "normal", "high"
+        elif style == "dink":
             target = "short"
         elif _match["rally"] >= 1:  # the serve and first return always bounce
             if (style == "lob" and not receiver_net) or (style == "normal" and quality in ("weak", "save")):
@@ -1427,8 +1485,9 @@ def hit(user_id: int, match_id: int, rally: int, *, shot: int, day: str = "",
                 target = "volley"
     if "tempo" in _match:
         _live_exchange(lane, style, quality, target)
+        _match.update(serve_aim=None, drop=drop)
     if "teams" in _match:
-        _match["hitter"] = user_id
+        _match.update(hitter=user_id, guard=_match["signal"], signal=None)
     # A last-second rescue has no controlled spin.
     if "boss" in _match:
         # A smash finishes the setup instead of chaining unlimited pop-ups.

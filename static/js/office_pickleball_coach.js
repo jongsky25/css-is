@@ -58,7 +58,8 @@ function pickleCoach(menu, train) {
     timing[grade]++;
     aim[lane + 1]++;
     if (style === "normal" && target === "high" && quality === "weak") popups++;
-    recent.push({number:++count, grade, delta, lane, quality, style, soft_reset:play.soft_reset, special:play.special, spin:play.spin});
+    recent.push({number:++count, grade, delta, lane, quality, style, drop:play.drop,
+      soft_reset:play.soft_reset, special:play.special, spin:play.spin});
     if (recent.length > 6) recent.shift();
   }
 
@@ -109,7 +110,8 @@ function pickleCoach(menu, train) {
       const btn = document.createElement("button");
       const ms = Math.round(Math.abs(shot.delta));
       const offset = ms ? ms + " ms " + (shot.delta < 0 ? "before" : "after") + " contact" : "At contact";
-      const name = shot.soft_reset ? "Soft reset" : pickleSpecials[shot.special]?.name ?? styles[shot.style];
+      const name = shot.drop ? (shot.style === "dink" ? "Third-shot drop" : "Drop · Pop-up") :
+        shot.soft_reset ? "Soft reset" : pickleSpecials[shot.special]?.name ?? styles[shot.style];
       const style = shot.spin && shot.spin !== "flat" ? name + " · " + pickleSpinNames[shot.spin] : name;
       const detail = [style, lanes[shot.lane + 1], grades[shot.quality], offset].join(" · ");
       btn.type = "button";
