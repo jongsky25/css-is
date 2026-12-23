@@ -10,8 +10,10 @@
 <script src="/static/js/accessibility.js?v=7.83" defer></script>
 {# Installable PWA: manifest start_url points back to THIS page so an installed
    survey link reopens the same survey. theme/icon hints for Android + iOS. #}
+{% block public_manifest %}
 {% set _mstart = (request.url.path ~ ('?' ~ request.url.query if request.url.query else '')) | urlencode %}
 <link rel="manifest" href="/manifest.webmanifest?start={{ _mstart }}">
+{% endblock %}
 <meta name="theme-color" content="#002060">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">

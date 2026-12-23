@@ -9298,12 +9298,15 @@ def decide_wellness_claim(conn, claim_id, user, action, note=None):
     if not is_approver_for(conn, user, claim["user_id"]):
         raise PermissionError("Only the claimant's section chief (or an admin) "
                               "can decide this request.")
-    conn.execute(
+    # A withdrawal or another decision may have arrived during the checks.
+    result = conn.execute(
         "UPDATE wellness_claim SET status=?, decided_by=?, decided_at=?, decide_note=? "
-        "WHERE id=?",
+        "WHERE id=? AND status='pending'",
         ("approved" if action == "approve" else "denied", user["id"], tz.now_iso(),
          (note or "").strip() or None, claim_id))
     conn.commit()
+    if not result.rowcount:
+        raise ValueError("That break request is no longer pending.")
     return get_wellness_claim(conn, claim_id)
 
 
