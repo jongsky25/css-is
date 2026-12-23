@@ -37,6 +37,7 @@ _WORDS = {
                "act on|need to|for review|need to do|to review|to finish|to complete|"
                "for my review|for my action|"
                "waiting on me|waiting for me|for me to review|for me to do|"
+               "i need to finish|i need to complete|i need to review|i need to do|"
                "need to review|have to do|kailangan kong tingnan|kailangang tingnan|kailangan ng aksyon"),
     "things": "things",
     "tasks": ("task tasks assignment assignments assigned gawain gawaing tungkulin nakatalaga itinalaga naka-assign|"
