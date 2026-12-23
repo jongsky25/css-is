@@ -1,5 +1,5 @@
 """Paged, permission-filtered document steps using the detail workflow guidance."""
-from datetime import date
+from datetime import date, timedelta
 import json
 from bisect import bisect_right
 from collections import OrderedDict
@@ -58,7 +58,7 @@ def _date_label(due,today):
 
 def _card(doc,kind,action,due,today,url,detail='',*,state='ready',owner=None,role='',blocker=None,cta=None,identity='workflow',summary=False,form=None):
     if summary:
-        return {'document_id':doc['id'],'state':state,'overdue':bool(due and due<today)}
+        return {'document_id':doc['id'],'state':state,'due':due,'overdue':bool(due and due<today)}
     return {'anchor':f"document-step-{doc['id']}-{identity}",'document_id':doc['id'],'number':doc['number'],'subject':doc['subject'],
             'kind':kind,'action':action,'detail':detail,'due':due,
             'due_label':_date_label(due,today),'url':url,'overdue':bool(due and due<today),
@@ -119,7 +119,7 @@ def _page_records(conn,scope,view,today,before,due,limit,*,scan=False,selected_i
         narrow += f""" AND (d.due_date BETWEEN :due_start AND :due_end OR EXISTS (
             SELECT 1 FROM {assignment_table} a WHERE a.document_id=d.id AND {due_filter}
               AND a.due_date BETWEEN :due_start AND :due_end))"""
-    projection=("d.id,d.direction,d.status,d.verification,d.archived_at,d.lead_id,d.creator_id,"
+    projection=("d.id,d.revision,d.direction,d.status,d.verification,d.archived_at,d.lead_id,d.creator_id,"
                 "d.reviewer_id,d.review_class,d.unit_id,d.matches_json,d.canonical_id,d.visibility,"
                 "d.instruction_state,d.reconcile,d.due_date,d.policy_json,"
                 "d.current_version,d.approved_version,d.signed_version,'' AS number,'' AS subject" if scan else 'd.*')
@@ -171,9 +171,7 @@ def search_steps(conn, user, terms, today, *, dates=None):
                 return
             docs = batch[:PAGE_SIZE]
             cards = _cards(conn, scope, docs, str(today), "mine", search_dates=dates)
-        for card in cards:
-            if not dates or (card["due"] and dates[0] <= card["due"] <= dates[1]):
-                yield card
+        yield from cards
         if len(batch) <= PAGE_SIZE:
             return
         before, due = docs[-1]["id"], docs[-1]["sort_due"]
@@ -331,6 +329,11 @@ def _cards(conn,scope,documents,today,view,*,summary=False,overdue=False,search_
         cards.append(_card(doc,kind,action,doc['due_date'],today,url,advice['message'],
             state=state,owner=advice['owner_id'],role=advice['owner_role'],blocker=advice['blocker'],
             cta=link['label'] if link else 'View next step',summary=summary))
+    # A workflow step can belong to a different day than its contributions.
+    # Apply the same window to counts, displayed steps and record searches.
+    if search_dates:
+        start, end = search_dates
+        return [c for c in cards if c['due'] and start <= c['due'] <= end]
     return cards
 
 
@@ -449,16 +452,16 @@ def _personal_page(conn,scope,today,before,before_due,limit,state,overdue):
     return documents,cards,more,counts
 
 
-def _uncached_page(conn,scope,today,before,before_due,limit,state,overdue,view='mine'):
+def _uncached_page(conn,scope,today,before,before_due,limit,state,overdue,view='mine',search_dates=None):
     # Stream the whole permitted scope; count matching documents before limiting.
     # Division uses this bounded-memory path rather than the personal-only cache.
     counts=dict.fromkeys(STATES,0);selected=[]
-    cursor=_page_records(conn,scope,view,today,0,'',limit,scan=True)
+    cursor=_page_records(conn,scope,view,today,0,'',limit,scan=True,search_dates=search_dates)
     columns=[c[0] for c in cursor.description]
     try:
         while batch:=cursor.fetchmany(SCAN_BATCH):
             documents=[dict(zip(columns,row)) for row in batch]
-            classified=_group(_cards(conn,scope,documents,today,view,summary=True))
+            classified=_group(_cards(conn,scope,documents,today,view,summary=True,search_dates=search_dates))
             for doc in documents:
                 states={c['state'] for c in classified.get(doc['id'],[]) if not overdue or c['overdue']}
                 if not states:continue
@@ -474,7 +477,7 @@ def _uncached_page(conn,scope,today,before,before_due,limit,state,overdue,view='
         labels={r['id']:r for r in rows(conn,'SELECT id,number,subject FROM document WHERE id IN (SELECT value FROM json_each(?))',
                                       (json.dumps([d['id'] for d in documents]),))}
         for doc in documents:doc.update(labels[doc['id']])
-    cards=_display(conn,_cards(conn,scope,documents,today,view,overdue=overdue),state,overdue) if documents else []
+    cards=_display(conn,_cards(conn,scope,documents,today,view,overdue=overdue,search_dates=search_dates),state,overdue) if documents else []
     return documents,cards,more,counts
 
 
@@ -518,10 +521,12 @@ def group_cards(cards):
     return shaped
 
 
-def page(conn,user,view='mine',*,today=None,before=0,before_due='',limit=PAGE_SIZE,step_state='all',overdue='0'):
+def page(conn,user,view='mine',*,today=None,before=0,before_due='',limit=PAGE_SIZE,step_state='all',overdue='0',deadline=''):
     if view not in ('mine','division'):raise ValueError('Unknown action view.')
     if step_state not in STATES or overdue not in ('0','1'):
         raise ValueError('Invalid step filter. Reset My next steps and try again.')
+    if deadline and (view!='mine' or overdue!='0' or deadline not in ('today','tomorrow','week')):
+        raise ValueError('Invalid personal deadline.')
     before=registry.cursor(before)
     if before:
         try:before_due=date.fromisoformat(before_due).isoformat()
@@ -535,18 +540,26 @@ def page(conn,user,view='mine',*,today=None,before=0,before_due='',limit=PAGE_SI
         scope=permissions.RegistryScope(conn,user)
         if view=='division' and not scope.division_units:
             raise permissions.Denied('Division follow-up is for division chiefs or OICs.')
-        counts=None
-        if view=='mine':
+        dates=None
+        if deadline:
+            day=date.fromisoformat(today)
+            if deadline=='week':
+                start=day-timedelta(days=day.weekday())
+                end=start+timedelta(days=6)
+            else:
+                start=end=day+timedelta(days=int(deadline=='tomorrow'))
+            dates=(start.isoformat(),end.isoformat())
+        if view=='mine' and not deadline:
             documents,cards,more,counts=_personal_page(conn,scope,today,before,before_due,limit,step_state,overdue=='1')
         else:
             documents,cards,more,counts=_uncached_page(
-                conn,scope,today,before,before_due,limit,step_state,overdue=='1',view=view)
+                conn,scope,today,before,before_due,limit,step_state,overdue=='1',view=view,search_dates=dates)
         return {'cards':cards,'groups':group_cards(cards),'document_count':len(documents),'more':more,'has_before':bool(before),
                 'next_before':documents[-1]['id'] if more else None,
                 'next_due':documents[-1]['sort_due'] if more else None,
                 'division_access':bool(scope.division_units),'counts':counts,
                 'setup_gaps':_setup_gaps(conn,scope),
-                'step_state':step_state,'overdue':overdue,'snapshot_at':snapshot_at}
+                'step_state':step_state,'overdue':overdue,'deadline':deadline,'deadline_dates':dates,'snapshot_at':snapshot_at}
 
 
 # Document contributions in these states are already steps in My next steps,

@@ -15,6 +15,12 @@ from tests.test_work_channels_browser import live_app
 
 # Only public navigation labels and invented commands, never recorded queries.
 DESTINATIONS = {
+    "Paperwork that needs my attention tomorrow": "/documents/actions?deadline=tomorrow",
+    "Which papers need my review today?": "/documents/actions?deadline=today",
+    "Mga dokumento na kailangan kong tingnan bukas": "/documents/actions?deadline=tomorrow",
+    "Docs for my review this week": "/documents/actions?deadline=week",
+    "Please open my work arrangement this week": "/work-arrangement",
+    "Work schedule ko ngayong linggo": "/work-arrangement",
     "Could I file my work schedule here?": "/work-arrangement/file",
     "Saan ko isusumite ang iskedyul sa trabaho?": "/work-arrangement/file",
     "My work arrangement page": "/work-arrangement",
@@ -283,7 +289,7 @@ def test_all_concept_combinations_belong_to_only_one_destination():
 
 
 UNSUPPORTED = [
-    "Which papers need my review today?",
+    "Which papers need my review today for Bea?",
     "Order meals for noon",
     "Mag-upload ng larawan ni Mara",
     "Paki-track ang dokumento ko BLHSD-IN-2026-000001",
@@ -294,7 +300,7 @@ UNSUPPORTED = [
     "Where can I get supplies for Friday?",
     "Request food for our meeting at noon",
     "Which papers require Ana's review?",
-    "Paperwork that needs my attention tomorrow",
+    "Paperwork that needs my attention tomorrow or today",
     "Saan ko ipasa ang iskedyul sa trabaho ni Ana?",
     "Ipakita kung paano nagbago ang ratings ng team A",
     "Gaano pa karaming oras ng pahinga ang natitira kay Bea?",
@@ -350,7 +356,7 @@ UNSUPPORTED = [
     "Could you open open my calendar?",
     "Please display my agenda today in Manila",
     "Don't show my pending assignments",
-    "Please open my work arrangement this week",
+    "Please open my work arrangement next week",
     "Hindi ko kailangan ng supplies",
     "Which employees work from home tomorrow?",
     "Which employees are onsite on 2026-10-21?",

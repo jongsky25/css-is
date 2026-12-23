@@ -84,16 +84,27 @@ def _window(ctx):
 
 def recovery_indexes(query):
     """Suggest only words already supplied. Leave codes, dates and addresses intact."""
-    words = query.split()
+    words = query.removesuffix("?").split()
     if len(query) > 100 or not 2 <= len(words) <= 8 or not all(w.isalpha() for w in words):
         return []
     content = set(tours.content_terms(words))
     unique = {}
     for index, word in enumerate(words):
+        if search_intents.VOCABULARY.get(word.lower()) in ("", "view", "mine", "group"):
+            continue
         if 3 <= len(word) <= 30 and word.lower() in content:
             unique.setdefault(word.lower(), index)
     # Prefer distinctive longer words, presented in the original reading order.
     return sorted(nlargest(2, unique.values(), key=lambda i: len(words[i])))
+
+
+def recovery_phrases(query):
+    """Try a more specific pair before offering single words. Mirror recover in search.js."""
+    words = query.removesuffix("?").split()
+    choices = [words[i] for i in recovery_indexes(query)]
+    if len(words) > 2 and len(choices) == 2:
+        choices.insert(0, " ".join(choices))
+    return choices
 
 
 def _title_score(title, query):
@@ -682,7 +693,7 @@ def _close_matches(conn, user, query, ctx, scope='all', pages=(), excluded=()):
     normalized = " ".join(query.lower().split())
     head, space, _ = normalized.partition(" ")
     for page in pages:
-        if scope != 'all' and page.get('mod') != scope:
+        if page.get('exact_only') or (scope != 'all' and page.get('mod') != scope):
             continue
         text = ' '.join(page.get(k, '') for k in ('title','hint','kw','section'))
         if search_typo.exact(query, text) or exact_page(page, normalized):

@@ -96,6 +96,7 @@
 
   function score(item, terms, raw, concepts) {
     if (exactPage(item, raw, concepts)) return 1000;
+    if (item.exact_only) return -1;
     var title = item.title.toLowerCase();
     var hint = (item.hint || "").toLowerCase();
     var kw = (item.kw || "").toLowerCase();
@@ -303,10 +304,13 @@
             render();
           });
         }
-        var words = raw.split(/\s+/);
+        var words = raw.replace(/\?$/, "").trim().split(/\s+/);
+        var choices = [];
         if (indexes) indexes.split(" ").slice(0, 2).forEach(function (index) {
-          if (!/^[0-7]$/.test(index) || !words[index]) return;
-          var word = words[index];
+          if (/^[0-7]$/.test(index) && words[index]) choices.push(words[index]);
+        });
+        if (words.length > 2 && choices.length === 2) choices.unshift(choices.join(" "));
+        choices.forEach(function (word) {
           add("Try “" + word + "”", function () {
             input.value = word;
             render();
@@ -430,8 +434,10 @@
             } else if (real === 0) {
               if (!current.some(function (it) { return it.ask; })) {
                 _status("No matches. Check the spelling or try fewer words.");
-                recover(raw, indexes, false);
               }
+              // A question can still benefit from a shorter search. Keep
+              // these controls outside the listbox and leave Ask explicit.
+              recover(raw, indexes, false);
             }
             // Long titles are common. Offer Ask after the results, with no
             // automatic selection, unless the user wrote an explicit question.
