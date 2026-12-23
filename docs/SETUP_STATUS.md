@@ -1,3 +1,21 @@
+## Live pickleball tactical play — December 23, 2026
+
+The first three PvP phases landed in [13.15](https://github.com/jongsky25/css-is/actions/runs/51228587682).
+The next review is `review/pickleball-tactical-play`, implementation
+`8aed7482` based on `b15ce301`. It adds optional serve placement,
+third-shot drops and one-exchange doubles calls. See the
+[controls and phone captures](OFFICE_GYM_PLAN.md#live-tactical-play-phases-4a-and-4b).
+
+During development 101 distinct focused checks passed across isolated
+runs, including 22 new cases. The first phone test stopped its clock
+before contact. Advancing it through contact fixed the test. No live
+accounts were used. The release note, lock fingerprints, Python compilation,
+JavaScript syntax and whitespace checks passed. Full CI runs on the PR.
+
+Next, try one automatic and one called rally with four people on phones.
+Check whether everyone understands the switch before the opponent hits.
+No physical-device acceptance, shared preview or production release yet.
+
 ## Live pickleball phase 3 — December 22, 2026
 
 Branch `review/pickleball-partner-history` at implementation `94b84e07`
