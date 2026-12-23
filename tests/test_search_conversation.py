@@ -23,6 +23,8 @@ from tests.test_work_channels_browser import live_app
     "Check TF-2610-0003 or TF-2610-0004",
     "Where is TF-2610-0004 for Carlo?",
     "Track BLHSD-IN-2026-000001 tomorrow",
+    "Document no. BLHSD-IN-2026-000001 for Pia",
+    "Pakibuksan ang BLHSD-OUT-2024-000054 or BLHSD-OUT-2024-000055",
     "Track BLHSD-IN-2026-000001-A",
     "Check TF-2610-000",
     "Find unofficial-TF-2610-0004",
@@ -47,9 +49,22 @@ def test_no_partial_or_conflicting_reference(query):
     "Do I have a wellness claim due today?",
     "What travel claim was submitted today?",
     "What travel claim is due 2026-10-20?",
+    "What claims come due by the end of Friday?",
+    "My claims due by the end of today, or tomorrow?",
+    "My travel claims due tomorrow, in Cebu",
+    "My travel claims, due today for Bea",
 ])
 def test_unsupported_deadline_stays_literal(query):
     assert search_rules.resolve(query, date(2026, 10, 20), "all", None) is None
+
+
+def test_travel_title_prefers_an_exact_leading_article():
+    lookup = search_lookups.parse("travel filing for the north forum")
+    short = {"title": "North Forum"}
+    full = {"title": "The North Forum"}
+    assert list(lookup.select([short, full])) == [short, {**full, "exact_lookup": True}]
+    assert list(lookup.select([short])) == [{**short, "exact_lookup": True}]
+    assert search_lookups.parse("travel claim for the forum").text == "the forum"
 
 
 def test_scoped_exact_requests_and_permission_changes(viewer, deadlines):
@@ -71,6 +86,8 @@ def test_scoped_exact_requests_and_permission_changes(viewer, deadlines):
 
     query = f"Pa-track po ng {number}?"
     row, = hits(query, category="documents")
+    assert hits(f"Document no. {number}") == [row]
+    assert hits(f"Pakibuksan ang {number}") == [row]
     assert row["exact_lookup"] and row["url"] == f"/documents/{doc['id']}"
     assert not hits(query, category="travel")
     assert not hits(query, scope="css")
@@ -81,6 +98,8 @@ def test_scoped_exact_requests_and_permission_changes(viewer, deadlines):
     deadlines.execute("UPDATE document SET visibility='restricted' WHERE id=?", (doc["id"],))
     deadlines.commit()
     assert not hits(query)
+    assert not hits(f"Document no. {number}")
+    assert not hits(f"Pakibuksan ang {number}")
     assert "Survey circular" not in viewer.get("/search", params={"q": query}).text
     st.set_setting(deadlines, "travel.enabled", "0")
     assert not hits("Check claim TF-2610-0003")
@@ -113,7 +132,20 @@ def test_phrase_spelling_is_only_a_suggestion(viewer):
 
 def test_conversational_queries_live_and_full(viewer, deadlines, grid_browser, app_mod, monkeypatch):
     uid = seed(deadlines, "Mariel Gubat", "mg@example.test")
+    viewer_id = st.get_admin_user(deadlines, "viewer@test.local")["id"]
+    filing(deadlines, viewer_id, ref_code="TF-2610-7024", act_title="North District Conference", deadline_date=None)
     cases = {
+        "Which papers do I need to review by the end of today?": "/documents/actions?deadline=today",
+        "Sa mga docs ko, ano ang due bukas?": "/documents/actions?deadline=tomorrow",
+        "How many unused wellness hours do I have?": "/wellness",
+        "Saan masusundan ang usad ng dokumento?": "/documents",
+        "Which of our shared tasks are still open on my end?": "/documents/actions?view=work",
+        "Compare our survey ratings across teams": "/dashboard/teams",
+        "Am I on site or working from home this week?": "/work-arrangement",
+        "Hanapin si Mariel Gubat": f"/people/{uid}",
+        "Find the staff profile for Mariel Gubat": f"/people/{uid}",
+        "Travel filing for the North District Conference": "/travel/f/TF-2610-7024",
+        "Yung travel claim para sa North District Conference": "/travel/f/TF-2610-7024",
         "I need to order supplies for the office": "/supplies",
         "I need to turn in my work schedule": "/work-arrangement/file",
         "What travel claim do I need to turn in next week?": "/travel/f/TF-2610-0006",

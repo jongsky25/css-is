@@ -24,7 +24,7 @@ _PROFILE = re.compile(
 _DIRECTORY = re.compile(
     r"(?:hanapin si (.+)|(?:find|look up|show) (.+) in the (?:staff |employee )?directory)"
 )
-_TITLE = re.compile(r"(?:(?:find|show|open|check) )?(?:my |yung )?travel (?:claim|filing) (?:for |para sa )(?:the )?(.+)")
+_TITLE = re.compile(r"(?:(?:find|show|open|check) )?(?:my |yung )?travel (?:claim|filing) (?:for |para sa )(.+)")
 
 
 @dataclass(frozen=True)
@@ -32,13 +32,19 @@ class Lookup:
     source: str
     text: str
     field: str
+    verbatim_title: str = ""
 
     def select(self, rows):
         # Substring matches in a document's subject/body or in a staff
         # member's job title are not proof of the requested identity.
+        # An article can belong to the actual title. Prefer that filing if
+        # both "The North Forum" and "North Forum" exist in the viewer's rows.
+        exact = self.text
+        if self.verbatim_title and any(row["title"].lower() == self.verbatim_title for row in rows):
+            exact = self.verbatim_title
         for row in rows:
             value = row.get(self.field, "").lower()
-            if value == self.text:
+            if value == exact:
                 yield {**row, "exact_lookup": True}
             elif self.field == "title" and self.source == "travel" and self.text in value:
                 yield row
@@ -70,5 +76,8 @@ def parse(query):
             return Lookup("colleagues", name, "title")
     title = _TITLE.fullmatch(phrase)
     if title and len(title[1].split()) >= 2:
+        text = title[1].removeprefix("the ")
+        if text != title[1] and len(text.split()) >= 2:
+            return Lookup("travel", text, "title", verbatim_title=title[1])
         return Lookup("travel", title[1], "title")
     return None
