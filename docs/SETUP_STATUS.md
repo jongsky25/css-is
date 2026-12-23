@@ -1,3 +1,23 @@
+## Live pickleball phases 5A and 5B — December 23, 2026
+
+[PR #988](https://github.com/jongsky25/css-is/pull/988) landed on main
+at `7304ee7d`. The new review branch `review/pickleball-match-realism`
+holds implementation `696eddc9`. See the [Classic rules and phone
+captures](OFFICE_GYM_PLAN.md#classic-11-and-match-presentation-phases-5a-and-5b).
+Classic 11 is optional for both singles and doubles. Quick matches keep
+rally scoring. Net and out faults apply only to Classic.
+
+Across isolated development runs, 124 distinct focused tests passed.
+Three existing timing-sensitive browser cases missed a return on the
+first runs. All three passed alongside the nine new cases in the final
+sequential run without changing their timing windows. The release note,
+lock fingerprints, vendor files, Python compilation, JavaScript syntax
+and whitespace checks passed. The version dry run showed 13.18.
+
+Next, check CI on the review head and try a doubles side out, a close
+singles finish and a replay on phones. No physical-device review, shared
+preview, production data or production release for these phases.
+
 ## Live pickleball tactical play — December 23, 2026
 
 The first three PvP phases landed in [13.15](https://github.com/jongsky25/css-is/actions/runs/51228587682).
