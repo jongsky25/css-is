@@ -20,6 +20,12 @@ def read_rows(path):
 
 def load_cases(suite="development"):
     cases = read_rows(SUITES[suite])
+    # The original review target could not express the date. Keep the
+    # first-run file intact and require the dated destination going forward.
+    if suite == "round11a":
+        for row in cases:
+            if row["query"] == "what paperwork needs my review today?":
+                row["target"] = "/documents/actions?deadline=today"
     minimum = {"pages": 24, "services": 33}.get(suite, 100)
     if len(cases) < minimum or len({r["query"].strip().casefold() for r in cases}) != len(cases):
         raise ValueError(f"Expected at least {minimum} unique queries")

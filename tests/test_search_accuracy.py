@@ -146,17 +146,8 @@ def record(surface, cases, results, tmp_path, suite):
     print(suite, surface, summarize(list(ranks.values())))
     losses = regressions(surface, list(cases.values()), ranks)
     assert not losses, losses
-    # Keep first-run ranks intact and protect gains made since those runs.
-    # The two dated requests have no matching filtered page. The misspelled
-    # register lookup currently ranks second on both surfaces.
-    limits = {
-        "round2": {"work arrangement ko this week": 0, "documetns": 2},
-        "round11a": {"what paperwork needs my review today?": 0},
-    }.get(suite, {})
-    for query, rank in ranks.items():
-        limit = limits.get(query, 1)
-        if limit:
-            assert 0 < rank <= limit, (query, rank, limit)
+    # All prior queries now have first-choice destinations.
+    assert not {q: rank for q, rank in ranks.items() if rank != 1}
 
 
 def test_holdout_is_distinct_and_language_tasks_are_matched():
@@ -210,9 +201,11 @@ def test_scoring_does_not_hide_losses_behind_other_improvements():
         regressions("mobile", rows, {"a": 1})
 
 
-def test_accuracy_full(cases, viewer, tmp_path, suite):
+def test_accuracy_full(cases, viewer, tmp_path, suite, app_mod):
     # A typo in an expected page path should fail even if the query has no hits.
-    pages = {row["url"] for row in viewer.get("/search").context["results"]}
+    # The blank results page omits shortcuts that require a complete phrase.
+    state = viewer.get("/search").context["request"].state
+    pages = {row["url"] for row in app_mod.search_index_for(state.user, state.is_chief, state.records_access)}
     assert all(c["url"] in pages or c["url"].startswith(("/people/", "/travel/f/"))
                or re.fullmatch(r"/documents/\d+", c["url"])
                for c in cases.values())
