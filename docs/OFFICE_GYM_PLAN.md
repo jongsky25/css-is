@@ -2932,3 +2932,50 @@ These phone captures use synthetic accounts in Chromium at 390 × 844.
 | Pair record after a 5–3 win | Invitation on the other phone |
 | --- | --- |
 | ![The pair earned a rally star and made one cover and one Sync Drive](evidence/gym/live-partners.webp) | ![The invited player can join Tide or close the invitation](evidence/gym/live-partner-invite.webp) |
+
+## Live tactical play (phases 4A and 4B)
+
+### While your partner receives
+
+The three aim buttons turn into coverage calls on the non-receiving
+partner’s phone. Choose one or leave the controls alone. The current
+receiver always keeps the ball. The call applies to one opposing reply.
+
+| Call | What happens next | Risk |
+| --- | --- | --- |
+| Middle | Move in to intercept a middle ball at the net after the opening bounces. | A fast drive down your line forces a reach. A lob can go over you. |
+| Line | Stay back on your side. Your partner takes the middle. | A short ball makes you run forward. |
+| Switch | Trade responsibility for the sidelines for one exchange. | An immediate wide drive can catch the pair crossing. |
+| No call | Keep your individual Net or Back setting. The usual lane and middle rules decide the next receiver. | The other team can predict who takes the middle. |
+
+When the current hitter is taking their second consecutive turn for the
+team, the next rally ball already belongs to their partner. The call
+buttons stay off for that exchange. A call alone earns no XP, cover
+credit or chemistry. It never reserves another turn or changes a serve.
+
+### The opening three shots
+
+1. **Serve.** Choose Wide to pull the receiver toward the sideline, Body for
+   a quicker ball, or Down the T for a central bounce in the diagonal box.
+   The room closes selection 250 ms before launch. Skip it for the usual
+   automatic serve. The countdown, score and doubles rotation are unchanged.
+2. **Return.** The return still bounces. A return from near the T leaves
+   less open court than a return from the sideline.
+3. **Drop.** When the return comes deep, Dink becomes Drop for the receiving
+   player. Tap Drop or swipe down, then aim. Great and Perfect touches
+   land short and slow the exchange. Good and Weak float up for a smash.
+   Choose Net to advance behind it or stay Back. A powered shot keeps
+   its signature behavior. A drop cannot spend a banked Sync Drive.
+
+The room validates calls against the participant, match and current shot.
+A reconnect reissues the flight with its saved placement and coverage.
+The court records confirmed placement, drop outcome and positioning for
+replay. Solo, co-op and the separate Kitchen game keep their controls.
+
+| Serve placement | Partner coverage | Third-shot option |
+| --- | --- | --- |
+| ![Down the T selected during the countdown](evidence/gym/tactical-serve.webp) | ![The receiver’s partner calls Middle](evidence/gym/tactical-partner.webp) | ![Drop in place of Dink on a deep return](evidence/gym/tactical-drop.webp) |
+
+Chromium captures use synthetic players at 390 × 844. On phones, compare
+a point with no calls to one using Switch. Confirm the same receiver glows
+on both screens and try the wide reply before swapping partners.

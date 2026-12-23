@@ -186,6 +186,10 @@ function pickleLiveDoubles(me, people, artFor, post) {
   }
   const name = (m, id) => names[index(m, id)];
   const charged = m => m.chemistry[m.teams[near(m)][0]].links.length === 2;
+  function supportNet(m, hitter, guard) {
+    const helper = m.teams[index(m, hitter)].find(id => id !== hitter);
+    return guard === "middle" || (guard !== "line" && m.forward[helper]);
+  }
   function meter(position, m, id) {
     const node = $("gy-chem-" + position);
     const links = m.chemistry[id].links;
@@ -199,11 +203,13 @@ function pickleLiveDoubles(me, people, artFor, post) {
   function predict(m, lane, play) {
     const receiver = m.receivers[lane + 1];
     // Mirror the room's charge rule only for the immediate local flight.
-    const fire = charged(m) && !play.special && ["normal","drive"].includes(play.style) &&
+    const fire = charged(m) && !play.special && !play.drop && ["normal","drive"].includes(play.style) &&
       !["weak","save"].includes(play.quality);
-    const contact = pickleReturn({...m, net:m.forward[receiver]}, fire ? "drive" : play.style, play.quality, play.net);
+    const contact = pickleReturn({...m, net:m.forward[receiver]},
+      play.drop ? "drop" : fire ? "drive" : play.style, play.quality, play.net);
     if (fire) contact.special = "sync";
-    return {...contact, receiver:role(m, receiver), hitter:"bottom"};
+    return {...contact, receiver:role(m, receiver), hitter:"bottom", guard:m.signal,
+      supportNet:supportNet(m, me, m.signal)};
   }
   function cue(m) {
     const panel = $("gy-court-panel");
@@ -226,7 +232,7 @@ function pickleLiveDoubles(me, people, artFor, post) {
     $("gy-chem-top").hidden = $("gy-chem-bottom").hidden = true;
     $("gy-pairs-next").hidden = true;
   }
-  return {sync, open, view, together, promptPartner, entered, called, role, scores, name, same, charged, predict, cue, clear, pass:vote.pass,
+  return {sync, open, view, together, promptPartner, entered, called, role, scores, name, same, charged, predict, supportNet, cue, clear, pass:vote.pass,
     close:() => dialog.close(), blocked:id => !!state.call || entered(me) || entered(id)};
 }
 

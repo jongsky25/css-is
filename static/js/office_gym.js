@@ -63,7 +63,9 @@
         headers:{"Content-Type":"application/json"}, body:JSON.stringify(body)});
       const reply = await res.json();
       if (!res.ok) {
-        if (!shot || current()) say(reply.error, 2600);
+        if (action === "plan") {
+          if (current()) say("Automatic play · call closed", 900, true);
+        } else if (!shot || current()) say(reply.error, 2600);
         return false;
       }
       return true;
@@ -265,6 +267,7 @@
   }
   function endFlight() {
     clearTimeout(serveTimer);
+    clearPlan();
     court.stop();
   }
   function home() {
@@ -748,6 +751,40 @@
     $("gy-turn").textContent = "Match paused";
     say(message);
   }
+  // Only use the space of inactive shot buttons. A call is optional and
+  // applies to the next exchange, never to a receiver already in flight.
+  const planBar = $("gy-plan");
+  const serveTargets = ["wide", "body", "tee"];
+  const signals = {middle:"Partner in", line:"You take middle", switch:"Switch sides"};
+  let closeServe;
+  function clearPlan() {
+    clearTimeout(closeServe);
+    planBar.hidden = true;
+  }
+  function renderPlan() {
+    clearPlan();
+    if (!playing() || match.tempo == null || match.away.length || $("gy-live").hidden) return;
+    const left = -match.elapsed - (performance.now() - receivedAt);
+    const serving = match.rally === 0 && match.server === ME && left > 250;
+    if (!serving && !(match.teams && match.turn !== ME && pairs.same(match, match.turn, ME) &&
+        !match.cover_locked)) return;
+    const current = serving ? match.serve_aim : match.signal;
+    planBar.setAttribute("aria-label", serving ? "Optional serve placement" : "Call your coverage for the next ball");
+    for (const btn of planBar.children) {
+      btn.hidden = serveTargets.includes(btn.dataset.plan) !== serving;
+      btn.disabled = !!current;
+      btn.setAttribute("aria-pressed", String(current === btn.dataset.plan));
+    }
+    planBar.hidden = false;
+    if (serving) closeServe = setTimeout(clearPlan, left - 250);
+  }
+  for (const btn of planBar.children) btn.onclick = async () => {
+    if (planBar.hidden || btn.hidden || !playing()) return;
+    const {id, shot} = match;
+    for (const item of planBar.children) item.disabled = true;
+    if (!await post("plan", {match:id, shot, option:btn.dataset.plan}) &&
+        match?.id === id && match.shot === shot) renderPlan();
+  };
   let introducedMatch;
   function liveShot() {
     court.star.sync(match.energy?.[ME] ?? null);
@@ -757,6 +794,8 @@
       return;
     }
     const {id, shot, rally, turn, origin, lane, style, source, target, net, receiver_net} = match;
+    renderPlan();
+    if (match.signal && turn === ME) say(signals[match.signal], 850, true);
     if (shot === 1 && id !== introducedMatch && match.elapsed + performance.now() < receivedAt) {
       introducedMatch = id;
       sound.opening();
@@ -775,7 +814,8 @@
       rally, style, quality:match.quality, spin:match.spin, special:match.special, source, target, net, receiver_net,
       teamSave:match.team_save};
     if (match.tempo != null) {
-      Object.assign(ball, {tempo:match.tempo, running:match.running, soft_reset:match.soft_reset});
+      Object.assign(ball, {tempo:match.tempo, running:match.running, soft_reset:match.soft_reset,
+        drop:match.drop, serve_aim:match.serve_aim});
       if (!match.teams && !rally) court.serveStance(ball.from, ball.origin);
     }
     if (match.kitchen) Object.assign(ball, kitchen.flight(ball, match.kitchen));
@@ -783,6 +823,8 @@
       if (match.rotation) ball.lineup = replayLineup;
       ball.hitter = pairs.role(match, match.hitter);
       ball.receiver = pairs.role(match, turn);
+      ball.guard = match.guard;
+      ball.supportNet = pairs.supportNet(match, match.hitter, match.guard);
     }
     if (boss) {
       const partner = boss.player === bottomId() ? "bottom" : "partner";
@@ -791,8 +833,13 @@
     }
     // Record confirmed shots, including a local return whose animation already started.
     const incoming = highlights.latest();
-    highlights.record(ball);
-    const confirmed = match.teams ? {...match, hitter:ball.hitter, receiver:ball.receiver} : match;
+    const liveServe = match.tempo != null && !rally;
+    if (!liveServe) highlights.record(ball);
+    if (own && match.teams && predicted.guard !== ball.guard) {
+      court.confirmCoverage(ball.guard, ball.supportNet);
+      Object.assign(predicted, {guard:ball.guard, supportNet:ball.supportNet});
+    }
+    const confirmed = match.teams ? {...match, hitter:ball.hitter, receiver:ball.receiver, supportNet:ball.supportNet} : match;
     if (own && Object.keys(predicted).every(key => predicted[key] === confirmed[key])) {
       if (match.special === "sync") Object.assign(input.play, {special:"sync", style:"drive"});
       if (match.soft_reset) input.play.soft_reset = true;
@@ -824,6 +871,12 @@
         return;
       }
       $("gy-countdown").hidden = true;
+      if (liveServe) {
+        // A placement can arrive during the countdown. Capture the actual serve once.
+        ball.lane = match.lane * sign;
+        ball.serve_aim = match.serve_aim;
+        highlights.record(ball);
+      }
       // The receiving device always gets a full local timing window.
       court.launch({...ball, mine:turn === ME, syncReady:!!match.teams && turn === ME && pairs.charged(match),
         elapsed:turn === ME ? 0 : Math.max(0, elapsed), alreadyHit:own});
@@ -889,6 +942,7 @@
     cheerTimer = setTimeout(() => { cheerTimer = null; $("gy-cheer").disabled = false; }, 3200);
   };
   function clearLive() {
+    clearPlan();
     kitchen.reset();
     showdown.clear();
     rotation.clear();
@@ -1209,6 +1263,17 @@
       liveScore();
       court.reset(myPosition(match), !!match.kitchen);
       liveShot();
+    },
+    plan(ev) {
+      if (ev.match !== match?.id || ev.shot !== match.shot || match.away.length) return;
+      if (serveTargets.includes(ev.option)) {
+        match.serve_aim = ev.option;
+        match.lane = ev.lane;
+      } else {
+        match.signal = ev.option;
+        if (match.turn === ME && !$("gy-live").hidden) say(signals[ev.option], 850, true);
+      }
+      renderPlan();
     },
     cheer(ev) {
       if (ev.match !== match?.id) return;
