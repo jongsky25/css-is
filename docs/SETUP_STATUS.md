@@ -11,12 +11,14 @@ Weekly rivalry scores and partner covers live in existing browser records.
 Finding a replacement keeps the proposed positions, leaves the court
 available while waiting and asks everyone to confirm again.
 
-Across isolated development runs, 32 focused tests passed, including
+Across isolated development runs, 78 pickleball tests passed, including
 the Clutch decider, Monday rollover, fourth-seat timeout and Classic
-lineup on simulated phones. JavaScript syntax, Python compilation, vendor
-files, lock inputs, whitespace and the release note passed. The version
-dry run showed 13.19. See the review PR for the wider regression and CI
-results. Next, try a weekly decider and a replacement on physical phones.
+lineup on simulated phones. CI caught a missing Filipino announcement.
+After adding it, all 24 tour and announcement tests passed locally.
+JavaScript syntax, Python compilation, vendor files, lock inputs,
+whitespace and the release note passed. The dry run showed 13.19.
+See [PR #996](https://github.com/jongsky25/css-is/pull/996) for CI.
+Next, try a weekly decider and a replacement on physical phones.
 No shared preview or production release for phase 6. Availability windows
 and cross-device records with deletion controls remain separate follow-ups.
 
