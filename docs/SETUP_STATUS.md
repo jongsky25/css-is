@@ -1737,6 +1737,37 @@ The original motion test passed on WebKit and Chromium, and the compact
 map target test passed. The private preview below predates this CSS fix.
 Check the PR and its deployment workflow for the final release state.
 
+## UX review 40 — Period schedule and Annex C, December 23, 2026
+
+Branch `ux/work-arrangement-schedule` from `afe28eb9`, implementation
+`f1e6dbf4`. The [six-page comparison](design/work-arrangement-schedule.pdf)
+uses synthetic staff and filings. At `/work-arrangement/schedule`, the
+selected period leads. The page groups PDF and Excel downloads by date
+and explains the bureau-wide scope of Annex C. The files use the existing
+exporters. Coverage estimates include pending changes. Search and filing
+status filters affect only the roster. The English and Filipino tours
+explain the new controls.
+
+Admin No AWA forms show the effective period and the reason printed on
+Annex C. Historical rosters link to the current period. Success and
+validation feedback return to the selected roster. The approvals link
+follows the same eligibility check as the queue.
+
+214 targeted tests passed, including checks of the exported workbook
+and PDF. Another 199 passed in a temporary checkout with 37 prior UX
+branches. Application changes combined cleanly. Eleven overlapping
+status entries were retained locally. The Starlette test client
+deprecation warning remains. All five schedule tests passed again
+after refining the narrow chart.
+
+Checked 30 Chromium capture pairs at 320, 390, 768 and 1366 pixels,
+including dark mode and high contrast with large text. Verified the
+comparison controls at five widths, PDF page count, workspace doctor,
+Python compilation, JavaScript syntax, release note, lock inputs and
+whitespace. No physical phone acceptance, full release suite, shared
+preview change, merge or deployment. Next proposed feature is
+Who’s in the office today at `/work-arrangement/day`.
+
 ## Garden office through phase 10 — December 18, 2026
 
 [Draft #892](https://github.com/jongsky25/css-is/pull/892) stays on
