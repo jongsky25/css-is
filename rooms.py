@@ -1130,6 +1130,13 @@ def queue_when(res):
 _EMAIL_OK = __import__("re").compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 
 
+class GuestFieldError(RoomError):
+    """Give the guest form the field to focus without parsing validation messages."""
+    def __init__(self, field, message):
+        super().__init__(message)
+        self.field = field
+
+
 def request_external(conn, *, name, org, email, phone, title, day, slot_ids, consent, purpose=None,
                      attendees=None, modality="f2f", meals_requested=False, today=None):
     """A request from the public QR page. Same rules as a signed-in one (same-day room requests,
@@ -1137,15 +1144,15 @@ def request_external(conn, *, name, org, email, phone, title, day, slot_ids, con
     and at most three open requests per email address."""
     name, org, email, phone = (name or "").strip(), (org or "").strip(), (email or "").strip(), (phone or "").strip()
     if not consent:
-        raise RoomError("Please tick the box to agree to how your details are kept.")
+        raise GuestFieldError("consent", "Please tick the box to agree to how your details are kept.")
     if not name:
-        raise RoomError("Please tell us your name.")
+        raise GuestFieldError("name", "Please tell us your name.")
     if not email and not phone:
-        raise RoomError("Please give an email address or a phone number so we can reach you.")
+        raise GuestFieldError("email", "Please give an email address or a phone number so we can reach you.")
     if email and not _EMAIL_OK.match(email):
-        raise RoomError("That email address doesn't look right.")
+        raise GuestFieldError("email", "That email address doesn't look right.")
     if phone and sum(c.isdigit() for c in phone) < 7:
-        raise RoomError("That phone number doesn't look right.")
+        raise GuestFieldError("phone", "That phone number doesn't look right. Enter at least 7 digits.")
     if max(len(name), len(org), len(email), len(phone)) > 160 or len((title or "")) > 200 or len(purpose or "") > 600:
         raise RoomError("Something you typed is too long.")
     today = today or tz.today_local()
