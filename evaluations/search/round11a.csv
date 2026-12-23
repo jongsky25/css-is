@@ -1,101 +1,101 @@
-area,language,query,target,mobile,full
-Office,English,can you show my agenda for today please?,/calendar,0,0
-Office,Filipino,anong mga pulong ang nakatakda sa akin ngayon?,/calendar,0,0
-Office,Mixed,patingin naman ng meetings ko ngayong araw,/calendar,0,0
-Office,English,what are our most recent announcements?,/advisories,0,0
-Office,Filipino,pakitingin kung meron bang bagong pabatid,/advisories,0,0
-Office,Mixed,may bago bang office updates natin?,/advisories,0,0
-Office,English,I’d like to update my profile photo,/me,0,0
-Office,Filipino,puwede ko bang palitan ang aking larawan?,/me,0,0
-Office,Mixed,paano po magpalit ng profile photo?,/me,0,0
-Work,English,show my current work arrangement please,/work-arrangement,0,0
-Work,Filipino,ang aking iskedyul sa trabaho naman po,/work-arrangement,0,0
-Work,Mixed,where can I check ang work schedule ko?,/work-arrangement,0,0
-Work,English,can I submit my work schedule here?,/work-arrangement/file,0,0
-Work,Filipino,paano ko ihahain ang iskedyul sa trabaho?,/work-arrangement/file,0,0
-Work,Mixed,saan ko puwedeng ipasa ang work arrangement ko?,/work-arrangement/file,0,0
-Work,English,what tasks do I have left to complete?,/documents/actions?view=work,0,0
-Work,Filipino,patingin naman ng mga gawain ko na hindi pa tapos,/documents/actions?view=work,0,0
-Work,Mixed,open po ng list ng pending assignments ko,/documents/actions?view=work,0,0
-Documents,English,where do I track my papers in the office register?,/documents,0,0
-Documents,Filipino,saan ko po masusundan ang mga dokumento?,/documents,0,0
-Documents,Mixed,paki-track ang docs ko sa register,/documents,0,0
-Documents,English,any documents which require my review?,/documents/actions,0,0
-Documents,Filipino,ano pa ang mga papeles na kailangan ng aksyon?,/documents/actions,0,0
-Documents,Mixed,paki show ang mga documents na kailangan kong suriin,/documents/actions,0,0
-Reports,English,I need to check our activity evaluation results,/reports?type=2,0,0
-Reports,Filipino,tingnan ang mga marka sa aktibidad ng tanggapan,/reports?type=2,0,0
-Reports,Mixed,pakitingin ng event scores natin,/reports?type=2,0,0
-Reports,English,can you give a list of ratings for each team?,/dashboard/teams,0,0
-Reports,Filipino,paki tingnan ang mga marka ng bawat pangkat,/dashboard/teams,0,0
-Reports,Mixed,patingin ng scores ng bawat unit please,/dashboard/teams,0,0
-Reports,English,how many staff members took part in the survey?,/dashboard/participation,0,0
-Reports,Filipino,ilan sa ating mga kawani ang sumagot sa talatanungan?,/dashboard/participation,0,0
-Reports,Mixed,ilang staff ang nag fill out ng survey natin?,/dashboard/participation,0,0
-Reports,English,can you show the trends in our ratings?,/dashboard/trends,0,0
-Reports,Filipino,ipakita ang pagbabago sa ating mga marka,/dashboard/trends,0,0
-Reports,Mixed,paki show kung paano nagbago ang ratings natin,/dashboard/trends,0,0
-Attendance,English,who's on duty in our office today?,/work-arrangement/day,0,0
-Attendance,Filipino,paki tingnan kung sino-sino ang nasa tanggapan,/work-arrangement/day,0,0
-Attendance,Mixed,sino-sino ang onsite today sa office?,/work-arrangement/day,0,0
-Attendance,English,list employees working from home today please,/work-arrangement/day,0,0
-Attendance,Filipino,sino ang nasa bahay na nagtatrabaho ngayong araw?,/work-arrangement/day,0,0
-Attendance,Mixed,show me kung sino ang remote ngayon,/work-arrangement/day,0,0
-Attendance,English,how much of my wellness time is still available?,/wellness,0,0
-Attendance,Filipino,gaano pa karaming oras ng pahinga ang natitira sa akin ngayon?,/wellness,0,0
-Attendance,Mixed,remaining wellness hours ko po please,/wellness,0,0
-Attendance,English,I want to file a wellness break request,/wellness/apply,0,0
-Attendance,Filipino,paano ako hihiling ng oras para sa pahinga?,/wellness/apply,0,0
-Attendance,Mixed,paano po mag apply for a wellness break?,/wellness/apply,0,0
-Bookings,English,show me free conference rooms for today,/rooms,0,0
-Bookings,Filipino,may silid ba na bakante para sa pulong ngayon?,/rooms,0,0
-Bookings,Mixed,pakitingin kung may available na meeting room,/rooms,0,0
-Bookings,English,can you check my meeting room bookings please?,/rooms/mine,0,0
-Bookings,Filipino,patingin po ng mga silid na inireserba ko,/rooms/mine,0,0
-Bookings,Mixed,list ng rooms na booked ko,/rooms/mine,0,0
-Bookings,English,I'd like to order food for a meeting,/meals/new,0,0
-Bookings,Filipino,puwede ba akong magpahanda ng pagkain para sa pagpupulong?,/meals/new,0,0
-Bookings,Mixed,mag-order ng meals para sa pulong namin,/meals/new,0,0
-Bookings,English,I need to see the status of my meal requests,/meals/mine,0,0
-Bookings,Filipino,ano ang mga pagkain na hiniling ko?,/meals/mine,0,0
-Bookings,Mixed,check ang history ng meal orders ko,/meals/mine,0,0
-Expenses,English,my travel reimbursements please,/travel,0,0
-Expenses,Filipino,saan ko makikita ang mga gastos ko sa biyahe?,/travel,0,0
-Expenses,Mixed,list ng travel claims ko po,/travel,0,0
-Expenses,English,where can I obtain supplies for the office?,/supplies,0,0
-Expenses,Filipino,saan makakakuha ng gamit para sa ating tanggapan?,/supplies,0,0
-Expenses,Mixed,paki open ang supply request form,/supplies,0,0
-Documents,English,what paperwork needs my review today?,/documents/actions,0,0
-Documents,Filipino,anong mga dokumento ang dapat ko pang asikasuhin?,/documents/actions,0,0
-Documents,Mixed,papers na pending ang review ko,/documents/actions,0,0
-Work,English,open my to-do items,/documents/actions?view=work,0,0
-Work,Filipino,alin sa mga gawain ko ang hindi tapos?,/documents/actions?view=work,0,0
-Work,Mixed,pakita ng tasks ko na hindi pa tapos,/documents/actions?view=work,0,0
-Attendance,English,show me our staff in the office right now,/work-arrangement/day,0,0
-Attendance,Filipino,listahan ng mga kawani na nasa opisina ngayon,/work-arrangement/day,0,0
-Attendance,Mixed,pakitingin kung sino sa staff ang nasa office,/work-arrangement/day,0,0
-Office,Typo,cslendar,/calendar,0,0
-Expenses,Typo,supploes,/supplies,0,0
-Attendance,Typo,wellndss,/wellness,0,0
-Office,Typo,advisoriess,/advisories,0,0
-Office,Typo,profike,/me,0,0
-Records,Name,Diego Serrano,/people/{diego},0,0
-Records,Name,Dela Peña,/people/{alma},0,0
-Records,Name,De Guzman Leon,/people/{leon},0,0
-Records,Name,Robles Mila,/people/{mila},0,0
-Records,Name,Patricia Velasco,/people/{pat},0,0
-Records,Claim,TF-2610-0321,/travel/f/TF-2610-0321,0,0
-Records,Claim,tf-2610-0322,/travel/f/TF-2610-0322,0,0
-Records,Claim,South division consultations,/travel/f/TF-2610-0323,0,0
-Records,Claim,Mountain school orientation,/travel/f/TF-2610-0324,0,0
-Documents,Reference,BLHSD-IN-2025-000001,/documents/{doc1},0,0
-Documents,Reference,blhsd-in-2025-000002,/documents/{doc2},0,0
-Documents,Reference,BLHSD-IN-2025-000003,/documents/{doc3},0,0
-Documents,Reference,BLHSD-IN-2025-000004,/documents/{doc4},0,0
-Documents,Reference,BLHSD-IN-2025-000005,/documents/{doc5},0,0
-Records,Deadline,what do I have due today?,/travel/f/TF-2610-0003,0,0
-Records,Deadline,which travel claims are due tomorrow?,/travel/f/TF-2610-0004,0,0
-Records,Deadline,ano pa ang due sa susunod na linggo?,/travel/f/TF-2610-0006,0,0
-Records,Deadline,claims ko na due bukas,/travel/f/TF-2610-0004,0,0
-Records,Deadline,my travel claims due next week,/travel/f/TF-2610-0006,0,0
-Records,Deadline,mga claims na due ngayon,/travel/f/TF-2610-0003,0,0
+area,language,query,target,mobile,full,before_mobile,before_full
+Office,English,can you show my agenda for today please?,/calendar,1,1,1,1
+Office,Filipino,anong mga pulong ang nakatakda sa akin ngayon?,/calendar,1,1,1,1
+Office,Mixed,patingin naman ng meetings ko ngayong araw,/calendar,1,1,1,1
+Office,English,what are our most recent announcements?,/advisories,0,0,0,0
+Office,Filipino,pakitingin kung meron bang bagong pabatid,/advisories,1,1,0,0
+Office,Mixed,may bago bang office updates natin?,/advisories,1,1,1,1
+Office,English,I’d like to update my profile photo,/me,1,1,0,0
+Office,Filipino,puwede ko bang palitan ang aking larawan?,/me,1,1,1,1
+Office,Mixed,paano po magpalit ng profile photo?,/me,1,1,1,1
+Work,English,show my current work arrangement please,/work-arrangement,1,1,1,1
+Work,Filipino,ang aking iskedyul sa trabaho naman po,/work-arrangement,1,1,1,1
+Work,Mixed,where can I check ang work schedule ko?,/work-arrangement,1,1,1,1
+Work,English,can I submit my work schedule here?,/work-arrangement/file,0,0,0,0
+Work,Filipino,paano ko ihahain ang iskedyul sa trabaho?,/work-arrangement/file,0,0,0,0
+Work,Mixed,saan ko puwedeng ipasa ang work arrangement ko?,/work-arrangement/file,1,1,0,0
+Work,English,what tasks do I have left to complete?,/documents/actions?view=work,1,1,1,1
+Work,Filipino,patingin naman ng mga gawain ko na hindi pa tapos,/documents/actions?view=work,1,1,1,1
+Work,Mixed,open po ng list ng pending assignments ko,/documents/actions?view=work,0,0,0,0
+Documents,English,where do I track my papers in the office register?,/documents,1,1,1,1
+Documents,Filipino,saan ko po masusundan ang mga dokumento?,/documents,1,1,1,1
+Documents,Mixed,paki-track ang docs ko sa register,/documents,0,0,0,0
+Documents,English,any documents which require my review?,/documents/actions,1,1,1,1
+Documents,Filipino,ano pa ang mga papeles na kailangan ng aksyon?,/documents/actions,1,1,0,0
+Documents,Mixed,paki show ang mga documents na kailangan kong suriin,/documents/actions,1,1,1,1
+Reports,English,I need to check our activity evaluation results,/reports?type=2,1,1,1,1
+Reports,Filipino,tingnan ang mga marka sa aktibidad ng tanggapan,/reports?type=2,1,1,0,0
+Reports,Mixed,pakitingin ng event scores natin,/reports?type=2,1,1,0,0
+Reports,English,can you give a list of ratings for each team?,/dashboard/teams,1,1,0,0
+Reports,Filipino,paki tingnan ang mga marka ng bawat pangkat,/dashboard/teams,1,1,1,1
+Reports,Mixed,patingin ng scores ng bawat unit please,/dashboard/teams,1,1,0,0
+Reports,English,how many staff members took part in the survey?,/dashboard/participation,1,1,1,1
+Reports,Filipino,ilan sa ating mga kawani ang sumagot sa talatanungan?,/dashboard/participation,1,1,1,1
+Reports,Mixed,ilang staff ang nag fill out ng survey natin?,/dashboard/participation,1,1,1,1
+Reports,English,can you show the trends in our ratings?,/dashboard/trends,1,1,1,1
+Reports,Filipino,ipakita ang pagbabago sa ating mga marka,/dashboard/trends,1,1,1,1
+Reports,Mixed,paki show kung paano nagbago ang ratings natin,/dashboard/trends,1,1,0,0
+Attendance,English,who's on duty in our office today?,/work-arrangement/day,1,1,1,1
+Attendance,Filipino,paki tingnan kung sino-sino ang nasa tanggapan,/work-arrangement/day,1,1,0,0
+Attendance,Mixed,sino-sino ang onsite today sa office?,/work-arrangement/day,1,1,0,0
+Attendance,English,list employees working from home today please,/work-arrangement/day,1,1,1,1
+Attendance,Filipino,sino ang nasa bahay na nagtatrabaho ngayong araw?,/work-arrangement/day,1,1,1,1
+Attendance,Mixed,show me kung sino ang remote ngayon,/work-arrangement/day,1,1,0,0
+Attendance,English,how much of my wellness time is still available?,/wellness,1,1,1,1
+Attendance,Filipino,gaano pa karaming oras ng pahinga ang natitira sa akin ngayon?,/wellness,1,1,0,0
+Attendance,Mixed,remaining wellness hours ko po please,/wellness,1,1,1,1
+Attendance,English,I want to file a wellness break request,/wellness/apply,1,1,1,1
+Attendance,Filipino,paano ako hihiling ng oras para sa pahinga?,/wellness/apply,1,1,1,1
+Attendance,Mixed,paano po mag apply for a wellness break?,/wellness/apply,1,1,1,1
+Bookings,English,show me free conference rooms for today,/rooms,1,1,1,1
+Bookings,Filipino,may silid ba na bakante para sa pulong ngayon?,/rooms,1,1,1,1
+Bookings,Mixed,pakitingin kung may available na meeting room,/rooms,1,1,1,1
+Bookings,English,can you check my meeting room bookings please?,/rooms/mine,1,1,1,1
+Bookings,Filipino,patingin po ng mga silid na inireserba ko,/rooms/mine,1,1,1,1
+Bookings,Mixed,list ng rooms na booked ko,/rooms/mine,1,1,1,1
+Bookings,English,I'd like to order food for a meeting,/meals/new,1,1,0,0
+Bookings,Filipino,puwede ba akong magpahanda ng pagkain para sa pagpupulong?,/meals/new,0,0,0,0
+Bookings,Mixed,mag-order ng meals para sa pulong namin,/meals/new,1,1,1,1
+Bookings,English,I need to see the status of my meal requests,/meals/mine,1,1,1,1
+Bookings,Filipino,ano ang mga pagkain na hiniling ko?,/meals/mine,1,1,1,1
+Bookings,Mixed,check ang history ng meal orders ko,/meals/mine,1,1,1,1
+Expenses,English,my travel reimbursements please,/travel,1,1,1,1
+Expenses,Filipino,saan ko makikita ang mga gastos ko sa biyahe?,/travel,1,1,1,1
+Expenses,Mixed,list ng travel claims ko po,/travel,1,1,1,1
+Expenses,English,where can I obtain supplies for the office?,/supplies,1,1,0,0
+Expenses,Filipino,saan makakakuha ng gamit para sa ating tanggapan?,/supplies,1,1,1,1
+Expenses,Mixed,paki open ang supply request form,/supplies,1,1,1,1
+Documents,English,what paperwork needs my review today?,/documents/actions,0,0,0,0
+Documents,Filipino,anong mga dokumento ang dapat ko pang asikasuhin?,/documents/actions,1,1,1,1
+Documents,Mixed,papers na pending ang review ko,/documents/actions,1,1,1,1
+Work,English,open my to-do items,/documents/actions?view=work,1,1,0,0
+Work,Filipino,alin sa mga gawain ko ang hindi tapos?,/documents/actions?view=work,1,1,0,0
+Work,Mixed,pakita ng tasks ko na hindi pa tapos,/documents/actions?view=work,1,1,1,1
+Attendance,English,show me our staff in the office right now,/work-arrangement/day,1,1,1,1
+Attendance,Filipino,listahan ng mga kawani na nasa opisina ngayon,/work-arrangement/day,1,1,1,1
+Attendance,Mixed,pakitingin kung sino sa staff ang nasa office,/work-arrangement/day,1,1,0,0
+Office,Typo,cslendar,/calendar,1,1,1,1
+Expenses,Typo,supploes,/supplies,1,1,1,1
+Attendance,Typo,wellndss,/wellness,1,1,1,1
+Office,Typo,advisoriess,/advisories,1,1,1,1
+Office,Typo,profike,/me,1,1,1,1
+Records,Name,Diego Serrano,/people/{diego},1,1,1,1
+Records,Name,Dela Peña,/people/{alma},1,1,1,1
+Records,Name,De Guzman Leon,/people/{leon},1,1,1,1
+Records,Name,Robles Mila,/people/{mila},1,1,1,1
+Records,Name,Patricia Velasco,/people/{pat},1,1,1,1
+Records,Claim,TF-2610-0321,/travel/f/TF-2610-0321,1,1,1,1
+Records,Claim,tf-2610-0322,/travel/f/TF-2610-0322,1,1,1,1
+Records,Claim,South division consultations,/travel/f/TF-2610-0323,1,1,1,1
+Records,Claim,Mountain school orientation,/travel/f/TF-2610-0324,1,1,1,1
+Documents,Reference,BLHSD-IN-2025-000001,/documents/{doc1},1,1,1,1
+Documents,Reference,blhsd-in-2025-000002,/documents/{doc2},1,1,1,1
+Documents,Reference,BLHSD-IN-2025-000003,/documents/{doc3},1,1,1,1
+Documents,Reference,BLHSD-IN-2025-000004,/documents/{doc4},1,1,1,1
+Documents,Reference,BLHSD-IN-2025-000005,/documents/{doc5},1,1,1,1
+Records,Deadline,what do I have due today?,/travel/f/TF-2610-0003,1,1,1,1
+Records,Deadline,which travel claims are due tomorrow?,/travel/f/TF-2610-0004,1,1,0,0
+Records,Deadline,ano pa ang due sa susunod na linggo?,/travel/f/TF-2610-0006,1,1,0,0
+Records,Deadline,claims ko na due bukas,/travel/f/TF-2610-0004,1,1,0,0
+Records,Deadline,my travel claims due next week,/travel/f/TF-2610-0006,1,1,1,1
+Records,Deadline,mga claims na due ngayon,/travel/f/TF-2610-0003,1,1,0,0
