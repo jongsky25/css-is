@@ -1,0 +1,75 @@
+#awa { container-type:inline-size; scroll-margin-top:6.5rem; overflow-wrap:anywhere; }
+#awa [hidden], .aq-results:empty { display:none; }
+#awa :focus-visible { outline:3px solid var(--accent); outline-offset:3px; }
+.aq-header, .aq-receipt, .aq-tools, .aq-tools [role=group], .aq-person, .aq-request {
+  display:flex; flex-wrap:wrap; gap:.5rem; align-items:center;
+}
+.aq-header { justify-content:space-between; margin-bottom:.65rem; }
+.aq-header h2 { margin:0; font-size:1.2rem; }
+.aq-receipt { margin-bottom:1rem; gap:0 1rem; }
+.aq-header a, .aq-period, .aq-receipt a { display:inline-flex; align-items:center; gap:.35rem; min-height:44px; font-size:.91rem; font-weight:600; }
+.aq-help, .aq-results { margin:.1rem 0 .85rem; color:var(--ink-soft); font-size:.92rem; }
+.aq-tools { margin-bottom:.9rem; }
+.aq-tools button, .aq-actions summary, .aq-actions button {
+  display:flex; justify-content:center; align-items:center; gap:.35rem; min-height:44px;
+  font:inherit; font-weight:650; font-size:.91rem; padding:.5rem .8rem; cursor:pointer;
+  border:1px solid var(--line-strong); border-radius:var(--r2); background:var(--surface); color:var(--ink);
+}
+.aq-tools button[aria-pressed=true], .aq-approve:not([open]) summary, .aq-approve button {
+  background:var(--accent); color:var(--on-accent); border-color:var(--accent);
+}
+.aq-tools button:hover, .aq-actions summary:hover, .aq-actions button:hover { text-decoration:underline; }
+.aq-tools input, .aq-tools select, .aq-actions textarea {
+  font:inherit; min-height:44px; width:100%; padding:.55rem .7rem;
+  border:1px solid var(--line-strong); border-radius:var(--r2); background:var(--surface); color:var(--ink);
+}
+.aq-tools input, .aq-tools select { flex:1 1 13rem; min-width:0; max-width:18rem; }
+.aq-tools select { margin-left:auto; }
+.aq-item {
+  display:grid; grid-template-columns:minmax(0,1fr) minmax(17rem,1fr) minmax(14rem,28%); gap:1rem;
+  padding:1.1rem 0; border-top:1px solid var(--line); scroll-margin-top:6.5rem; font-size:.95rem;
+}
+.aq-item:target { border-left:4px solid var(--accent); padding-left:.75rem; background:var(--surface-2); }
+.aq-person { gap:.12rem .6rem; }
+.aq-person h3 { font-size:1.12rem; line-height:1.3; margin:0; }
+.aq-person span, .aq-filed { color:var(--ink-soft); font-size:.87rem; }
+.aq-request { font-size:.94rem; }
+.aq-request span { background:var(--accent-bg); color:var(--accent-ink); border-radius:var(--r2);
+  font-size:.86rem; font-weight:700; padding:.14rem .5rem; }
+.aq-old, .aq-note { font-size:.92rem; color:var(--ink-soft); margin:0 0 .4rem; }
+.aq-note { margin:.25rem 0 0; }
+.aq-week, .aq-warning {
+  background:var(--accent-bg); border-left:3px solid var(--accent); color:var(--ink);
+  padding:.55rem .7rem; margin:.55rem 0 0; font-size:.91rem;
+}
+.aq-week a { display:block; margin-top:.35rem; }
+.aq-warning { background:var(--amber-bg); border-color:var(--amber); font-weight:600; margin:0 0 .55rem; }
+.aq-warning.aq-empty { background:var(--red-bg); border-color:var(--red); }
+.aq-actions p { margin:.3rem 0 0; color:var(--ink-soft); }
+.aq-actions { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); align-content:start; gap:.5rem; }
+.aq-filed { margin-top:.45rem; text-align:center; }
+.aq-actions summary::-webkit-details-marker { display:none; }
+.aq-actions details:not([open]) summary span:nth-child(2), .aq-actions details[open] summary span:first-child,
+.aq-actions:has(details[open]) details:not([open]) { display:none; }
+.aq-deny:not([open]) summary, .aq-deny button { color:var(--red); }
+.aq-deny button { border-color:var(--red); }
+.aq-actions details[open] {
+  grid-column:1/-1; padding:.7rem; border:1px solid var(--line); border-radius:var(--r2); background:var(--surface-2);
+}
+.aq-actions form, .aq-actions label { display:block; margin-top:.7rem; }
+.aq-actions textarea { display:block; resize:vertical; margin:.32rem 0 .75rem; }
+.aq-actions button { width:100%; }
+@container (max-width:51rem) {
+  .aq-item { grid-template-columns:minmax(0,1fr); gap:.6rem; }
+}
+@container (max-width:40rem) {
+  .aq-tools [role=group] { width:100%; gap:.3rem; }
+  .aq-tools button { flex:auto; padding:.4rem .3rem; }
+  .aq-tools input, .aq-tools select { max-width:none; }
+}
+@media (max-width:540px) {
+  #awa.panel { padding:.95rem; }
+  .aq-header { gap:0; }
+}
+/* Keep feedback available at the end of the page when requests are present. */
+body:has(.aq-item) .sf-float { position:static; margin:1rem 1rem 1rem auto; }

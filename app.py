@@ -18502,7 +18502,7 @@ async def work_arrangement_decide(request: Request, wa_id: int):
         except PermissionError:
             return _wa_forbid(request)
         except ValueError as e:
-            return RedirectResponse(_inbox_url("awa", err=str(e)), status_code=303)
+            return RedirectResponse(_inbox_url("awa", err=str(e), queue="awa"), status_code=303)
         _audit(request, conn, f"work_arrangement_{row['status']}",
                target_type="work_arrangement", target_id=wa_id,
                summary=(f"{row['status']} {row['person_name']}'s "
