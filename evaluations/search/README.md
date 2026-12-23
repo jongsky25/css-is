@@ -7,6 +7,60 @@ Some phrases exercise known aliases, and others use natural wording, typos,
 names, claim numbers or deadlines. The set is deliberately curated and does
 not estimate the success rate of staff searches.
 
+## Seventh through ninth comparisons with fresh phrases
+
+On the final [100 new phrases](round9.csv), the intended destination
+ranked first **97/100 on both interfaces**, meeting the 95/100 target.
+The [previous ten misses](round6.csv), including the surname-first staff
+lookup, now all rank first. The original round six scores remain intact.
+
+Each row compares the same 100 phrases on the baseline and on the first
+implementation tested with that set. Only the ninth set was new to the
+final implementation. Keep the earlier scores separate from retests.
+
+| First test | Mobile search | Full results |
+| --- | ---: | ---: |
+| [Round 7](round7.csv) | 76 → 90 | 77 → 90 |
+| [Round 8](round8.csv) | 64 → 93 | 65 → 93 |
+| [Round 9](round9.csv) | 62 → 97 | 63 → 97 |
+
+The first two sets fell short. The seventh exposed problems with phrasing
+around the office register, open work and ordering meals. The eighth
+highlighted shared meetings, survey participation and questions about
+travel expenses. After the follow-ups, **all 300 queries across rounds
+six through eight** rank first on both interfaces. The regression tests
+require that result and preserve the original ranks in each CSV.
+
+The final set scored 29/30 in English, 28/30 in Filipino and 30/30 in
+Taglish. All four spelling cases, four names and two claim lookups ranked
+first. Three intended links were missing on both interfaces.
+
+- “gaano pa karaming oras ng pahinga ang natitira sa akin?” for `/wellness`
+- “are there any papers that need my attention?” for `/documents/actions`
+- “tingnan kung sino ang pumasok sa ating opisina” for `/work-arrangement/day`
+
+### Method for rounds seven through nine
+
+| Round | Search implementation | Phrases and targets frozen before scoring |
+| --- | --- | --- |
+| 7 | `0d19390c` | `45622d27` |
+| 8 | `f3641584` | `f51bb6e4` |
+| 9 | `b46337a6` | `6d043e10` |
+
+The baseline was `06aba4ac` with the matching test harness and synthetic
+fixtures copied into an isolated checkout. Each set covered the same 30
+tasks in the three languages plus ten spelling and record lookups.
+All 1,177 phrases are distinct after case, punctuation, space and
+underscore normalization. Tasks and destinations can recur.
+
+Tests used seed 311, a synthetic staff viewer and SQLite. Mobile counted
+selectable results including Ask in touch-enabled Chromium after lookup.
+Full results counted the first page including spelling suggestions.
+No AI answer was requested. Both interfaces passed the four access
+probes. The same author knew the rules and wrote the cases. These scores
+measure link placement on curated phrases. Live staff success and task
+completion remain unmeasured.
+
 ## Sixth comparison with fresh phrases
 
 On [100 previously unused queries](round6.csv), the intended destination
@@ -593,18 +647,21 @@ run=$(mktemp -d)
 .venv/bin/python scripts/search_accuracy.py "$run/tests" --suite round4 --output "$run/round4.csv"
 .venv/bin/python scripts/search_accuracy.py "$run/tests" --suite round5 --output "$run/round5.csv"
 .venv/bin/python scripts/search_accuracy.py "$run/tests" --suite round6 --output "$run/round6.csv"
+.venv/bin/python scripts/search_accuracy.py "$run/tests" --suite round7 --output "$run/round7.csv"
+.venv/bin/python scripts/search_accuracy.py "$run/tests" --suite round8 --output "$run/round8.csv"
+.venv/bin/python scripts/search_accuracy.py "$run/tests" --suite round9 --output "$run/round9.csv"
 ```
 
-The tests run the ten sets in separate fixtures to stay within the search
+The tests run the thirteen sets in separate fixtures to stay within the search
 rate limit. The first report uses the development set by default. The second
 compares the unfamiliar phrases with their first measured ranks on `f81fd18f`.
 The third uses the original ranks for the four-page comparison. The fourth
 uses the eleven-page comparison baseline for reports, attendance and bookings.
 The fifth uses the first candidate ranks for the fresh comparison as its
 regression baseline. For this set, `main_mobile` and `main_full` preserve
-the earlier main ranks for each query. The last five use the candidate
+the earlier main ranks for each query. The last eight use the candidate
 ranks from their respective comparisons and preserve earlier branch ranks in
-`before_mobile` and `before_full`. For the first five sets and rounds three through five,
+`before_mobile` and `before_full`. For the first five sets and rounds three through eight,
 the tests also require every link to remain first.
 
 Each report prints results by area and query group. Each CSV row includes the

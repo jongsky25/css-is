@@ -31,7 +31,7 @@ def cases(deadlines, suite):
            for key, name in (("mira", "Mira Luntian"), ("paolo", "Paolo Silangan"))}
     owner = st.get_admin_user(deadlines, "admin@test.local")["id"]
     filing(deadlines, owner, ref_code=PRIVATE, act_title="Cobalt retreat")
-    if suite in ("fresh", "round2", "round3", "round4", "round5", "round6"):
+    if suite == "fresh" or suite.startswith("round"):
         if suite == "fresh":
             people = {"bea": "Bea Del Rosario", "joel": "Joel De Leon",
                       "iris": "Iris Rivera", "toni": "Toni Rivera"}
@@ -58,11 +58,28 @@ def cases(deadlines, suite):
                       "elsa": "Elsa San Miguel", "jun": "Jun Bautista"}
             start = 181
             titles = ("Regional budget forum", "Field operations planning")
-        else:
+        elif suite == "round6":
             people = {"celine": "Celine Delos Reyes", "raul": "Raul Cortez",
                       "pilar": "Pilar De Castro", "anton": "Anton Luna"}
             start = 201
             titles = ("Field visits workshop", "Operations review seminar")
+        elif suite == "round7":
+            people = {"marco": "Marco Delos Santos", "lina": "Lina Padilla",
+                      "celia": "Celia De Vera", "ariel": "Ariel Ramos"}
+            start = 221
+            titles = ("Planning coordination day", "Budget review session")
+        elif suite == "round8":
+            people = {"nina": "Nina Delas Alas", "tom": "Tom Diaz",
+                      "luis": "Luis De Ocampo", "belen": "Belen Flores"}
+            start = 241
+            titles = ("School visits briefing", "Curriculum planning session")
+        elif suite == "round9":
+            people = {"emma": "Emma Delos Cruz", "nora": "Nora Pascual",
+                      "leo": "Leo De Jesus", "daniel": "Daniel Mendoza"}
+            start = 261
+            titles = ("Math training seminar", "School leadership forum")
+        else:
+            raise ValueError(f"Missing search fixtures for {suite}")
         for key, name in people.items():
             ids[key] = seed(deadlines, name, key + "@example.test")
         viewer_id = st.get_admin_user(deadlines, "viewer@test.local")["id"]
@@ -91,7 +108,8 @@ def record(surface, cases, results, tmp_path, suite):
     assert not losses, losses
     # Keep historical first-run ranks in the CSVs, and protect the gains
     # made since then on the sets where every target now ranks first.
-    if suite in ("development", "holdout", "pages", "services", "fresh", "round3", "round4", "round5"):
+    if suite in ("development", "holdout", "pages", "services", "fresh",
+                 "round3", "round4", "round5", "round6", "round7", "round8"):
         assert not {query: rank for query, rank in ranks.items() if rank != 1}
 
 
@@ -99,24 +117,17 @@ def test_holdout_is_distinct_and_language_tasks_are_matched():
     def key(row):
         return re.sub(r"[\W_]+", "", row["query"].casefold())
 
-    development = load_cases()
-    holdout = load_cases("holdout")
-    seen = {key(r) for r in development}
-    fresh = load_cases("fresh")
-    round2 = load_cases("round2")
-    round3 = load_cases("round3")
-    round4 = load_cases("round4")
-    round5 = load_cases("round5")
-    round6 = load_cases("round6")
-    for rows, count in ((holdout, 104), (load_cases("pages"), 24),
-                        (load_cases("services"), 33), (fresh, 104), (round2, 100), (round3, 100),
-                        (round4, 100), (round5, 100), (round6, 100)):
+    counts = {"development": 112, "holdout": 104, "pages": 24, "services": 33, "fresh": 104}
+    seen = set()
+    for name in SUITES:
+        rows = load_cases(name)
         queries = {key(r) for r in rows}
-        assert len(queries) == len(rows) == count
-        assert queries.isdisjoint(seen)
+        assert len(queries) == len(rows) == counts.get(name, 100), name
+        assert queries.isdisjoint(seen), name
         seen.update(queries)
-    for rows, count in ((holdout, 28), (fresh, 28), (round2, 30), (round3, 30),
-                        (round4, 30), (round5, 30), (round6, 30)):
+        if name not in ("holdout", "fresh") and not name.startswith("round"):
+            continue
+        count = 30 if name.startswith("round") else 28
         tasks = [[(r["area"], r["target"]) for r in rows if r["language"] == language]
                  for language in ("English", "Filipino", "Mixed")]
         assert len(tasks[0]) == count and tasks[0] == tasks[1] == tasks[2]
