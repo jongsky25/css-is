@@ -260,7 +260,7 @@ TOURS = {
         ("Piliin ang gustong makita",
          "Ipinapakita ng My next steps ang mga dokumentong naghihintay sa iyo. Ipinapakita ng Mentions kung saan ka na-tag. Nakalista sa Shared work ang mga work task mo. May sariling listahan din dito ang mga director at division head."),
         ("Paliitin ang listahan",
-         "Ipakita lang ang mga hakbang na ready para sa iyo, naghihintay sa iba o kailangang tingnan. I-tick ang Overdue only para makita ang late, saka i-tap ang Apply filters."),
+         "Ipakita lang ang mga hakbang na ready para sa iyo, naghihintay sa iba o kailangang tingnan. Piliin ang Overdue only para makita ang mga atrasado. Sa My next steps, puwede ring piliin ang ngayong araw, bukas o ngayong linggo. I-tap ang Apply filters."),
         ("Ang shared work mo",
          "Nakalista sa Needs my action ang mga work task at desisyong naghihintay sa iyo. Nakalista sa Waiting for review ang mga naipasa mo. Buksan ang card para makita ang susunod na hakbang."),
     ],

@@ -2,7 +2,8 @@
 
 [PR #985](https://github.com/jongsky25/css-is/pull/985) merged as `b15ce301`
 and [deployed 13.16](https://github.com/jongsky25/css-is/actions/runs/51243746800).
-The follow-up on `feat/search-review-recovery` adds dated personal document
+[PR #990](https://github.com/jongsky25/css-is/pull/990) on
+`feat/search-review-recovery` adds dated personal document
 steps, a weekday schedule, spelling tie handling, empty search recovery and
 a category-only download in Admin → UX Insights. The three known misses
 now rank first, including the newly filtered destination for review today.
@@ -12,7 +13,11 @@ scored 250/300 on mobile and 251/300 in Full results before the follow-up
 in `36730bc7`. Neither met the 98% goal. This was a seeded synthetic sample.
 Preserve the first attempts separately from regression results. Local
 checks covered phone navigation, permissions, date boundaries, individual
-step deadlines, the half-month schedule boundary and the admin download.
+step deadlines, the half-month schedule boundary and the admin download. The 300 familiar
+requests scored 298/300 after fixes on both interfaces. A desktop Chromium
+Control+K retest matched every mobile first link and target rank. Two
+Linux WebKit checks passed. The old overdue browser journey now uses the
+deadline menu and still checks the legacy return URL and keyboard path.
 
 Closed 16 superseded search drafts while retaining the branches. [PR #934](https://github.com/jongsky25/css-is/pull/934)
 explicitly replaced #929–933. The commits for #938, #940, #942, #944, #946,

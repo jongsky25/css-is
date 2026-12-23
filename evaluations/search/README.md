@@ -43,7 +43,9 @@ in Full results. Both interfaces missed the same 49 other destinations.
 
 The scores in `732a23a8` predate the follow-up in `36730bc7`, which handles
 more requests about forms, schedules, reservations and report wording.
-Regression tests require 298/300 or better on the familiar set. Two
+Both interfaces scored 298/300 on the familiar set. A desktop Chromium
+retest at 1366 × 900 using Control+K matched every mobile first link and
+target rank. Regression tests require those gains to hold. Two
 Filipino requests have ambiguous targets. An assessment of work can mean
 an individual's performance or a report about activities. Office needs
 can cover more than supplies. Both remain ordinary searches and count
