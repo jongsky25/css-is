@@ -1,200 +1,172 @@
 {% extends "dash_layout.html" %}
-{% from "_components.html" import page_header, empty_state %}
+{% from "_components.html" import page_header, empty_state, flash %}
 {% block title %}Work arrangement schedule{% endblock %}
 {% block page_width %}full{% endblock %}
+{% block head %}
+<link rel="stylesheet" href="/static/css/arrangement-schedule.css?v={{ APP_VERSION }}">
+<script src="/static/js/arrangement_schedule.js?v={{ APP_VERSION }}" defer></script>
+{% endblock %}
+
+{% macro files(label, key, value) %}
+<div class="ws-files">
+  {% for ext, format in [('pdf', 'PDF'), ('xlsx', 'Excel')] %}
+  <a href="/work-arrangement/annex-c.{{ ext }}?{{ key }}={{ value }}" download
+     aria-label="Download Annex C for {{ label }} as {{ format }}">
+    <svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/>
+    </svg>{{ format }}
+  </a>
+  {% endfor %}
+</div>
+{% endmacro %}
+
 {% block content %}
-<style>
-  .panel { border:1px solid var(--line); background:var(--surface); border-radius:16px;
-           padding:1.2rem 1.4rem; margin-bottom:1.1rem; box-shadow:0 1px 3px rgba(20,30,50,.05); }
-  .periodbar { display:flex; align-items:center; gap:1rem; flex-wrap:wrap; margin-bottom:.4rem; }
-  .periodbar a { font-weight:700; text-decoration:none; }
-  .periodbar .now { font-size:1.15rem; font-weight:800; }
-  .deadline { color:var(--soft); font-size:.84rem; margin-bottom:1rem; }
-  .deadline.gone { color:var(--red); font-weight:700; }
-  .tiles { display:flex; gap:1.6rem; flex-wrap:wrap; margin-bottom:.4rem; }
-  .tile .n { font-size:1.7rem; font-weight:800; line-height:1.1; }
-  .tile .l { color:var(--soft); font-size:.78rem; text-transform:uppercase; letter-spacing:.04em; }
-  .tile .n.warn { color:var(--amber); }
-  .tile .n.bad { color:var(--red); }
-  .t { width:100%; border-collapse:collapse; }
-  .t td, .t th { padding:.5rem .6rem; border-bottom:1px solid var(--line); text-align:left;
-                 font-size:.92rem; }
-  .t th { color:var(--soft); font-size:.78rem; text-transform:uppercase; letter-spacing:.04em; }
-  .bar { height:10px; border-radius:999px; background:var(--bg); border:1px solid var(--line);
-         overflow:hidden; min-width:120px; }
-  .bar > span { display:block; height:100%; background:var(--accent); border-radius:999px; }
-  .bar > span.bad { background:var(--red); }
-  .pill { font-size:.72rem; font-weight:700; padding:.16rem .6rem; border-radius:999px;
-          border:1px solid var(--line); white-space:nowrap; }
-  .pill.warn       { color:var(--amber); border-color:var(--amber-ln); background:var(--amber-bg); }
-  .pill.empty      { color:var(--red); border-color:var(--red-ln); background:var(--red-bg); }
-  .pill.s-approved { color:var(--green); border-color:var(--green-ln); background:var(--green-bg); }
-  .pill.s-pending  { color:var(--amber); border-color:var(--amber-ln); background:var(--amber-bg); }
-  .pill.s-noawa    { color:var(--amber); border-color:var(--amber-ln); background:var(--amber-bg); }
-  .unfiled td { color:var(--soft); font-style:italic; }
-  .rowform { display:flex; gap:.35rem; align-items:center; }
-  .rowform input { font:inherit; font-size:.78rem; padding:.22rem .45rem; border:1px solid var(--line);
-                   border-radius:7px; background:var(--bg); color:var(--ink); width:150px; }
-  .rowform button { font:inherit; font-size:.75rem; font-weight:700; cursor:pointer;
-                    border:1px solid var(--line); background:var(--bg); color:var(--ink-soft);
-                    border-radius:999px; padding:.2rem .6rem; }
-  .btn { display:inline-block; font:inherit; font-weight:700; text-decoration:none; cursor:pointer;
-         border:1px solid var(--accent); background:var(--surface); color:var(--accent);
-         border-radius:10px; padding:.5rem 1rem; }
-  .dl { display:flex; gap:.6rem; flex-wrap:wrap; margin-top:.9rem; }
-  .legend { color:var(--soft); font-size:.78rem; line-height:1.4; margin-top:.9rem; }
-  .backbar { margin-bottom:1rem; display:flex; gap:.8rem; }
-  .panel.upcoming { border-color:var(--amber-ln); background:var(--amber-bg); }
-</style>
-
-{{ page_header("Work arrangement schedule",
-               "ANNEX C for one half-month period, and who that leaves on-site each weekday.") }}
-
-<div class="backbar">
-  <a href="/work-arrangement">← My work arrangement</a>
-  <a href="/work-arrangement/day">Who's in the office today</a>
-  {#-- A bureau-wide viewer reaches this page without being anyone's approver,
-       and a link that can only 403 is worse than no link. --#}
-  {% if is_chief %}<a href="/approvals#awa">Approvals queue</a>{% endif %}
-</div>
-
-{% if upcoming %}
-<div class="panel upcoming" data-tour="wa-sched-upcoming">
-  <b>{{ upcoming.period_label }} is being filed now</b> —
-  {{ upcoming.approved }} approved, {{ upcoming.pending }} waiting.
-  Approvals made this week are for that period, so they print on <em>its</em> ANNEX C,
-  not on {{ d.period_label }}'s below.
-  <div class="dl">
-    <a class="btn" href="/work-arrangement/schedule?period={{ upcoming.period_start }}">View {{ upcoming.period_label }}</a>
-    <a class="btn" href="/work-arrangement/annex-c.pdf?period={{ upcoming.period_start }}">ANNEX C (PDF) — {{ upcoming.period_label }}</a>
-    <a class="btn" href="/work-arrangement/annex-c.xlsx?period={{ upcoming.period_start }}">ANNEX C (Excel) — {{ upcoming.period_label }}</a>
-  </div>
-</div>
-{% endif %}
-
-<div class="panel" data-tour="wa-sched-summary">
-  <div class="periodbar">
-    <a href="/work-arrangement/schedule?period={{ prev_period }}">‹ earlier</a>
-    <span class="now">{{ d.period_label }}</span>
-    <a href="/work-arrangement/schedule?period={{ next_period }}">later ›</a>
-  </div>
-  <div class="deadline {{ 'gone' if d.deadline_passed }}">
-    {% if d.deadline_passed %}Filing closed {{ d.deadline_label }}{% else %}Filing closes {{ d.deadline_label }}{% endif %}
-  </div>
-
-  <div class="tiles">
-    <div class="tile">
-      <div class="n {{ 'warn' if d.filed < d.headcount }}">{{ d.filed }} of {{ d.headcount }}</div>
-      <div class="l">Filed</div>
+<div class="ws">
+  <header class="ws-heading">
+    {{ page_header("Work arrangement schedule") }}
+    <nav aria-label="Work arrangements">
+      <a href="/work-arrangement">My arrangement</a>
+      <a href="/work-arrangement/day">Today’s office</a>
+      {% if is_chief %}<a href="/approvals#awa">Approvals</a>{% endif %}
+    </nav>
+  </header>
+  <section class="ws-panel ws-summary" data-tour="wa-sched-summary" aria-labelledby="ws-period">
+    <div class="ws-periodbar">
+      <div>
+        <h2 id="ws-period">{{ d.period_label }}</h2>
+        <p>{% if reopened %}Filing reopened{% elif d.deadline_passed %}Filing closed {{ d.deadline_label }}{% else %}Filing deadline · {{ d.deadline_label }}{% endif %}</p>
+      </div>
+      <nav aria-label="Change period">
+        <a href="/work-arrangement/schedule?period={{ prev_period }}">‹ Earlier</a>
+        {% if d.period_start != default_period %}<a href="/work-arrangement/schedule">Current</a>{% endif %}
+        <a href="/work-arrangement/schedule?period={{ next_period }}">Later ›</a>
+      </nav>
     </div>
-    <div class="tile">
-      <div class="n">{{ d.approved }}</div><div class="l">Approved</div>
-    </div>
-    <div class="tile">
-      <div class="n {{ 'warn' if d.pending }}">{{ d.pending }}</div>
-      <div class="l">Waiting{% if d.deadline_passed and d.pending %} (past deadline){% endif %}</div>
-    </div>
-    {% if d.thinnest %}
-    <div class="tile">
-      <div class="n {{ 'bad' if d.thinnest.onsite <= 0 else ('warn' if d.thinnest.onsite <= 1) }}">
-        {{ d.thinnest.name }} · {{ d.thinnest.onsite }}</div>
-      <div class="l">Thinnest day (on-site)</div>
-    </div>
+    <dl class="ws-counts">
+      <div><dt>Filed</dt><dd>{{ d.filed }} of {{ d.headcount }}</dd></div>
+      <div><dt>Approved</dt><dd>{{ d.approved }}</dd></div>
+      <div><dt>Pending</dt><dd class="{{ 'ws-attention' if d.pending }}">{{ d.pending }}</dd></div>
+      <div><dt>Unfiled</dt><dd class="{{ 'ws-attention' if d.unfiled }}">{{ d.unfiled|length }}</dd></div>
+    </dl>
+    {% if d.deadline_passed and not reopened and d.pending %}
+    <p class="ws-attention">Approvals are still pending.</p>
     {% endif %}
-  </div>
+    <nav class="ws-jump" aria-label="Schedule sections">
+      <a href="#ws-download">Annex C</a><a href="#ws-coverage">Coverage</a><a href="#ws-roster">Roster</a>
+    </nav>
+  </section>
 
-  <div class="dl" data-tour="wa-sched-download">
-    <a class="btn" href="/work-arrangement/annex-c.xlsx?period={{ d.period_start }}">ANNEX C (Excel)</a>
-    <a class="btn" href="/work-arrangement/annex-c.pdf?period={{ d.period_start }}">ANNEX C (PDF)</a>
-    <a class="btn" href="/work-arrangement/annex-c.xlsx?month={{ d.period_start[:7] }}">Whole month, both halves (Excel)</a>
-  </div>
-</div>
+  <div class="ws-pair">
+    <section class="ws-panel" id="ws-download" data-tour="wa-sched-download" aria-labelledby="ws-files-title">
+      <h2 id="ws-files-title">Download Annex C</h2>
+      <p>Bureau-wide files show approved schedules and No AWA reasons. Other schedule cells stay blank.</p>
+      <div class="ws-download-row ws-selected">
+        <div><span>Selected period</span><strong>{{ d.period_label }}</strong></div>
+        {{ files(d.period_label, 'period', d.period_start) }}
+      </div>
+      {% if upcoming %}
+      <div class="ws-download-row" data-tour="wa-sched-upcoming">
+        <div>
+          <span>Next period</span>
+          <a href="/work-arrangement/schedule?period={{ upcoming.period_start }}" aria-label="View schedule for {{ upcoming.period_label }}">{{ upcoming.period_label }} →</a>
+          <span>{{ upcoming.approved }} approved · {{ upcoming.pending }} pending</span>
+        </div>
+        {{ files(upcoming.period_label, 'period', upcoming.period_start) }}
+      </div>
+      {% endif %}
+      <div class="ws-download-row">
+        <div><span>Whole month · Both halves</span><strong>{{ month_label }}</strong></div>
+        {{ files(month_label, 'month', d.period_start[:7]) }}
+      </div>
+    </section>
 
-<div class="panel" data-tour="wa-sched-coverage">
-  <h3 style="margin-top:0;">Coverage by weekday</h3>
-  <table class="t">
-    <thead><tr><th>Day</th><th>On-site</th><th>Off-site</th><th></th><th></th></tr></thead>
-    <tbody>
-    {% for t in d.totals %}
-      <tr>
-        <td>{{ t.name }}</td>
-        <td>{{ t.onsite }}</td>
-        <td>{{ t.offsite }}</td>
-        <td style="width:35%;">
+    <section class="ws-panel" id="ws-coverage" data-tour="wa-sched-coverage" aria-labelledby="ws-coverage-title">
+      <h2 id="ws-coverage-title">Coverage by weekday</h2>
+      {% if d.sections %}
+      <p>Estimates include pending changes and count unfiled staff as on-site. No AWA is excluded.</p>
+      <table class="ws-coverage">
+        <thead><tr><th scope="col">Day</th><th scope="col">On-site</th><th scope="col">Off-site</th></tr></thead>
+        <tbody>
+        {% for t in d.totals %}
           {% set total = t.onsite + t.offsite %}
-          <div class="bar"><span class="{{ 'bad' if t.onsite <= 0 }}"
-               style="width: {{ ((t.onsite / total * 100) if total else 0)|round(0, 'floor') }}%;"></span></div>
-        </td>
-        <td>
+          <tr class="{{ 'ws-low' if t.empty_sections or t.offsite > t.onsite }}">
+            <th scope="row">{{ t.name }}</th>
+            <td><div><meter aria-hidden="true" min="0" max="{{ total }}" value="{{ t.onsite }}"></meter><b>{{ t.onsite }}</b></div></td>
+            <td>{{ t.offsite }}</td>
+          </tr>
           {% if t.empty_sections %}
-            <span class="pill empty">nobody on-site: {{ t.empty_sections|join(", ") }}</span>
-          {% elif t.onsite and t.offsite > t.onsite %}
-            <span class="pill warn">more off than on</span>
+          <tr><td colspan="3" class="ws-alert">Nobody on-site in {{ t.empty_sections|join(', ') }} on {{ t.name }}.</td></tr>
           {% endif %}
-        </td>
-      </tr>
-    {% endfor %}
-    </tbody>
-  </table>
-  {% if d.unfiled %}
-  <p class="legend"><b>Not yet filed ({{ d.unfiled|length }}):</b> {{ d.unfiled|join(", ") }}</p>
-  {% endif %}
-  {% if d.noawa %}
-  <p class="legend"><b>{{ noawa_label }} ({{ d.noawa|length }}):</b> {{ d.noawa|join(", ") }} —
-  out of the counts above entirely, since they have no arrangement to be on-site or off-site under.</p>
-  {% endif %}
-</div>
+        {% endfor %}
+        </tbody>
+      </table>
+      {% if d.thinnest.onsite < d.totals|map(attribute='onsite')|max %}
+        <p class="ws-lowest">Fewest on-site · {{ d.totals|selectattr('onsite', 'eq', d.thinnest.onsite)|map(attribute='name')|join(', ') }} · {{ d.thinnest.onsite }}</p>
+      {% endif %}
+      {% else %}
+      <p>No staff in this view count toward section coverage for this period.</p>
+      {% endif %}
+    </section>
+  </div>
 
-<div class="panel" data-tour="wa-sched-roster">
-  <h3 style="margin-top:0;">ANNEX C — {{ d.period_label }}</h3>
-  {% if d.roster %}
-  <table class="t">
-    <thead><tr><th>No.</th><th>Name</th><th>Position</th><th>Division/Unit</th>
-               <th>Work Arrangement</th><th>Remarks</th><th>Status</th>
-               {% if is_admin %}<th>{{ noawa_label }}</th>{% endif %}</tr></thead>
-    <tbody>
-    {% for r in d.roster %}
-      <tr class="{{ '' if r.filed else 'unfiled' }}">
-        <td>{{ loop.index }}</td>
-        <td>{{ r.name }}</td>
-        <td>{{ r.position or "—" }}</td>
-        <td>{{ r.section or "—" }}</td>
-        <td>{{ r.arrangement or "—" }}</td>
-        <td>{{ r.remarks or "—" }}</td>
-        <td>
-          {% if r.noawa %}<span class="pill s-noawa">{{ noawa_label }}</span>
-          {% elif r.filed %}<span class="pill s-{{ r.status }}">{{ r.status }}</span>
-          {% else %}<span class="pill">not yet filed</span>{% endif %}
-        </td>
-        {% if is_admin %}
-        {# Admin can record a leave for someone who isn't logging in — the same
-           action the person can take for themselves. #}
-        <td>
-          {% if r.noawa %}
-          <form class="rowform" method="post" action="/work-arrangement/no-awa/remove">
-            <input type="hidden" name="user_id" value="{{ r.user_id }}">
-            <input type="hidden" name="back" value="/work-arrangement/schedule?period={{ d.period_start }}">
-            <button type="submit">Remove</button>
-          </form>
-          {% else %}
-          <form class="rowform" method="post" action="/work-arrangement/no-awa">
-            <input type="hidden" name="user_id" value="{{ r.user_id }}">
-            <input type="hidden" name="back" value="/work-arrangement/schedule?period={{ d.period_start }}">
-            <input type="text" name="remark" maxlength="200" required placeholder="reason">
-            <button type="submit">Mark</button>
-          </form>
-          {% endif %}
+  <section class="ws-panel" id="ws-roster" data-tour="wa-sched-roster" aria-labelledby="ws-roster-title">
+    {{ flash(msg=ok, err=err) }}
+    <h2 id="ws-roster-title">Roster · {{ d.period_label }}</h2>
+    {% if d.roster %}
+    <p>Approved schedules stay in effect while changes are pending. Filters affect only this roster.</p>
+    <div class="ws-tools" hidden>
+      <input type="search" placeholder="Name, position or unit" aria-label="Search by name, position or unit">
+      <select id="ws-status" aria-label="Filing status">
+        <option value="">All statuses ({{ d.roster|length }})</option>
+        <option value="approved">Approved ({{ d.approved }})</option>
+        <option value="pending">Pending ({{ d.pending }})</option>
+        <option value="unfiled">Not yet filed ({{ d.unfiled|length }})</option>
+        <option value="noawa">{{ noawa_label }} ({{ d.noawa|length }})</option>
+      </select>
+      <button type="button" hidden>Clear filters</button>
+    </div>
+    <p class="ws-results" role="status"></p>
+    {% if is_admin and d.period_start < calendar_period %}
+    <p>Past records are preserved. <a href="/work-arrangement/schedule?period={{ calendar_period }}#ws-roster">Manage No AWA for the current period</a></p>
+    {% endif %}
+    {% set can_tag = is_admin and d.period_start >= calendar_period %}
+    <table class="ws-table" aria-labelledby="ws-roster-title">
+      <thead><tr><th scope="col">No.</th><th scope="col">Employee</th><th scope="col">Division / unit</th>
+        <th scope="col">Arrangement</th><th scope="col">Remarks</th><th scope="col">Status</th>
+        {% if can_tag %}<th scope="col">{{ noawa_label }}</th>{% endif %}
+      </tr></thead>
+      <tbody>
+      {% for r in d.roster %}
+      <tr data-status="{{ r.status or 'unfiled' }}">
+        <td class="ws-index">{{ loop.index }}</td>
+        <th scope="row" class="ws-name">{{ r.name }}{% if r.position %}<span>{{ r.position }}</span>{% endif %}</th>
+        <td class="ws-unit">{{ r.section or '—' }}</td>
+        <td class="ws-type">{% if r.arrangement and not r.noawa %}<strong>{{ r.arrangement }}</strong> · {{ r.arrangement_label }}{% else %}—{% endif %}</td>
+        <td class="ws-remarks">{{ r.remarks or '—' }}</td>
+        <td class="ws-state"><span>{{ noawa_label if r.noawa else (r.status|capitalize if r.filed else 'not yet filed') }}</span></td>
+        {% if can_tag %}
+        <td class="ws-tag">
+          <details>
+            <summary>{{ 'Remove' if r.noawa else 'Mark' }} No AWA<span class="sr-only"> for {{ r.name }}</span></summary>
+            <form method="post" action="/work-arrangement/no-awa{{ '/remove' if r.noawa }}">
+              <input type="hidden" name="user_id" value="{{ r.user_id }}">
+              <input type="hidden" name="back" value="/work-arrangement/schedule?period={{ d.period_start }}">
+              <p>{% if r.noawa %}Remove No AWA for {{ r.name }} from {{ calendar_label }} onward.{% else %}Exclude {{ r.name }} from coverage starting {{ calendar_label }} and continuing until removed.{% endif %}</p>
+              {% if not r.noawa %}
+              <label>Reason shown on Annex C<input type="text" name="remark" maxlength="200" required></label>
+              {% endif %}
+              <button type="submit">{{ 'Confirm removal' if r.noawa else 'Save No AWA' }}</button>
+            </form>
+          </details>
         </td>
         {% endif %}
       </tr>
-    {% endfor %}
-    </tbody>
-  </table>
-  {% else %}
-  {{ empty_state("Nobody in view", "No accounts fall under your section for this period.", "🗓") }}
-  {% endif %}
-  <p class="legend">{{ legend }}</p>
-  <p class="legend">Only approved arrangements print on the downloaded annex. Anyone still
-  showing "not yet filed" is a blank row on the form — chase them before the deadline.</p>
+      {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    {{ empty_state("Nobody in view", "No accounts fall under your section for this period.", "🗓") }}
+    {% endif %}
+  </section>
 </div>
 {% endblock %}
