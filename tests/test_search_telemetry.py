@@ -183,3 +183,21 @@ def test_search_choices_are_ranked_without_inflating_the_search_count():
     assert stats["total"] == 3 and stats["empty"] == 1
     assert list(stats["selected"].items()) == [("People", 2), ("Pages", 1)]
     assert [c["category"] for c in stats["by_category"]] == ["People", "Travel"]
+
+
+def test_search_counts_download_contains_only_aggregate_categories(admin, viewer, conn):
+    assert _post(admin, [_ev("search", {"hits": 0, "category": "people"}),
+                         _ev("search", {"hits": 1, "category": "people"})]).status_code == 204
+    url = "/admin/ux-insights/handoff?fmt=search&days=7"
+    assert viewer.get(url, follow_redirects=False).status_code in (302, 303, 403)
+    response = admin.get(url)
+    assert response.headers["cache-control"] == "private, no-store"
+    assert "Office_Search_7d.json" in response.headers["content-disposition"]
+    data = response.json()
+    assert set(data) == {"window", "search"}
+    assert set(data["window"]) == {"days", "from", "to", "version"}
+    assert data["window"]["days"] == 7
+    assert data["search"] == {"by_category": [{"category": "People", "views": 2, "empty": 1}]}
+    assert admin.get(url + "&version=0.00").json()["search"]["by_category"] == []
+    page = admin.get("/admin/ux-insights?days=7")
+    assert "50.0%" in page.text and "days=7&amp;version=&amp;fmt=search" in page.text

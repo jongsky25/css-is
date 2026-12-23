@@ -755,3 +755,45 @@ def test_taglish_home_keeps_original_query_and_ask_option(grid_browser, app_mod,
         finally:
             context.close()
             conn.close()
+
+
+def test_phone_dated_steps_and_personal_work_week(grid_browser, app_mod, monkeypatch, tmp_path):
+    conn = st.connect(app_mod.DB)
+    st.set_setting(conn, "documents.enabled", "1")
+    conn.commit()
+    with live_app(app_mod.app) as base:
+        monkeypatch.setenv("CSS_BASE_URL", base)
+        context = context_for(grid_browser, conn, base, service_workers="block", has_touch=True)
+        try:
+            page = context.new_page()
+            page.set_viewport_size({"width": 390, "height": 844})
+            page.goto(base + "/")
+            for query, path, selector, image in [
+                ("What paperwork needs my review today?", "/documents/actions?deadline=today",
+                 "#step-deadline", "steps"),
+                ("Work arrangement ko this week", "/work-arrangement", ".wa-week", "week"),
+            ]:
+                _open_palette(page)
+                field = page.locator("#cmdkInput")
+                field.fill(query)
+                field.press("Enter")
+                expect(page).to_have_url(base + path)
+                control = page.locator(selector)
+                expect(control).to_be_visible()
+                control.scroll_into_view_if_needed()
+                for width in (320, 390, 1024, 390):
+                    page.set_viewport_size({"width": width, "height": 844})
+                    assert control.evaluate("e => e.getBoundingClientRect().right <= innerWidth")
+                    assert control.evaluate("e => e.scrollWidth <= e.clientWidth + 1")
+                page.screenshot(path=str(tmp_path / (image + ".png")))
+                if image == "steps":
+                    expect(control).to_have_value("today")
+                    control.select_option("week")
+                    page.get_by_role("button", name="Apply filters").tap()
+                    expect(page.locator("#step-deadline")).to_have_value("week")
+                    assert parse_qs(urlsplit(page.url).query)["deadline"] == ["week"]
+                else:
+                    expect(control.locator("time")).to_have_count(5)
+        finally:
+            context.close()
+            conn.close()

@@ -4730,12 +4730,25 @@ def ux_insights_handoff(request: Request, days: int = UI_INSIGHTS_WINDOW_DAYS_DE
     is audited like the Spot Feedback XLSX export, and is strictly MORE private
     than what's stored (user ids dropped, sessions pseudonymized)."""
     days = max(1, min(days, 365))
-    fmt = fmt if fmt in ("md", "json") else "md"
+    fmt = fmt if fmt in ("md", "json", "search") else "md"
     conn = get_conn()
     try:
         since = (_now_local() - timedelta(days=days)).isoformat(timespec="seconds")
         until = _now_local().isoformat(timespec="seconds")
         events = st.list_ui_events(conn, since=since, until=until, version=version, limit=None)
+        if fmt == "search":
+            # Use a positive list even for legacy events. No free text,
+            # selections, session identifiers or individual events leave here.
+            labels = set(search_sources.category_options("all").values())
+            counts = [dict(category=c["category"], views=c["views"], empty=c["empty"])
+                      for c in ui_tel.search_stats(events)["by_category"] if c["category"] in labels]
+            _audit(request, conn, "export", target_type="ui_event", target_id="search",
+                   summary=f"Exported search category counts ({days} days, {len(counts)} categories).")
+            return JSONResponse({
+                "window": {"days": days, "from": since, "to": until, "version": version},
+                "search": {"by_category": counts},
+            }, headers={"Cache-Control": "private, no-store",
+                        "Content-Disposition": f'attachment; filename="Office_Search_{days}d.json"'})
         feedback = st.list_spot_feedback(conn)
         retention_days = int(st.get_setting(
             conn, "ui_telemetry_retention_days", str(ret.UI_EVENT_RETENTION_DAYS_DEFAULT)))

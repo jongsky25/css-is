@@ -110,9 +110,24 @@ so these shortcuts leave such requests to ordinary search.
 form. **How much wellness time remains for me?** opens Wellness.
 Search only offers a page already available to that account.
 
-Adding **today** to a review request leaves it in ordinary search.
-My next steps has no today-only filter. For work with an explicit due
-date, try **documents due today**.
+**What paperwork needs my review today?** opens My next steps with
+**Due today** selected. The date refers to each step's deadline. The same
+page offers tomorrow, this week (Monday through Sunday in Manila), overdue
+and all dates. It keeps the filter through pagination and the return link
+from a record. A contribution uses its own deadline when set. Undated
+steps stay out of dated views. The division and shared work queues keep
+their own filters. **Documents due today** still searches records directly.
+
+**Work arrangement ko this week** opens the employee's schedule. The
+weekday list uses the approved filing in force for each day, including
+weeks that cross a filing boundary. A pending change does not replace an
+approved arrangement. Next week and requests about other people are
+outside this shortcut.
+
+A bare misspelling such as **documetns** offers the document register
+first among equally close title suggestions. **My documetns** still
+prefers personal document steps. The suggestions retain their spelling
+labels and never earn a Best match badge.
 
 The letter in **team A** is a unit label. Search keeps that qualifier
 instead of promoting the general team report. Questions about current
@@ -299,13 +314,13 @@ Record search checks relevance before the five-row live limit and the twenty-row
 
 Personal travel, work, inbox, meal, supply request and approval results also prioritize exact references and titles. The catalog ranks item codes and descriptions in its own query. Personal document steps keep their deadline order. The live API reserves room for strong matches when the combined results exceed 30. A tie at the top still suppresses the **Best match** label. Date and approval shortcuts retain their existing queue order.
 
-When there are no matches, **Search all categories** removes the category filter and keeps the text and current scope. From CSS this still searches only CSS. **Edit search** returns to the query. For short, multiword text searches, up to two buttons offer individual words you typed. The live API returns only word positions in `X-Search-Word-Indexes`. Suggestions use no candidate records and make no extra requests until chosen. A query containing digits or punctuation does not produce word buttons. The full results page offers equivalent links with JavaScript disabled.
+When there are no matches, **Search all categories** removes the category filter and keeps the text and current scope. From CSS this still searches only CSS. **Edit search** returns to the query. For short text searches, up to two buttons offer individual words you typed. For longer phrases you can also retry the two words together, in the original order. These options stay available alongside Ask. The live API returns only word positions in `X-Search-Word-Indexes`. Suggestions use no candidate records and make no extra requests until chosen. Search tolerates one final question mark. Digits and other punctuation suppress word buttons. The full results page offers equivalent links with JavaScript disabled.
 
 **Try again** repeats a failed or partial search. Rate limits keep the wait message and a genuinely empty personal queue keeps its own explanation.
 
 ## Measuring search outcomes
 
-In **Admin → UX Insights**, use **Searches with no results** to identify categories worth investigating. Read each empty count alongside its total. A category with one empty view out of one tells you little. Check common staff tasks with synthetic examples before changing ranking or aliases.
+In **Admin → UX Insights**, use **Searches with no results** to identify categories worth investigating. Read each empty count alongside its total. Choose **Download search counts (JSON)** to review the selected window and version separately. This audited, admin-only file contains the date window, version filter, category names, total views and empty counts. It excludes individual events, names, queries, identifiers, feedback and selections. A category with one empty view out of one tells you little. Check common staff tasks with synthetic examples before changing ranking or aliases.
 
 - A live box counts the first completed lookup per trimmed query and category during a page visit. Opening **Full results** counts a separate view. Additional pages, deadline and approval filters, partial responses, timeouts and rate limits do not count toward the category totals.
 - **Results selected** counts taps, clicks and keyboard choices by result type, including results in a filtered queue. Opening Full results, changing a category or choosing Ask adds no selection. A selection alone cannot tell you whether the destination loaded or the task succeeded. The two cards have different populations, so dividing selections by views would be misleading.
