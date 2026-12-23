@@ -1167,7 +1167,13 @@
     if (!el.hidden) el.textContent = "Longest rally today · " + b.rally + " (" + b.by.map(nameOf).join(" and ") + ")";
   }
   const handlers = {
+    records_changed(ev) {
+      liveRivals.sync(ev.archive);
+      drawPeople();
+      if (rematchId && !$("gy-rematch").disabled) offerRematch();
+    },
     snapshot(ev) {
+      liveRivals.sync(ev.archive);
       people.clear();
       ev.people.forEach(p => people.set(p.id, p));
       const wasLive = !$("gy-live").hidden;
@@ -1349,6 +1355,7 @@
       }
       drawPeople();
       if (!$("gy-live").hidden) showResults(ev);
+      if (ev.records_error) say("Match finished, but account sync failed.", 4500);
     },
   };
   function updateShot(m, scorer) {

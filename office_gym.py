@@ -2,7 +2,7 @@
 of the room watches (docs/OFFICE_GYM_PLAN.md, spot feedback #239).
 
 The live room and daily leaderboard are in memory. The routes save weekly championship bests separately
-(office_championship.py). No growth points come from the gym (owner decision).
+(office_championship.py) and optional private records (office_gym_records.py). No growth points come from the gym (owner decision).
 Only correct with one uvicorn worker, which is the project's required run mode (see realtime.py)."""
 from __future__ import annotations
 
@@ -80,6 +80,15 @@ def _publish(event: dict, *, recipient: int | None = None) -> None:
     for q, uid in _subs.items():
         if (recipient is None or uid == recipient) and q.qsize() < QUEUE_LIMIT:
             q.put_nowait(event)
+
+
+def companions():
+    return {uid: p["pet"] for uid, p in _people.items()}
+
+
+def records_changed(uid):
+    # Never broadcast account data, including whether someone opted in.
+    _publish({"type": "records_changed"}, recipient=uid)
 
 
 def _public(person: dict) -> dict:

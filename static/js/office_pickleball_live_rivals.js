@@ -22,6 +22,41 @@ function pickleLiveRivals(me, goal, people, artFor, invitation, together, onRese
   const week = () => Math.floor((clock.day() + 3) / 7);
   let currentWeek = week();
   const partners = picklePartners(me, goal, people, together, portrait, week);
+  let account = null, device = false;
+  const privacy = picklePrivatePlay(() => {
+    const id = Number((doubles ? $("gy-partner-select") : picker).value);
+    return {id, mode:doubles ? "partners" : "singles", name:doubles ? partners.name(id) : name(id)};
+  }, (id, mode) => mode === "partners" ? partners.name(id) : name(id), () => {
+    localStorage.removeItem(key);
+    localStorage.removeItem(partners.key);
+    if (!account || device) {
+      records.clear();
+      partners.clear();
+      shortcut.hidden = true;
+      refresh();
+      onReset?.();
+    }
+  }, () => {
+    device = !device;
+    records.clear();
+    partners.clear();
+    load();
+    refresh();
+  });
+  function sync(next) {
+    if (!next && !account) return;
+    const changed = account?.generation !== next?.generation;
+    account = next;
+    if (changed) {
+      device = false;
+      records.clear();
+      partners.clear();
+      shortcut.hidden = true;
+    }
+    load();
+    privacy.sync(account, device);
+    refresh();
+  }
   function race(row) {
     const r = row?.race;
     if (r?.week === week() && count(r.mine) && count(r.theirs) &&
@@ -40,7 +75,13 @@ function pickleLiveRivals(me, goal, people, artFor, invitation, together, onRese
     return Math.max(score.mine, score.theirs) === target && score.mine !== score.theirs;
   }
   function load() {
-    partners.load();
+    const archive = !device && account;
+    partners.load(archive);
+    if (archive) {
+      records.clear();
+      for (const row of archive.singles) records.set(row.id, row);
+      return;
+    }
     if (temporary) return;
     let rows;
     try { rows = JSON.parse(localStorage.getItem(key)); }
@@ -63,6 +104,15 @@ function pickleLiveRivals(me, goal, people, artFor, invitation, together, onRese
     return m.a === me ? m.b : m.b === me ? m.a : null;
   }
   function record(event) {
+    if (event.records_error) {
+      privacy.failed();
+      return;
+    }
+    if (Object.hasOwn(event, "archive")) {
+      sync(event.archive);
+      return;
+    }
+    if (account) return;
     const {match:m, result_id, winner, reason} = event;
     if (m.teams) return partners.record(event);
     const id = opponent(m);
@@ -178,7 +228,9 @@ function pickleLiveRivals(me, goal, people, artFor, invitation, together, onRese
     $("gy-partners").hidden = !doubles;
     $("gy-live-rivals-empty").hidden = doubles || !!records.size;
     $("gy-live-rivals-body").hidden = doubles || !records.size;
-    $("gy-live-rivals-note").textContent = (doubles ? partners.temporary() : temporary) ? "Storage unavailable. Changes last until reload." :
+    privacy.sync(account, device);
+    $("gy-live-rivals-note").textContent = account && !device ?
+      "Private to your account. Weekly goals reset Monday on the office clock." : (doubles ? partners.temporary() : temporary) ? "Storage unavailable. Changes last until reload." :
       "Private to this account in this browser. Weekly goals reset Monday on the office clock.";
     if (doubles) return partners.refresh(id);
     id ??= Number(picker.value);
@@ -193,7 +245,17 @@ function pickleLiveRivals(me, goal, people, artFor, invitation, together, onRese
     refresh(id ?? 0);
     dialog.scrollTop = 0;
   }
-  function close() { dialog.close(); }
+  function close() {
+    privacy.close();
+    dialog.close();
+    if (device) {
+      device = false;
+      load();
+      privacy.sync(account, device);
+      onReset?.();
+    }
+  }
+  dialog.oncancel = event => { event.preventDefault(); close(); };
   picker.onchange = draw;
   play.onclick = () => {
     const id = Number(picker.value);
@@ -216,8 +278,15 @@ function pickleLiveRivals(me, goal, people, artFor, invitation, together, onRese
   $("gy-live-rivals-open").onclick = () => open();
   $("gy-live-rivals-close").onclick = close;
   window.addEventListener("storage", event => {
-    if (event.key === key || event.key === partners.key || !event.key) { load(); refresh(); }
+    if (event.key !== key && event.key !== partners.key && event.key) return;
+    if (account && !device) return;
+    load();
+    refresh();
+    if (event.newValue === null) {
+      shortcut.hidden = true;
+      onReset?.();
+    }
   });
   load();
-  return {record, summary, result, refresh, decider, close, clear() { close(); shortcut.hidden = true; }};
+  return {record, summary, result, refresh, decider, close, sync, clear() { close(); shortcut.hidden = true; }};
 }

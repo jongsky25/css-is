@@ -162,3 +162,38 @@
   .gy-week-target { padding:4px 8px; font-size:15px }
   .gy-week-target small { font-size:13px }
 }
+
+#gy-private-open {
+  display:flex; width:100%; gap:7px; align-items:center; padding:6px 10px; margin-bottom:9px;
+  min-height:44px; border-radius:13px; color:#c5fff3; font-size:16px; background:#183451
+}
+#gy-private-open small { margin-left:auto; font-weight:500; color:#c2d4ef }
+#gy-private-open b { font-size:22px }
+#gy-private {
+  width:min(94vw,410px); max-width:98vw; max-height:96dvh; padding:0 14px 14px;
+  border:2px solid #8af8ec; background:#122244; color:#f7fcff; border-radius:24px;
+  overscroll-behavior:contain; box-shadow:0 14px 56px #01081bbf
+}
+#gy-private::backdrop { background:#020c24cc; backdrop-filter:blur(4px) }
+#gy-private header,#gy-private h3 { display:flex; align-items:center; justify-content:space-between; gap:6px }
+#gy-private header { background:#122244; position:sticky; top:0; padding:8px 0; z-index:1 }
+#gy-private h2 { font-size:23px; color:#95fff2 }
+#gy-private h3 { font-size:19px; margin:0 }
+#gy-private section { border:1px solid #456487; background:#0e1d3d; border-radius:17px; padding:12px }
+#gy-private section + section { margin-top:12px }
+#gy-private p,#gy-private small { font-size:15px; line-height:1.3; font-weight:450; color:#c6d8f1 }
+#gy-private p:not(:empty) { margin:7px 0 }
+#gy-private :is(label,strong,span,b) { display:block; overflow-wrap:anywhere }
+#gy-private button,#gy-window-time {
+  width:100%; min-height:44px; border-radius:13px; padding:6px 9px; font-size:16px;
+  color:white; background:#263d63; margin-top:8px; font-family:inherit
+}
+#gy-private #gy-private-close { width:44px; flex:none; font-size:26px; border-radius:50%; margin:0 }
+#gy-window-time { border:1px solid #98aee7; color-scheme:dark; margin:6px 0 3px }
+#gy-private #gy-window-save,#gy-private #gy-sync-toggle[data-enable=true] { background:#89f4da; color:#102340 }
+#gy-private #gy-erase-yes { color:#290f1b; background:#ffafbc }
+#gy-private #gy-window-offer { background:#193d59; border-radius:11px; padding:10px; margin:10px 0 }
+#gy-window-offer strong,#gy-private #gy-sync-state { color:#90f5db }
+#gy-window-offer b,#gy-private p[role=status] { color:#ffe09a }
+#gy-private button:disabled { opacity:.6 }
+#gy-private [hidden] { display:none }
