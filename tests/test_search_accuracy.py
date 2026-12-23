@@ -8,7 +8,7 @@ import pytest
 
 import documents
 import storage as st
-from scripts.search_accuracy import SUITES, combine, load_cases, regressions, report_name, summarize
+from scripts.search_accuracy import EXTENDED, SUITES, combine, load_cases, regressions, report_name, summarize
 from tests.test_document_registry_grid_browser import grid_browser
 from tests.test_meals import conn
 from tests.test_search_rules import deadlines
@@ -19,9 +19,6 @@ from tests.test_work_channels_browser import live_app
 PRIVATE = "TF-2610-9999"
 PROBES = ("open inbox", "manage users", PRIVATE, "Cobalt retreat")
 FORBIDDEN = {"/admin/users", "/documents/intake", "/travel/f/" + PRIVATE}
-
-
-EXTENDED = ("round10a", "round10b", "round11a", "round11b")
 
 
 def seed_documents(conn, direction, year):
@@ -149,11 +146,17 @@ def record(surface, cases, results, tmp_path, suite):
     print(suite, surface, summarize(list(ranks.values())))
     losses = regressions(surface, list(cases.values()), ranks)
     assert not losses, losses
-    # Keep historical first-run ranks in the CSVs, and protect the gains
-    # made since then on the sets where every target now ranks first.
-    if suite in ("development", "holdout", "pages", "services", "fresh",
-                 "round3", "round4", "round5", "round6", "round7", "round8"):
-        assert not {query: rank for query, rank in ranks.items() if rank != 1}
+    # Keep first-run ranks intact and protect gains made since those runs.
+    # The two dated requests have no matching filtered page. The misspelled
+    # register lookup currently ranks second on both surfaces.
+    limits = {
+        "round2": {"work arrangement ko this week": 0, "documetns": 2},
+        "round11a": {"what paperwork needs my review today?": 0},
+    }.get(suite, {})
+    for query, rank in ranks.items():
+        limit = limits.get(query, 1)
+        if limit:
+            assert 0 < rank <= limit, (query, rank, limit)
 
 
 def test_holdout_is_distinct_and_language_tasks_are_matched():

@@ -105,6 +105,15 @@ Try **Which papers are pending review by me?** for document actions,
 A request for a specific team or a different date can change the meaning,
 so these shortcuts leave such requests to ordinary search.
 
+**What paperwork requires my attention?** opens My next steps.
+**Saan ko isusumite ang iskedyul sa trabaho?** opens the work arrangement
+form. **How much wellness time remains for me?** opens Wellness.
+Search only offers a page already available to that account.
+
+Adding **today** to a review request leaves it in ordinary search.
+My next steps has no today-only filter. For work with an explicit due
+date, try **documents due today**.
+
 The letter in **team A** is a unit label. Search keeps that qualifier
 instead of promoting the general team report. Questions about current
 open assignments or new notices can suggest their respective pages.
@@ -329,7 +338,7 @@ Open the magnifier and tap **Pending approvals**, **Due this week** or **Overdue
 | “due this week”, “what’s due this week?”, “due ngayong linggo” | Your current document steps, active assigned tasks, open work items you lead and active travel filings due Monday through Sunday in Manila. Earlier days in the same week appear as overdue. |
 | “due today”, “due bukas”, “due next week” | The same sources for the specified day or calendar week. The date range appears above the results. |
 | “my overdue claims”, “overdue claims ko” | Your open or ready-to-sign travel filings with a filing deadline before today. The trip date has no effect. |
-| “tasks due tomorrow”, “my overdue documents”, “claims due today” | Limit the date check to one type of record. |
+| “tasks due tomorrow”, “my overdue documents”, “claims due today”, “Which claims are due tomorrow?”, “Mga documents na due ngayong linggo” | Limit the date check to one type of record. |
 
 For open shared work without a confirmed lead, the target appears for the creator. A document contribution uses its own deadline when set and otherwise inherits the document deadline. Undated, completed and cancelled work stays out of deadline results. Meeting dates, meal deliveries and supply request dates do not count as personal deadlines.
 

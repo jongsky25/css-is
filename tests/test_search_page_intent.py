@@ -15,6 +15,18 @@ from tests.test_work_channels_browser import live_app
 
 # Only public navigation labels and invented commands, never recorded queries.
 DESTINATIONS = {
+    "Could I file my work schedule here?": "/work-arrangement/file",
+    "Saan ko isusumite ang iskedyul sa trabaho?": "/work-arrangement/file",
+    "My work arrangement page": "/work-arrangement",
+    "Open list of my pending tasks": "/documents/actions?view=work",
+    "Paki-track ang dokumento ko": "/documents",
+    "Aling dokumento ang dapat pang suriin?": "/documents/actions",
+    "What do I have scheduled today?": "/calendar",
+    "Our most recent office notices": "/advisories",
+    "Saan mag-upload ng larawan ko?": "/me",
+    "Staff participation in the survey": "/dashboard/participation",
+    "Pwede ba akong mag-order ng pagkain?": "/meals/new",
+    "Patingin ng mga nakaraang kahilingan ko sa pagkain": "/meals/mine",
     "What paperwork requires my attention?": "/documents/actions",
     "Show papers which need my action": "/documents/actions",
     "Paano ko mapapalitan ang retrato ko?": "/me",
@@ -271,6 +283,13 @@ def test_all_concept_combinations_belong_to_only_one_destination():
 
 
 UNSUPPORTED = [
+    "Which papers need my review today?",
+    "Order meals for noon",
+    "Mag-upload ng larawan ni Mara",
+    "Paki-track ang dokumento ko BLHSD-IN-2026-000001",
+    "Which staff participated in our survey last year?",
+    "Open the work schedule page for Clara",
+    "Patingin ng mga kahilingan ko sa pagkain bukas",
     "Show things",
     "Where can I get supplies for Friday?",
     "Request food for our meeting at noon",
