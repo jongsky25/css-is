@@ -8,20 +8,23 @@ _CODE = re.compile(r"blhsd-(?:in|out)-[0-9]{4}-[0-9]{6}|tf-[0-9]{4}-[0-9]{4,}")
 _COMMON = frozenset("""
     i my me this for the what what's where where's is can you could do how about of
     please show find open pull up look retrieve get check track trace locate view search status reference
-    number ref no code details follow follow-up on update latest current
-    po paki naman ang ng na ba sa yung mga ko ito itong ano anong saan nasaan asan
-    pakihanap hanapin buksan pakibukas ipakita pakita patingin tingnan tignan pakitingnan
+    number ref no no. code details follow follow-up on update latest current
+    po paki naman nga ang ng na ba sa yung mga ko ito itong ano anong saan nasaan asan
+    pakihanap hanapin buksan pakibukas pakibuksan ipakita pakita patingin tingnan tignan pakitingnan
     pakicheck paki-check pa-check pa-track patingnan pakitingin pakisilip pacheck patrack paki-track i-track kumusta kamusta
 """.split())
 _CONTEXT = {
-    "documents": _COMMON | {"document", "docs", "doc", "papel", "dokumento", "registry", "letter"},
+    "documents": _COMMON | {"document", "docs", "doc", "papel", "dokumento", "dokumentong", "registry", "letter"},
     "travel": _COMMON | {"travel", "claim", "filing", "reimbursement", "biyahe", "trip"},
 }
 _PROFILE = re.compile(
     r"(?:(?:find|show(?: me)?|open|look up|view|patingin ng|tingnan ang|pakita ang) )?"
-    r"(?:(?:staff |employee )?profile (?:of |for |ni )?(.+)|(.+?)(?:'s)? (?:staff |employee )?profile)"
+    r"(?:(?:the )?(?:staff |employee )?profile (?:of |for |ni )?(.+)|(.+?)(?:'s)? (?:staff |employee )?profile)"
 )
-_TITLE = re.compile(r"(?:(?:find|show|open|check) )?(?:my )?travel (?:claim|filing) for (.+)")
+_DIRECTORY = re.compile(
+    r"(?:hanapin si (.+)|(?:find|look up|show) (.+) in the (?:staff |employee )?directory)"
+)
+_TITLE = re.compile(r"(?:(?:find|show|open|check) )?(?:my |yung )?travel (?:claim|filing) (?:for |para sa )(?:the )?(.+)")
 
 
 @dataclass(frozen=True)
@@ -60,7 +63,7 @@ def parse(query):
         return None
     if any(c.isdigit() for c in phrase):
         return None
-    profile = _PROFILE.fullmatch(phrase)
+    profile = _PROFILE.fullmatch(phrase) or _DIRECTORY.fullmatch(phrase)
     if profile:
         name = profile[1] or profile[2]
         if len(name.split()) >= 2:

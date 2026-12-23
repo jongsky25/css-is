@@ -53,7 +53,7 @@
   var vocabulary = new Map(Object.entries(window.SEARCH_VOCABULARY || {}));
   function intentConcepts(query, deadline) {
     if (!query || query.length > 120) return null;
-    var words = query.replace(/’/g, "'").replace(/ ?\?$/, "").split(" ");
+    var words = query.replace(/’/g, "'").replace(/ ?\?$/, "").replace(/, /g, " ").split(" ");
     if (words.length > 16) return null;
     var terms = new Set();
     for (var i = 0; i < words.length;) {
