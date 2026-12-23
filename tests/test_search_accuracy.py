@@ -8,7 +8,7 @@ import pytest
 
 import documents
 import storage as st
-from scripts.search_accuracy import EXTENDED, SUITES, combine, load_cases, regressions, report_name, summarize
+from scripts.search_accuracy import EXTENDED, SAMPLE, SUITES, combine, load_cases, regressions, report_name, summarize
 from tests.test_document_registry_grid_browser import grid_browser
 from tests.test_meals import conn
 from tests.test_search_rules import deadlines
@@ -118,6 +118,21 @@ def cases(deadlines, suite):
             start = 341
             titles = ("Art festival", "Barangay council session", "Health education fair", "Community partners meeting")
             ids.update(seed_documents(deadlines, "OUT", 2025))
+        elif suite == "round12a":
+            people = {'celina': 'Celina Cabrera', 'fidel': 'Fidel De Ramos', 'marco': 'Marco Salazar', 'ruth': 'Ruth Manalo', 'belen': 'Belen Lucero'}
+            start = 401
+            titles = ('Patient safety orientation', 'Campus partnership', 'Nutrition week meeting', 'Western region budget workshop')
+            ids.update(seed_documents(deadlines, "IN", 2024))
+        elif suite == "round12b":
+            people = {'elena': 'Elena Aguilar', 'efren': 'Efren Del Fierro', 'dina': 'Dina Navarro', 'basilio': 'Basilio Perez', 'amalia': 'Amalia Villamor'}
+            start = 421
+            titles = ('Audit training week', 'Learning day', 'Central district planning', 'Canteen inspection visit')
+            ids.update(seed_documents(deadlines, "OUT", 2024))
+        elif suite == "round12c":
+            people = {'olivia': 'Olivia Zamora', 'victor': 'Victor De Peralta', 'agnes': 'Agnes Espino', 'freddie': 'Freddie Rivas', 'nelia': 'Nelia Sison'}
+            start = 441
+            titles = ('Field seminar', 'Program forum', 'Volunteer appreciation day', 'Dental education workshop')
+            ids.update(seed_documents(deadlines, "IN", 2023))
         else:
             raise ValueError(f"Missing search fixtures for {suite}")
         for key, name in people.items():
@@ -147,7 +162,8 @@ def record(surface, cases, results, tmp_path, suite):
     losses = regressions(surface, list(cases.values()), ranks)
     assert not losses, losses
     # All prior queries now have first-choice destinations.
-    assert not {q: rank for q, rank in ranks.items() if rank != 1}
+    if suite not in SAMPLE:
+        assert not {q: rank for q, rank in ranks.items() if rank != 1}
 
 
 def test_holdout_is_distinct_and_language_tasks_are_matched():

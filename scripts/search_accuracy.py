@@ -4,7 +4,8 @@ import csv
 from pathlib import Path
 
 CASES = Path(__file__).resolve().parents[1] / "evaluations/search/cases.csv"
-EXTENDED = ("round10a", "round10b", "round11a", "round11b")
+SAMPLE = ("round12a", "round12b", "round12c")
+EXTENDED = ("round10a", "round10b", "round11a", "round11b", *SAMPLE)
 SUITES = {"development": CASES, "holdout": CASES.with_name("holdout.csv"),
           "pages": CASES.with_name("pages.csv"), "services": CASES.with_name("services.csv"),
           "fresh": CASES.with_name("fresh.csv"),
