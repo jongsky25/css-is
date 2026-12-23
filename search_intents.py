@@ -182,8 +182,11 @@ _CONVERSATION = {
     # interpret "by the end of Friday" as a request for today.
     "today": "|end of today|for the day|bago matapos ang araw",
     "tomorrow": "|end of tomorrow",
+    # Distinguish actions due for review from records that are themselves
+    # due. Keep bare "are due" out of the dated action shortcuts.
     "record_due": "|are due|is due",
     "due": "due deadline deadlines takda|has to be in|have to be in|needs to be filed|to turn in|come due"
+           "|are due for|is due for"
            "|need to be filed|due date|due dates|last day|must be filed|must be submitted|to be submitted|takdang araw|huling araw",
     "next_week": "|next week|next week's|susunod na linggo|sa susunod na linggo|sa darating na linggo|darating na linggo",
     "days": "days|anong araw|work days|working days|mga araw|araw ng pasok|office and remote days",
@@ -265,11 +268,9 @@ _RULES = {
     "document_register": [("docs track", "mine page office history"),
                           ("docs track group", "page office history")],
     "documents": [("docs review", "mine")],
-    # "are due" alone remains a record filter. An explicit review
-    # instead asks for the dated action list.
-    "documents_today": [("docs review today", "mine due record_due"), ("docs mine due today", "")],
-    "documents_tomorrow": [("docs review tomorrow", "mine due record_due"), ("docs mine due tomorrow", "")],
-    "documents_week": [("docs review week", "mine schedule due record_due"), ("docs mine due week", "")],
+    "documents_today": [("docs review today", "mine due"), ("docs mine due today", "")],
+    "documents_tomorrow": [("docs review tomorrow", "mine due"), ("docs mine due tomorrow", "")],
+    "documents_week": [("docs review week", "mine schedule due"), ("docs mine due week", "")],
     "work": [("tasks", "mine review left group unit"), ("tasks mine today", "review left group unit"),
              ("work left", "mine"),
              ("tasks left", "today review"), ("things review", "mine left")],
