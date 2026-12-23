@@ -1634,6 +1634,37 @@ The original motion test passed on WebKit and Chromium, and the compact
 map target test passed. The private preview below predates this CSS fix.
 Check the PR and its deployment workflow for the final release state.
 
+## UX review 30 — Conference room door display setup, December 23, 2026
+
+Branch `ux/room-display-setup` from `ca35dbb1`. Implementation
+`0a3ccbe9`. The [six-page comparison](design/room-display-setup.pdf)
+uses fictional meetings and inactive addresses. At `/rooms/display-setup`
+a sample shows what passers-by will read before staff save the privacy
+setting. The signed-in preview still shows the saved display. This change
+leaves the TV layout and one-minute refresh interval in place.
+
+The address and QR code start collapsed on the section-only setup page.
+The authorized page still contains both and sends a no-store header.
+Copying falls back to selecting the text. Replacing an address requires
+opening the warning and confirming. The server checks the original
+address in the update so an older page cannot replace a newer address.
+
+105 room tests passed. The first browser run used a different origin
+for its synthetic address and the app rejected the save. The revised test
+uses the isolated server origin and simulates both clipboard outcomes.
+A second journey saves privacy and replaces the address with JavaScript
+disabled. A Starlette test client deprecation warning remains.
+44 tests passed in a local checkout with the 27 preceding UX branches.
+Application code combined cleanly. The local copy retained both sets of
+notes where the Team branch overlapped with existing status updates.
+
+Verified 30 Chromium layouts from 320 to 1366 pixels, dark mode and
+large text in high contrast. Checked the interactive comparison at five
+widths, PDF page count, JavaScript syntax, release note, dependency lock
+inputs and whitespace. No physical TV, camera or phone test, shared
+preview change, merge or deployment. Next proposed feature is
+Conference room → QR poster (`/rooms/poster`).
+
 ## Garden office through phase 10 — December 18, 2026
 
 [Draft #892](https://github.com/jongsky25/css-is/pull/892) stays on
