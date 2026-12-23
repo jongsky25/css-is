@@ -244,9 +244,6 @@ button.rm-cell:focus-visible { outline:3px solid var(--accent); outline-offset:1
 .rm-tagform { display:flex; flex-wrap:wrap; gap:.3rem; align-items:center; } .rm-tagform input[name=note] { width:10rem; font-size:max(16px, .9rem); padding:.25rem .4rem; }
 .rm-tagall { margin-top:.6rem; }
 
-/* ---- door display setup ---- */
-.rm-setup { margin-bottom:1rem; } .rm-setup h2 { margin-top:0; font-size:1.1rem; } .rm-url { word-break:break-all; font-weight:700; }
-
 /* ---- repeat weekly ---- */
 .rm-repeat { border:1px solid var(--line); border-radius:var(--r2); padding:.5rem .7rem; margin:0 0 var(--s4); }
 .rm-repeat legend { font-weight:600; padding:0 .3rem; } .rm-repeat select, .rm-repeat input { font-size:max(16px, 1rem); }

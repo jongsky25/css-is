@@ -1430,14 +1430,28 @@ def display_token(conn, create=True):
     import secrets
     tok = st.get_setting(conn, DISPLAY_TOKEN_KEY)
     if not tok and create:
-        tok = secrets.token_urlsafe(24)
-        st.set_setting(conn, DISPLAY_TOKEN_KEY, tok)
+        # Two administrators opening setup for the first time should see the same address.
+        conn.execute("INSERT INTO app_setting(key, value) VALUES (?, ?) "
+                     "ON CONFLICT(key) DO UPDATE SET value=excluded.value "
+                     "WHERE COALESCE(app_setting.value, '')=''", (DISPLAY_TOKEN_KEY, secrets.token_urlsafe(24)))
+        conn.commit()
+        tok = st.get_setting(conn, DISPLAY_TOKEN_KEY)
     return tok
 
 
-def reset_display_token(conn):
-    st.set_setting(conn, DISPLAY_TOKEN_KEY, "")
-    return display_token(conn)
+def reset_display_token(conn, *, expected=None):
+    """Replace the address in one write. A stale confirmation must not disconnect a new screen."""
+    import secrets
+    new = secrets.token_urlsafe(24)
+    if expected is None:
+        st.set_setting(conn, DISPLAY_TOKEN_KEY, new)
+    else:
+        updated = conn.execute("UPDATE app_setting SET value=? WHERE key=? AND value=? AND value<>''",
+                               (new, DISPLAY_TOKEN_KEY, expected))
+        conn.commit()
+        if not updated.rowcount:
+            raise RoomError("The display address changed. Check the current address before replacing it.")
+    return new
 
 
 def display_token_ok(conn, token):
