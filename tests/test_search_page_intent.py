@@ -15,6 +15,17 @@ from tests.test_work_channels_browser import live_app
 
 # Only public navigation labels and invented commands, never recorded queries.
 DESTINATIONS = {
+    "What paperwork requires my attention?": "/documents/actions",
+    "Show papers which need my action": "/documents/actions",
+    "Paano ko mapapalitan ang retrato ko?": "/me",
+    "Saan puwedeng ipasa ang work schedule ko?": "/work-arrangement/file",
+    "Ano ang ratings ng bawat unit?": "/dashboard/teams",
+    "What things do I need to finish?": "/documents/actions?view=work",
+    "Our office activity scores": "/reports?type=2",
+    "Ipakita kung paano nagbago ang ratings natin": "/dashboard/trends",
+    "How much wellness time remains for me?": "/wellness",
+    "Mga kahilingan ko sa pagkain dati": "/meals/mine",
+    "Where can I get stationery?": "/supplies",
     "Gaano pa karaming oras ng pahinga ang natitira sa akin?": "/wellness",
     "Are there any papers that need my attention?": "/documents/actions",
     "Tingnan kung sino ang pumasok sa ating opisina": "/work-arrangement/day",
@@ -260,6 +271,13 @@ def test_all_concept_combinations_belong_to_only_one_destination():
 
 
 UNSUPPORTED = [
+    "Show things",
+    "Where can I get supplies for Friday?",
+    "Request food for our meeting at noon",
+    "Which papers require Ana's review?",
+    "Paperwork that needs my attention tomorrow",
+    "Saan ko ipasa ang iskedyul sa trabaho ni Ana?",
+    "Ipakita kung paano nagbago ang ratings ng team A",
     "Gaano pa karaming oras ng pahinga ang natitira kay Bea?",
     "Are there any papers that need my attention before noon?",
     "Check the papers that need my attention DOC-477",

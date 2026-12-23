@@ -12,7 +12,8 @@ _WORDS = {
          "may mayroon meron paano saan nasaan kailan kelan ilan ilang anong ano aling alin gaano "
          "ako akong gusto nais sana sanang bang kumusta puwede pwede puwedeng pwedeng kindly want like|"
          "i would like|can you|could you|would you|that are|that is|ano pang|what's|which of|do we have|"
-         "i need to|saan makikita|saan mahahanap|where can we|can we|could we|kung may|kung mayroon|kung meron|"
+         "that i need to|that i have to|i need to|saan makikita|saan mahahanap|where can we|can we|could we|"
+         "kung may|kung mayroon|kung meron|kung paano|"
          "gusto ko|gusto kong|nais ko|nais kong|have there been|has there been|have we had|"
          "gaano karaming|gaano pang karaming|gaano pa karaming|gaano na karaming|ilan pang|ilang pang|"
          "how many more|how much more|how much of|which ones|which of the|i'd like to|can you tell me|could you tell me"),
@@ -33,22 +34,21 @@ _WORDS = {
               "in the register|in the tracker|on the register|on the tracker"),
     "review": ("review action pending awaiting waiting susuriin suriin asikasuhin kailangan dapat kailangang i-review "
                "rerepasuhin tapusin gawin nakabinbin nakabinbing aksyunan aksiyunan|"
-               "act on|need to|for review|need to do|to review|to finish|to complete|need my review|"
-               "require my review|need my attention|require my attention|for my review|for my action|"
+               "act on|need to|for review|need to do|to review|to finish|to complete|"
+               "for my review|for my action|"
                "waiting on me|waiting for me|for me to review|for me to do|"
-               "that need my attention|that require my attention|that need my review|that require my review|"
-               "that i need to|that i have to|"
-               "that need my action|that require my action|need my action|require my action|"
-               "need to review|needs my attention|needs my review|kailangan kong tingnan|kailangang tingnan|kailangan ng aksyon"),
+               "need to review|have to do|kailangan kong tingnan|kailangang tingnan|kailangan ng aksyon"),
+    "things": "things",
     "tasks": ("task tasks assignment assignments assigned gawain gawaing tungkulin nakatalaga itinalaga naka-assign|"
               "naka assign|open assignments|open tasks|to-do list|to do list|todo list|to-do|to-do items|things to do"),
-    "left": ("unfinished outstanding remaining left natitira natitirang|hindi pa tapos|hindi ko pa tapos|"
+    "left": ("unfinished outstanding remaining remains remain left natitira natitirang|hindi pa tapos|hindi ko pa tapos|"
              "di pa tapos|di ko pa tapos|still open|remain open|remains open|not yet done|not yet finished|not done|not finished|hindi tapos|di tapos"),
     "work": "work trabaho|current work",
     "schedule": "schedule schedules scheduled iskedyul arrangement arrangements nakatakda nakatakdang nakaiskedyul",
-    "file": ("submit file magsumite magsusumite magpasa magpapasa maghain maghahain magfile mag-file "
+    "file": ("submit file isumite ipasa ihain magsumite magsusumite magpasa magpapasa maghain maghahain magfile mag-file "
              "mag-submit|mag file|mag submit"),
-    "edit": "update edit change replace upload baguhin babaguhin palitan papalitan i-update magpalit magpapalit|i update",
+    "edit": ("update edit change replace upload baguhin babaguhin palitan papalitan mapapalitan mababago "
+             "i-update magpalit magpapalit|i update"),
     "new": "new latest recent current bagong bago pinakabagong pinakahuling",
     "calendar": "agenda calendar kalendaryo|nasa kalendaryo|nasa calendar|nasa agenda",
     "meeting": "meeting meetings pulong pagpupulong miting",
@@ -61,7 +61,8 @@ _WORDS = {
     "activity": "activity activities event events aktibidad",
     "scores": "rating ratings score scores evaluation evaluations assessment assessments marka pagtatasa pagsusuri",
     "report": "report reports results ulat resulta",
-    "unit": "team teams unit units pangkat|by team|by unit|per unit|per team|bawat pangkat",
+    "unit": ("team teams unit units pangkat|by team|by unit|per unit|per team|"
+             "bawat pangkat|bawat unit|bawat team|each team|each unit"),
     "survey": "survey surveys sarbey talatanungan questionnaire",
     "response": ("answer answers answered responded responses response participation took taken completed "
                  "sumagot tumugon pakikilahok sagot tugon nag-answer nag-respond nagsagot|"
@@ -88,6 +89,8 @@ _WORDS = {
     "room": "room rooms silid silid-pulungan|conference room|conference rooms|silid pulungan",
     "reserved": ("bookings booking booked reserved reservations reservation inireserba pinareserba "
                  "na-book reserbasyon|did i reserve|did i book|have i booked|have i reserved|i booked|i reserved"),
+    # Only treat Filipino "noon" as past in this context. English noon is a time.
+    "past_meals": "|pagkain noon|pagkain dati",
     "food": "meal meals food pagkain|kahilingan sa pagkain|kahilingan para sa pagkain",
     "order": ("order maghanda magpahanda magpapahanda mag-order magoorder mag-oorder|"
               "mag order|place an order|place the order"),
@@ -99,8 +102,18 @@ _WORDS = {
                 "magkano ang gastos|magkano ang nagastos|magkano ang gastusin"),
     "claim": "claims claim reimbursement reimbursements kahilingan",
     "supply": "supplies supply stationery kagamitan gamit",
-    "obtain": "requisition makakakuha humingi pahingi",
+    "obtain": "requisition makakakuha humingi pahingi get obtain",
 }
+
+
+# Keep singular and plural clauses together. Only consume "that" or "which"
+# here when a complete review phrase follows.
+_WORDS["review"] += "".join(
+    f"|{prefix}{verb} my {noun}"
+    for prefix in ("", "that ", "which ")
+    for verb in ("need", "needs", "require", "requires")
+    for noun in ("attention", "review", "action")
+)
 
 
 def _vocabulary():
@@ -123,17 +136,17 @@ _RULES = {
     "document_register": [("docs track", "mine page office"), ("docs track group", "page office")],
     "documents": [("docs review", "mine")],
     "work": [("tasks", "mine review left"), ("tasks mine today", "review left"), ("work left", "mine"),
-             ("tasks left", "today review")],
+             ("tasks left", "today review"), ("things review", "mine left")],
     "work_arrangement": [("work schedule", "mine")],
     "work_arrangement_file": [("work schedule file", "new mine page"), ("work schedule edit", "mine")],
     "calendar": [("calendar", "mine today meeting page"), ("meeting mine", "today schedule"),
                  ("meeting today", "schedule group"), ("schedule mine today", "")],
     "my_profile": [("profile photo", "mine"), ("photo edit", "profile mine new")],
     "advisories": [("notice", "office new group"), ("notice new today", "office group")],
-    "activities": [("activity scores", "group report")],
+    "activities": [("activity scores", "group report office")],
     "teams": [("unit scores", "group report")],
     "participation": [("survey response", "people report group")],
-    "trends": [("trend scores", "report group office")],
+    "trends": [("trend scores", "report group office activity")],
     "work_arrangement_day": [
         ("onsite who", "working people office today group"), ("onsite people", "working office today group"),
         ("who working office", "people today group"),
@@ -149,7 +162,8 @@ _RULES = {
     "rooms_meals_mine": [("food order", "meeting new place"), ("food order meeting", "group new place"),
                          ("food request meeting", "group new"),
                          ("food request new", "")],
-    "meals_mine": [("food history", "track request mine order meeting"), ("food request mine", "track")],
+    "meals_mine": [("food history", "track request mine order meeting"), ("food request mine", "track"),
+                   ("past_meals claim", "mine")],
     "travel_mine": [("trip claim", "expense mine history"), ("trip expense", "mine history")],
     "supplies": [("supply", "office obtain request mine page"), ("supply order", "office mine"),
                  ("supply obtain office", "group"), ("supply request office", "group file new page"),
