@@ -69,6 +69,23 @@ rule as the report page. A visible profile with no ratings explains that on
 the report page. The directory retains its existing status privacy settings.
 Selection counts still use the original Colleagues and People sections.
 
+## Looking up a record inside a question
+
+A complete registry number or travel filing code can appear in a short
+request, such as **Track document BLHSD-IN-2026-000042** or **Nasaan na
+ang claim TF-2610-0042?**. Use one code, with its original digits and
+hyphens. A second number, an unknown qualifier, or a conflicting subject
+prevents this shortcut. Pasted codes keep their usual literal search.
+These examples use invented numbers.
+
+The [lookup parser](../search_lookups.py) also recognizes an explicit
+staff profile request with a full name and a travel filing title after
+“travel claim for”. The directory must match the displayed name exactly.
+A partial title can find a filing without earning the exact-match label.
+No search expands the current category, record permissions or CSS scope.
+While a code or profile lookup is pending, a quick Enter in the palette
+does not send the text to Ask. A user can still choose Ask explicitly.
+
 ## Combining actions and subjects
 
 Search can recognize a request even when the wording changes. Try
@@ -123,6 +140,14 @@ weekday list uses the approved filing in force for each day, including
 weeks that cross a filing boundary. A pending change does not replace an
 approved arrangement. Next week and requests about other people are
 outside this shortcut.
+
+The same matcher handles conversational wording such as **Check our
+survey ratings by team**, **How have our scores changed over time?**
+and **Patingin ng shared tasks ko**. A multiword page search can suggest
+one spelling repair when an unfamiliar word has at least five letters
+and is one edit away from an unambiguous concept. The rest of the words
+must still form a complete request for a visible page. These repairs
+never change the record query, deadline filter or Ask text.
 
 A bare misspelling such as **documetns** offers the document register
 first among equally close title suggestions. **My documetns** still
@@ -357,7 +382,13 @@ Open the magnifier and tap **Pending approvals**, **Due this week** or **Overdue
 
 For open shared work without a confirmed lead, the target appears for the creator. A document contribution uses its own deadline when set and otherwise inherits the document deadline. Undated, completed and cancelled work stays out of deadline results. Meeting dates, meal deliveries and supply request dates do not count as personal deadlines.
 
-The [phrase list](../search_rules.py) uses whole phrases, ignores case and repeated spaces and accepts a final question mark. The server uses the current Manila date on every request. The chosen category still limits the permitted sources. Other categories, CSS search and longer titles containing a phrase retain their usual search behavior. Recognized filters bypass spelling suggestions and Ask. Limited and partial searches show a warning instead of suggesting the queue is clear.
+For personal claims you can also ask **Do I have a travel reimbursement
+due tomorrow?** or **May deadline ba ang travel claim ko sa susunod na
+linggo?**. The claim and the deadline must refer to one supported period.
+A trip date alone cannot trigger the deadline filter. Two different
+periods, another person's name or a filing code prevent the shortcut.
+
+The [filter matcher](../search_rules.py) uses whole phrases, ignores case and repeated spaces and accepts a final question mark. The server uses the current Manila date on every request. The chosen category still limits the permitted sources. Other categories, CSS search and longer titles containing a phrase retain their usual search behavior. Recognized filters bypass spelling suggestions and Ask. Limited and partial searches show a warning instead of suggesting the queue is clear.
 
 ## Verification
 
