@@ -12,7 +12,7 @@ _WORDS = {
          "may mayroon meron paano saan nasaan kailan kelan ilan ilang anong ano aling alin gaano "
          "ako akong gusto nais sana sanang bang kumusta puwede pwede puwedeng pwedeng kindly want like|"
          "i would like|can you|could you|would you|that are|that is|ano pang|what's|which of|do we have|"
-         "that i need to|that i have to|i need to|saan makikita|saan mahahanap|where can we|can we|could we|"
+         "that i need to|that i have to|i need to|saan makikita|saan mahahanap|where can we|where can i find|can we|could we|"
          "kung may|kung mayroon|kung meron|kung paano|puwede ba akong|pwede ba akong|"
          "gusto ko|gusto kong|nais ko|nais kong|have there been|has there been|have we had|"
          "gaano karaming|gaano pang karaming|gaano pa karaming|gaano na karaming|ilan pang|ilang pang|"
@@ -26,15 +26,15 @@ _WORDS = {
              "saan ko makikita|paano ko makikita|saan ko malalaman|paano ko malalaman|"
              "puwede ko bang makita|pwede ko bang makita|patingin naman ng|can i get|could i get"),
     "mine": ("my me mine ko kong akin aking|of my|by me|ba ako|ba akong|ko lang|ko lamang|"
-             "ko pang|ko pa bang|ko pa rin|for myself|what do i have"),
+             "ko pang|ko pa bang|ko pa rin|for myself|what do i have|sarili kong"),
     "page": "page form pahina",
     "here": "here",
     "group": "our namin natin ating aming tayo tayong|of our",
-    "docs": "document documents doc docs paper papers paperwork dokumento dokumentong papeles",
+    "docs": "document documents doc docs paper papers paperwork dokumento dokumentong papel papeles",
     "track": ("track tracking tracker trace lookup register talaan subaybayan sundan susundan masusundan "
               "masusubaybayan mag-track|follow up|look up|mag track|i-track|i track|pa-track|pa track|paki-track|paki track|"
               "in the office register|in our office register|"
-              "in the register|in the tracker|on the register|on the tracker"),
+              "register of|in the register|in the tracker|on the register|on the tracker"),
     "review": ("review action pending awaiting waiting susuriin suriin asikasuhin kailangan dapat kailangang i-review "
                "rerepasuhin tapusin gawin nakabinbin nakabinbing aksyunan aksiyunan|"
                "act on|need to|for review|need to do|to review|to finish|to complete|"
@@ -53,18 +53,19 @@ _WORDS = {
     "schedule": ("schedule schedules scheduled iskedyul arrangement arrangements nakatakda nakatakdang nakaiskedyul|"
                  "schedule page|arrangement page|pahina ng iskedyul"),
     "file": ("submit file isumite ipasa ihain ihahain isusumite ipapasa magsumite magsusumite "
-             "magpasa magpapasa maghain maghahain magfile mag-file mag-submit|mag file|mag submit"),
+             "magpasa magpapasa maghain maghahain magfile mag-file mag-submit i-submit submission pagsusumite|mag file|mag submit"),
     "edit": ("update edit change replace upload baguhin babaguhin palitan papalitan mapapalitan mababago "
              "i-update magpalit magpapalit mag-upload|i update|mag upload"),
     "new": "new latest recent current bagong bago pinakabagong pinakahuling|most recent",
     "calendar": "agenda calendar kalendaryo|nasa kalendaryo|nasa calendar|nasa agenda",
     "meeting": "meeting meetings pulong pagpupulong miting",
     "tomorrow": "tomorrow bukas",
-    "week": "|this week|ngayong linggo|sa linggong ito|sa linggo na ito",
+    "week": "|this week|this week's|ngayong linggo|sa linggong ito|sa linggo na ito",
     "today": "today ngayon today's|ngayong araw|ngayong araw na ito|as of today|sa araw na ito|right now",
     "profile": "profile",
     "photo": "photo picture pic larawan litrato retrato",
     "office": "office opisina tanggapan|from the office|from our office",
+    "news": "balita",
     "notice": ("advisory advisories announcement announcements notice notices updates bulletin bulletins "
                "pabatid anunsyo anunsiyo abiso"),
     "activity": "activity activities event events aktibidad",
@@ -77,9 +78,11 @@ _WORDS = {
                  "sumagot tumugon pakikilahok sagot tugon nag-answer nag-respond nagsagot|"
                  "nag answer|nag respond|nag-fill out|nag fill out|filled out|filled in|"
                  "participated in|participation in|replied to|took part in"),
-    "people": ("people staff colleagues employees kawani manggagawa empleyado tao taong coworkers|"
+    "people": ("people staff colleagues employees workers kawani manggagawa empleyado empleyadong "
+               "tao taong coworkers|"
                "staff members|mga naka"),
-    "trend": "trend trends pagbabago nagbago nagbabago changed changing|trend in|trends in|pagtaas at pagbaba",
+    "trend": ("trend trends pagbabago nagbago nagbabago changed changing|trend in|trends in|"
+              "changes in|takbo ng|pagtaas at pagbaba"),
     "who": "who sino sinu-sino|who's|sino-sino|kung sino|kung sinu-sino|kung sino-sino",
     "onsite": ("onsite on-site|nasa opisina|nasa tanggapan|nasa office|pumasok sa office|pumasok sa opisina|"
                "pumasok sa tanggapan|pumasok sa ating opisina|pumasok sa aming opisina|"
@@ -87,7 +90,7 @@ _WORDS = {
                "nasa aming opisina|nasa ating tanggapan|"
                "nasa aming tanggapan|on site|in the office|at the office|in our office|at our office|"
                "reporting to the office|reporting onsite|at the workplace|in office"),
-    "remote": ("wfh remote remotely naka-wfh|from home|work from home|sa bahay|mula sa bahay|mula sa kanilang bahay|"
+    "remote": ("wfh remote remotely naka-wfh|naka-work from home|from home|work from home|sa bahay|mula sa bahay|mula sa kanilang bahay|"
                "nasa bahay|sa kanilang bahay|sa sariling bahay|sa bahay nila"),
     "working": "working works nagtatrabaho naka|on duty",
     "wellness": "wellness pahinga",
@@ -98,23 +101,24 @@ _WORDS = {
     "request": "request apply book humiling hihiling mag-request magrequest mag-apply|mag request|mag apply|apply for",
     "room": "room rooms silid silid-pulungan|conference room|conference rooms|silid pulungan",
     "reserved": ("bookings booking booked reserved reservations reservation inireserba pinareserba "
-                 "na-book reserbasyon|did i reserve|did i book|have i booked|have i reserved|i booked|i reserved"),
+                 "na-book reserbasyon ini-book ni-reserve ipinareserba|did i reserve|did i book|have i booked|have i reserved|i booked|i reserved"),
     # "Noon" means "previously" here only alongside an explicit Filipino
     # request history phrase. Never interpret an English delivery time as past.
     "my_food_requests": "|kahilingan ko sa pagkain|kahilingan kong pagkain",
     "past": "noon dati",
-    "food": "meal meals food pagkain|kahilingan sa pagkain|kahilingan para sa pagkain",
-    "order": ("order maghanda magpahanda magpapahanda mag-order magoorder mag-oorder|"
+    "food": "meal meals food pagkain",
+    "food_request": "|kahilingan sa pagkain|kahilingan para sa pagkain",
+    "order": ("order maghanda ipapahanda magpahanda magpapahanda mag-order magoorder mag-oorder|"
               "mag order|place an order|place the order"),
     "place": "place",
-    "history": ("orders requests hiniling status history submitted previous past nakaraan nakaraang|"
-                "status of|history of|i placed|i submitted|i requested|na-order ko|na order ko"),
+    "history": ("orders requests hiniling status history kasaysayan submitted previous past nakaraan nakaraang|"
+                "status of|history of|i placed|i submitted|i have filed|i filed|i requested|na-order ko|na order ko"),
     "trip": "travel trip biyahe paglalakbay",
     "expense": ("expenses expense costs gastos gastusin ginastos nagastos|magkano ang ginastos|"
                 "magkano ang gastos|magkano ang nagastos|magkano ang gastusin"),
     "claim": "claims claim reimbursement reimbursements kahilingan",
     "supply": "supplies supply stationery kagamitan gamit",
-    "obtain": "requisition makakakuha humingi pahingi get obtain",
+    "obtain": "requisition makakakuha humingi pahingi get obtain kunin|catalog of|catalogue of",
 }
 
 
@@ -123,7 +127,7 @@ _WORDS = {
 _WORDS["review"] += "".join(
     f"|{prefix}{verb} my {noun}"
     for prefix in ("", "that ", "which ")
-    for verb in ("need", "needs", "require", "requires")
+    for verb in ("need", "needs", "require", "requires", "requiring")
     for noun in ("attention", "review", "action")
 )
 
@@ -156,32 +160,37 @@ _RULES = {
     "work_arrangement_file": [("work schedule file", "new mine page here"), ("work schedule edit", "mine")],
     "calendar": [("calendar", "mine today meeting page"), ("meeting mine", "today schedule"),
                  ("meeting today", "schedule group"), ("schedule mine today", "")],
-    "my_profile": [("profile photo", "mine"), ("photo edit", "profile mine new")],
-    "advisories": [("notice", "office new group"), ("notice new today", "office group")],
+    "my_profile": [("profile photo", "mine new"), ("profile mine", "page"), ("photo edit", "profile mine new")],
+    "advisories": [("notice", "office new group"), ("notice new today", "office group"),
+                   ("news new office", "group")],
     "activities": [("activity scores", "group report office")],
-    "teams": [("unit scores", "group report")],
-    "participation": [("survey response", "people report group")],
+    "teams": [("unit scores", "group report office")],
+    "participation": [("survey response", "people report group"),
+                      ("people who survey response", "group")],
     "trends": [("trend scores", "report group office activity")],
     "work_arrangement_day": [
         ("onsite who", "working people office today group"), ("onsite people", "working office today group"),
-        ("who working office", "people today group"),
+        ("who working office", "people today group"), ("people office today", "group"),
         ("remote who", "working people today group"), ("remote people", "working today group"),
     ],
     "wellness": [("wellness hours", "available balance left mine break"),
                  ("wellness hours left", "mine break today available balance"),
                  ("wellness balance", "mine left available break today")],
-    "wellness_apply": [("wellness request", "break mine hours file"),
-                       ("wellness file", "break mine claim hours")],
-    "rooms": [("room available", "meeting today")],
+    "wellness_apply": [("wellness request", "break mine hours file page"),
+                       ("wellness file", "break mine claim hours page"),
+                       ("wellness claim hours", "mine page")],
+    "rooms": [("room available", "meeting today group")],
     "rooms_mine": [("room reserved", "meeting mine history")],
-    "rooms_meals_mine": [("food order", "meeting new place"), ("food order meeting", "group new place"),
-                         ("food request meeting", "group new"),
-                         ("food request new", "")],
+    "rooms_meals_mine": [("food order", "meeting new place page"), ("food order meeting", "group new place"),
+                         ("food request meeting", "group new page"),
+                         ("food request new", "page"), ("food_request new", "page meeting")],
     "meals_mine": [("food history", "track request mine order meeting"), ("food request mine", "track"),
-                   ("my_food_requests", "history past track")],
+                   ("my_food_requests", "history past track"), ("food mine history claim", ""),
+                   ("food_request history", "mine track"), ("food_request mine past", "")],
     "travel_mine": [("trip claim", "expense mine history"), ("trip expense", "mine history")],
     "supplies": [("supply", "office obtain request mine page"), ("supply order", "office mine"),
-                 ("supply obtain office", "group"), ("supply request office", "group file new page"),
+                 ("supply obtain office", "group"), ("supply office group", ""),
+                 ("supply claim office", "mine page"), ("supply request office", "group file new page"),
                  ("supply request file", "office mine page new"), ("supply request new", "office mine page")],
 }
 

@@ -11240,7 +11240,7 @@ def personal_work_week(conn, user_id, today):
     monday = today - timedelta(days=today.weekday())
     approvals = {}
     days = []
-    labels = {"unfiled": "No approval", "onsite": "On site", "dayoff": "Day off", "wfh": "WFH"}
+    labels = {"unfiled": "No approved filing", "onsite": "On site", "dayoff": "Day off", "wfh": "WFH"}
     for i in range(5):
         day = monday + timedelta(days=i)
         period = work_arrangement_period(day)

@@ -15,6 +15,14 @@ from tests.test_work_channels_browser import live_app
 
 # Only public navigation labels and invented commands, never recorded queries.
 DESTINATIONS = {
+    "Can I open the wellness request form?": "/wellness/apply",
+    "Nasaan ang mga silid na ni-reserve ko?": "/rooms/mine",
+    "Patingin ng sarili kong profile": "/me",
+    "Where can I find the list of available meeting rooms?": "/rooms",
+    "Which papers require my action this week?": "/documents/actions?deadline=week",
+    "Saan ang form para mag-order ng pagkain?": "/meals/new",
+    "The travel expenses I filed": "/travel",
+    "Patingin ng mga empleyadong nasa opisina": "/work-arrangement/day",
     "Paperwork that needs my attention tomorrow": "/documents/actions?deadline=tomorrow",
     "Which papers need my review today?": "/documents/actions?deadline=today",
     "Mga dokumento na kailangan kong tingnan bukas": "/documents/actions?deadline=tomorrow",
@@ -289,6 +297,14 @@ def test_all_concept_combinations_belong_to_only_one_destination():
 
 
 UNSUPPORTED = [
+    "Nasaan ang mga resulta ng pagtatasa sa gawain?",
+    "mga kailangan sa opisina",
+    "My wellness break request form dated Friday",
+    "Rooms ni-reserve ni Jo",
+    "My current profile photo for Bea",
+    "Apply for supplies and a wellness break",
+    "Staff working from home next week",
+    "Check paperwork for review today DOC-1834",
     "Which papers need my review today for Bea?",
     "Order meals for noon",
     "Mag-upload ng larawan ni Mara",
