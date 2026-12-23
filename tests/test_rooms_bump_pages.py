@@ -171,7 +171,8 @@ def test_approving_with_the_option_declines_the_rivals(admin, encoder, viewer, c
     b = rooms.request(conn, title="Bravo", day=d, slot_ids=[sid(conn, 9)], requester_user_id=uid(conn, "viewer@test.local"))
     page = admin.get("/approvals").text
     assert "Also decline the 1 competing request" in page
-    admin.post(f"/rooms/{a['id']}/decide", data={"action": "approve", "decline_rivals": "1"})
+    assert f'name="reviewed" value="{b["id"]}"' in page
+    admin.post(f"/rooms/{a['id']}/decide", data={"action": "approve", "decline_rivals": "1", "reviewed": b["id"]})
     assert rooms.get_reservation(conn, b["id"])["status"] == "declined"
     mine = viewer.get("/rooms/mine").text
     assert "Needs a new time" in mine and "Other times that are free" in mine and "Another request for these hours" in mine

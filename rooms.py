@@ -385,11 +385,17 @@ def _must_be_open(res, want):
             res["decided_by"], res["decided_at"], res["status"])
 
 
-def approve(conn, rid, by, note=None, today=None, decline_rivals=False, notify=True):
+def _check_reviewed(ids, reviewed):
+    """A queue action must not affect a different set of bookings after review."""
+    if reviewed is not None and (not ids or reviewed != ",".join(map(str, sorted(ids)))):
+        raise RoomError("The overlapping requests changed. Review the current list before deciding again.")
+
+
+def approve(conn, rid, by, note=None, today=None, decline_rivals=False, notify=True, *, reviewed=None):
     """First to act wins; normal rival/move/meal notices run after commit."""
     from documents_storage import transaction
     with transaction(conn):
-        out,res,rivals=approve_in_transaction(conn,rid,by,note,today,decline_rivals)
+        out,res,rivals=approve_in_transaction(conn,rid,by,note,today,decline_rivals, reviewed=reviewed)
     for o in rivals:
         _meals_over(conn, o["id"], "The room request was declined.")
         _emit("decided", conn, get_reservation(conn, o["id"]), by)
@@ -400,7 +406,7 @@ def approve(conn, rid, by, note=None, today=None, decline_rivals=False, notify=T
     return out
 
 
-def approve_in_transaction(conn,rid,by,note=None,today=None,decline_rivals=False):
+def approve_in_transaction(conn,rid,by,note=None,today=None,decline_rivals=False, *, reviewed=None):
     """Caller owns booking/audits; callers arrange post-commit normal notices."""
     if not conn.in_transaction:raise RuntimeError('Room approval requires a caller-owned transaction.')
     res = get_reservation(conn, rid)
@@ -413,6 +419,8 @@ def approve_in_transaction(conn,rid,by,note=None,today=None,decline_rivals=False
     if blocked:
         raise SlotTaken(f"The room is unavailable for those hours ({blocked[0]}).")
     rivals = competing(conn, rid) if decline_rivals else []
+    if decline_rivals:
+        _check_reviewed([other["id"] for other in rivals], reviewed)
     try:
         conn.execute("UPDATE room_reservation_slot SET is_approved=1 WHERE reservation_id=?", (rid,))
         conn.execute(
@@ -469,7 +477,7 @@ def decline(conn, rid, by, note, notify=True):
     return out
 
 
-def confirm_standby(conn, rid, by, reason, today=None, notify=True):
+def confirm_standby(conn, rid, by, reason, today=None, notify=True, *, reviewed=None):
     """The Administrative Section confirms a provisional (standby) request for hours that an approved
     booking still holds, e.g. an emergency. The held booking(s) are cancelled and this one is approved in
     ONE transaction, like "Book anyway"; a reason is required and goes to the people bumped. Hours that are
@@ -477,26 +485,26 @@ def confirm_standby(conn, rid, by, reason, today=None, notify=True):
     it is simply approved."""
     if not (reason or "").strip():
         raise RoomError("Please give a short reason: the people whose booking is released are told it.")
-    res = get_reservation(conn, rid)
-    _must_be_open(res, ("requested",))
-    if _d(res["day"]) < (today or tz.today_local()):
-        raise RoomError("That date has already passed.")
-    day_iso = res["day"]
-    block = _blocked_reason(conn, day_iso, res["slot_ids"])
-    if block:
-        raise SlotTaken(f"The room is closed for those hours ({block}). Reopen it first under Room closures.")
-    held = [h for h in _approved_overlapping(conn, day_iso, res["slot_ids"]) if h != rid]
-    try:
+    from documents_storage import transaction
+    with transaction(conn):
+        res = get_reservation(conn, rid)
+        _must_be_open(res, ("requested",))
+        if _d(res["day"]) < (today or tz.today_local()):
+            raise RoomError("That date has already passed.")
+        if not res["standby"]:
+            raise RoomError("Only a standby request can release an existing booking.")
+        day_iso = res["day"]
+        block = _blocked_reason(conn, day_iso, res["slot_ids"])
+        if block:
+            raise SlotTaken(f"The room is closed for those hours ({block}). Reopen it first under Room closures.")
+        held = [h for h in _approved_overlapping(conn, day_iso, res["slot_ids"]) if h != rid]
+        _check_reviewed(held, reviewed)
         for old in held:
             _cancel_in_txn(conn, old, by, reason.strip(), bumped_by=rid)
         conn.execute("UPDATE room_reservation_slot SET is_approved=1 WHERE reservation_id=?", (rid,))
         conn.execute(
             "UPDATE room_reservation SET status='approved', decided_by=?, decided_at=?, decide_note=?, "
             "updated_at=? WHERE id=? AND status='requested'", (by, _stamp(), reason.strip(), _stamp(), rid))
-        conn.commit()
-    except Exception:
-        conn.rollback()
-        raise
     st.audit(conn, by, "room_approve", target_type="room_reservation", target_id=rid,
              summary=f"{res['title']} on {day_iso}: standby confirmed. {reason.strip()}", before="requested", after="approved")
     for old in held:
@@ -749,13 +757,17 @@ def queue(conn):
     what a decider needs on one card: who, when, what, the other requests wanting the same
     hours, and whether something already holds them (then Approve is withheld)."""
     out = []
+    series = {}
     for res in list_pending(conn):
+        if res["series_id"] and res["series_id"] not in series:
+            series[res["series_id"]] = series_summary(conn, res)
         name, unit, ext = requester_label(conn, res)
-        held = conn.execute(
-            "SELECT DISTINCT r.id, r.ref_code, r.title FROM room_reservation_slot mine "
-            "JOIN room_reservation_slot o ON o.day=mine.day AND o.slot_id=mine.slot_id AND o.is_approved=1 "
-            "JOIN room_reservation r ON r.id=o.reservation_id WHERE mine.reservation_id=? LIMIT 1",
-            (res["id"],)).fetchone()
+        held = []
+        for booking_id in _approved_overlapping(conn, res["day"], res["slot_ids"]):
+            booking = get_reservation(conn, booking_id)
+            held.append({"id": booking_id, "ref": booking["ref_code"], "title": booking["title"],
+                         "hours": hours_text(conn, booking), "who": requester_label(conn, booking)[0],
+                         "meals": booking["meals_requested"]})
         block = conn.execute(
             "SELECT b.reason FROM room_block b JOIN room_reservation_slot rs ON rs.day=b.day "
             "AND (b.slot_id IS NULL OR b.slot_id=rs.slot_id) WHERE rs.reservation_id=? LIMIT 1",
@@ -767,15 +779,20 @@ def queue(conn):
                            "hours": hours_text(conn, o)})
         moved = get_reservation(conn, res["moves_reservation_id"]) if res["source"] == "move" and res["moves_reservation_id"] else None
         past = _d(res['day']) < tz.today_local()
-        out.append({**res, "past": past, "linked": linked_to(conn, res), "requester_name": name, "requester_unit": unit, "is_external": ext, "series": series_summary(conn, res),
+        out.append({**res, "past": past, "linked": linked_to(conn, res), "requester_name": name, "requester_unit": unit, "is_external": ext, "series": series.get(res["series_id"]),
                     "move_of": ({"ref": moved["ref_code"], "when": queue_when(moved), "status": moved["status"]} if moved else None),
                     "email_unconfirmed": bool(ext and res["ext_email"] and not res["ext_email_verified_at"]),
                     "hours": hours_text(conn, res), "rivals": rivals,
                     "when": f"{_d(res['day']):%a} {_d(res['day']).day} {_d(res['day']):%b %Y}",
-                    "held_by": ({"id": held[0], "ref": held[1], "title": held[2]} if held else None),
+                    "held_by": held[0] if held else None, "bookings": held,
                     "blocked": block[0] if block else None,
                     "can_approve": not held and not block and not past,
                     "can_confirm_standby": bool(res["standby"] and held and not block and not past)})
+        row = out[-1]
+        row["ready"] = bool(row["can_approve"] and not rivals and not moved and not res["standby"])
+        if row["series"]:
+            row["series"].setdefault("dates", []).append({
+                "when": row["when"], "available": row["can_approve"], "competing": len(rivals)})
     return out
 
 
