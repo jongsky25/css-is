@@ -80,7 +80,9 @@ These examples use invented numbers.
 
 The [lookup parser](../search_lookups.py) also recognizes an explicit
 staff profile request with a full name and a travel filing title after
-“travel claim for”. The directory must match the displayed name exactly.
+“travel claim for” or “travel claim para sa”. **Hanapin si Mariel Gubat**
+looks for that exact full name in the staff directory. If a filing title
+begins with “The”, the complete title takes priority over a shorter one.
 A partial title can find a filing without earning the exact-match label.
 No search expands the current category, record permissions or CSS scope.
 While a code or profile lookup is pending, a quick Enter in the palette
@@ -107,6 +109,12 @@ room** cannot trigger that shortcut. **Where do I place a meal order?**
 opens a new order, while **Show my meal order history** opens past orders.
 **Paano ko papalitan ang aking larawan?** opens the user's own profile.
 **Sino ang nasa tanggapan natin ngayon?** opens today's roster.
+
+**Sa mga docs ko, ano ang due bukas?** opens tomorrow’s document actions.
+**Which papers are due for my review this week?** opens the action list
+for the week. **Which documents are due this week?** keeps the existing
+record filter. An unrecognized qualifier such as “by the end of Friday”
+prevents a dated shortcut. Search never assumes Friday means today.
 
 The [vocabulary and page rules](../search_intents.py) are shared by the
 search button and Full results. The vocabulary maps synonyms in English,

@@ -52,6 +52,34 @@ using “by the end of today” still missed. These results are separate
 from the original measurement. The downloadable evaluation kit retains
 the synthetic queries, ranks, runners, digests and replay instructions.
 
+## Retest of 49 navigation misses
+
+Before testing, we selected the 49 original mobile
+misses with one unrecognized word from the latest 300. All 49 ranked
+first on every interface in the complete retest at `91c05872`. Both
+sets had informed development. These are regression measurements.
+
+| Sample and interface | Original at `1230d241` | Complete retest | Including targeted replays |
+| --- | ---: | ---: | ---: |
+| Latest mobile | 196 | 293 | 295 |
+| Latest desktop | 196 | 293 | 295 |
+| Latest Full results | 198 | 293 | 295 |
+| Older set on each interface | 293 | 293 | 293 |
+
+Counts are first links out of 300. The retest includes the earlier
+supplies fix. No previously returned destination dropped in rank.
+Two title checks at `44bd4bd9` preserved both first choices. A later
+attempt to handle “due for my review” also matched an ambiguous record
+deadline. The existing boundary test caught this. The narrower rule
+at `04e721a2` passed that test and a replay of the 49 targets plus
+two more requests for document reviews and travel filing deadlines.
+All 51 ranked first on each interface. The last column substitutes
+only the replayed rows and keeps the other complete retest ranks.
+
+On each interface three spelling suggestions still ranked below first
+and two intended links were absent on the latest set. Use new wording
+for the next independent test of the 294/300 goal.
+
 ## Round 12 with 300 new queries
 
 The intended link came first in **250/300 mobile searches (83.3%)**

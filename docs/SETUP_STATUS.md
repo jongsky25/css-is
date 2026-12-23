@@ -16,6 +16,27 @@ Next, try one automatic and one called rally with four people on phones.
 Check whether everyone understands the switch before the opponent hits.
 No physical-device acceptance, shared preview or production release yet.
 
+## Office Search wording and preview bundle — December 23, 2026
+
+[PR #990](https://github.com/jongsky25/css-is/pull/990) on
+`feat/search-review-recovery` recognizes more English, Filipino and
+Taglish requests. Unknown words still prevent a shortcut. The runtime
+bundle now includes `search_lookups.py`, which was missing in preview
+and import checks. All 18 setup and preview checks and four bundle tests
+passed locally.
+
+In the [known-query retest](../evaluations/search/README.md#retest-of-49-navigation-misses)
+all 49 selected searches ranked first on mobile, desktop and Full results.
+Both 300-query sets scored 293 on each interface. After the targeted
+replays, the latest set reached 295. The older set stayed at 293.
+The initial search suite passed 99 checks. A later deadline change failed
+an ambiguity check. After narrowing it, all 59 checks in the final
+focused run passed, including the replays and restricted records.
+
+Next, check PR validation and use an independent set to measure the
+98% goal. These results used isolated synthetic fixtures and Chromium.
+No physical phone acceptance, merge or deployment in this round.
+
 ## Office Search independent evaluation — December 23, 2026
 
 [PR #990](https://github.com/jongsky25/css-is/pull/990) remains open on
