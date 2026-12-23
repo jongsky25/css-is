@@ -1044,7 +1044,7 @@ def suggestions_for(conn, res, n=4, today=None):
 
 # ---- blocks ---------------------------------------------------------------
 
-def add_block(conn, by, day, slot_ids, reason, confirm=False, today=None):
+def add_block(conn, by, day, slot_ids, reason, confirm=False, today=None, *, reviewed=None):
     """Close the room for a whole day (slot_ids None/empty) or some hours. Approved bookings
     in the way are cancelled, but only once `confirm` is true; until then NeedsBump lists them."""
     reason = (reason or "").strip()
@@ -1055,11 +1055,16 @@ def add_block(conn, by, day, slot_ids, reason, confirm=False, today=None):
         raise RoomError("That date has already passed.")
     day_iso = _d(day).isoformat()
     order = _validate_slots(conn, slot_ids) if slot_ids else [s["id"] for s in list_slots(conn)]
-    held = _approved_overlapping(conn, day_iso, order)
-    if held and not confirm:
-        raise NeedsBump("Approved bookings are in the way.", _affected_info(
-            conn, held, extra_taken={(day_iso, s) for s in order}, today=today))
     try:
+        # Check the reviewed booking IDs under the same write lock as the cancellation.
+        if not conn.in_transaction:
+            conn.execute("BEGIN IMMEDIATE")
+        held = _approved_overlapping(conn, day_iso, order)
+        if held and (not confirm or (reviewed is not None and held != reviewed)):
+            raise NeedsBump("Approved bookings overlap the closure.", _affected_info(
+                conn, held, extra_taken={(day_iso, s) for s in order}, today=today))
+        if confirm and reviewed and not held:
+            raise RoomError("The bookings changed. Check the closure and submit it again.")
         ids = []
         rows = [None] if not slot_ids else order
         for s in rows:
@@ -1082,32 +1087,47 @@ def add_block(conn, by, day, slot_ids, reason, confirm=False, today=None):
 
 
 def list_blocks(conn, today=None):
-    """Upcoming blocks, grouped (same day and reason) with a readable hour range."""
+    """Keep disjoint periods separate even when staff entered the same reason."""
     today = (today or tz.today_local()).isoformat()
-    slots = {s["id"]: s for s in list_slots(conn, active_only=False)}
-    groups = {}
-    for bid, day, sid, reason in conn.execute(
-            "SELECT id, day, slot_id, reason FROM room_block WHERE day>=? ORDER BY day, slot_id", (today,)):
-        g = groups.setdefault((day, reason), {"day": day, "reason": reason, "ids": [], "slots": []})
-        g["ids"].append(bid)
-        g["slots"].append(sid)
-    out = []
-    for g in groups.values():
-        whole = None in g["slots"]
-        ss = [slots[i] for i in g["slots"] if i in slots]
-        g["whole_day"] = whole
-        g["hours"] = "Whole day" if whole or not ss else f"{hour_label(ss[0]['start_time'])} – {hour_label(ss[-1]['end_time'])}"
-        g["when"] = f"{_d(g['day']):%a} {_d(g['day']).day} {_d(g['day']):%b %Y}"
-        out.append(g)
-    return out
+    rows = conn.execute(
+        "SELECT b.id, b.day, b.reason, b.slot_id, s.start_time, s.end_time "
+        "FROM room_block b LEFT JOIN room_slot s ON s.id=b.slot_id WHERE b.day>=? "
+        "ORDER BY b.day, s.start_time, b.reason, b.id", (today,))
+    latest, groups = {}, []
+    for bid, day, reason, sid, start, end in rows:
+        key = (day, reason, sid is None)
+        group = latest.get(key)
+        if group is None or (sid is not None and start != group["end"] and sid != group["slots"][-1]):
+            group = {"day": day, "reason": reason, "ids": [], "slots": [], "whole_day": sid is None,
+                     "start": start, "when": queue_when({"day": day})}
+            latest[key] = group
+            groups.append(group)
+        group["end"] = end
+        group["ids"].append(bid)
+        group["slots"].append(sid)
+        group["hours"] = "Whole day" if sid is None else f"{hour_label(group['start'])} – {hour_label(end)}"
+    return groups
 
 
-def remove_block(conn, by, ids):
+def remove_block(conn, by, ids, *, reviewed=None, today=None):
     ids = [int(i) for i in ids]
     if not ids:
         raise RoomError("Nothing to reopen.")
     qs = ",".join("?" * len(ids))
-    conn.execute(f"DELETE FROM room_block WHERE id IN ({qs})", ids)
+    try:
+        if not conn.in_transaction:
+            conn.execute("BEGIN IMMEDIATE")
+        if reviewed is not None:
+            # SQLite may reuse row IDs after an earlier closure has been removed.
+            if not any(b["ids"] == ids and (b["day"], b["hours"], b["reason"]) == reviewed
+                       for b in list_blocks(conn, today)):
+                raise RoomError("This closure changed. Review the current hours before reopening.")
+        deleted = conn.execute(f"DELETE FROM room_block WHERE id IN ({qs})", ids)
+        if deleted.rowcount != len(ids):
+            raise RoomError("The closure has already changed. Check the current list.")
+    except Exception:
+        conn.rollback()
+        raise
     conn.commit()
     st.audit(conn, by, "room_unblock", target_type="room_block", target_id=ids[0], summary=f"{len(ids)} block row(s) removed")
 

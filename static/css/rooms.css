@@ -125,9 +125,6 @@ button.rm-cell:focus-visible { outline:3px solid var(--accent); outline-offset:1
 .rm-offers { margin-top:.6rem; display:flex; flex-direction:column; gap:.3rem; align-items:flex-start; }
 .rm-offers form { margin:0; }
 .rm-attention h2 { color:var(--amber); }
-.rm-blockform { display:grid; grid-template-columns:repeat(auto-fit, minmax(11rem, 1fr)); gap:.8rem; align-items:end; margin-bottom:1rem; }
-.rm-blockform .field { margin:0; }
-.rm-blockform input, .rm-blockform select { width:100%; box-sizing:border-box; font-size:max(16px, 1rem); }
 
 /* ---- guests: the public QR page, tracking page and the printable poster ---- */
 .rp-card { max-width:640px; margin:3vh auto 0; }
