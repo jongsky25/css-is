@@ -688,7 +688,7 @@ def make_router(templates, get_conn, today_local, *, base_url=None, qr_data_uri=
                 return _forbidden(request)
             url = (base_url(request) if base_url else str(request.base_url).rstrip("/")) + "/room"
             return templates.TemplateResponse(request, "rooms_poster.html", {
-                "nav_active": "rooms", "tab": "poster", "url": url,
+                "nav_active": "rooms", "tab": "poster", "url": url, "meal_lead_days": rooms.MEAL_LEAD_DAYS,
                 "qr": qr_data_uri(url) if qr_data_uri else None,
                 "room_pending": rooms.pending_count(conn),
                 "mine_open": len(rooms.list_for_user(conn, request.state.user["id"], upcoming_only=True, today=today_local()))})
