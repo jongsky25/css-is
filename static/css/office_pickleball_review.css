@@ -1,0 +1,67 @@
+#gy-review-open {
+  width:100%; display:flex; align-items:center; gap:8px; padding:6px 12px; min-height:46px;
+  background:#16435d; color:#a1ffed; border:1px solid #65d7d7; border-radius:14px;
+  font-size:17px; margin:0 0 10px; grid-column:1/-1
+}
+#gy-review-open small { margin-left:auto; color:white; font-size:14px }
+#gy-review-open b { font-size:23px }
+#gy-review-open[hidden],#gy-review [hidden] { display:none }
+#gy-review {
+  width:min(95vw,425px); max-width:98vw; max-height:96dvh; padding:0 14px 14px;
+  color:white; background:#0e1b39; border:2px solid #8af6eb; border-radius:23px;
+  box-shadow:0 12px 44px #010818af; overscroll-behavior:contain; scroll-padding-top:60px
+}
+#gy-review::backdrop { background:#020819ce; backdrop-filter:blur(4px) }
+#gy-review header,#gy-review-nav,#gy-review-turns label,#gy-playtest-stats div {
+  display:flex; align-items:center; justify-content:space-between; gap:8px
+}
+#gy-review header { background:#0e1b39; position:sticky; top:0; z-index:2; padding:8px 0 }
+#gy-review h2 { margin:0; font-size:24px; color:#a2ffeb }
+#gy-review h3 { margin:0; font-size:18px }
+#gy-review p,#gy-review small { line-height:1.32; font-size:15px; font-weight:450; color:#d2e3ff; margin:6px 0 }
+#gy-review small { display:block; font-size:14px }
+#gy-review button { min-height:44px; border-radius:13px; background:#243b65; color:white; font-size:16px }
+#gy-review header button,#gy-review-nav button { width:44px; font-size:27px }
+#gy-review button:disabled { opacity:.45 }
+#gy-review-nav { text-align:center }
+#gy-review-nav strong { font-size:18px }
+#gy-review-nav small { margin:0 }
+#gy-review-strip { display:flex; gap:5px; padding:5px 3px; margin:6px 0; overflow:auto }
+#gy-review-strip button { flex:0 0 44px; min-width:0; border-radius:11px; font-size:15px; background:#512740; color:#ffb2bc }
+#gy-review-strip button[data-won=true] { background:#134847; color:#9bffe9 }
+#gy-review-strip button[aria-pressed=true] { outline:2px solid #fff799; outline-offset:1px }
+#gy-review-card {
+  display:grid; grid-template-columns:36% minmax(0,1fr); gap:14px; align-items:center;
+  padding:12px; background:linear-gradient(135deg,#14495a,#192b53); border:1px solid #5c8cbb;
+  border-radius:17px; overflow-wrap:anywhere
+}
+#gy-review-card svg { width:100%; display:block }
+#gy-review #gy-review-tip { color:#ffebad; font-size:15px; margin:10px 3px 0 }
+#gy-review-verdict { font-size:18px; color:#ffe684 }
+#gy-review-score { display:block; font-size:33px; line-height:1.2; color:white; font-variant-numeric:tabular-nums }
+#gy-review-reason { color:white; font-size:16px }
+#gy-review-card small:last-child { color:#98f1e2; margin-bottom:0; font-size:13px }
+#gy-review-turns,#gy-playtest-stats:not(:empty) {
+  background:#192949; border:1px solid #3e5982; padding:12px; border-radius:15px; margin-top:10px
+}
+#gy-review-turns label { font-size:15px; margin-top:7px }
+#gy-review-turns span { overflow:hidden; white-space:nowrap; text-overflow:ellipsis }
+#gy-review-turns b { white-space:nowrap; font-weight:550 }
+#gy-review-turns progress { display:block; width:100%; height:10px; accent-color:#78f3db; margin-top:3px }
+#gy-review-turns p { margin-bottom:0; font-size:14px }
+#gy-review #gy-review-test,#gy-playtest button { width:100%; margin-top:10px; padding:7px }
+#gy-playtest-stats div { font-size:15px; min-height:36px; border-bottom:1px solid #3b4e70 }
+#gy-playtest-stats b { color:#a2ffeb; font-size:18px }
+#gy-playtest-stats h3:not(:first-child) { margin-top:12px }
+#gy-playtest #gy-playtest-start { background:#96f4d9; color:#0b2142 }
+#gy-playtest #gy-playtest-erase { color:#290f1b; background:#ffafbc }
+#gy-review #gy-playtest-error { color:#ffdd99 }
+#gy-review #gy-playtest-privacy { margin-top:12px; font-size:14px }
+@media (max-height:510px) and (orientation:landscape) {
+  #gy-review { width:min(96vw,740px) }
+  #gy-review-match { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:0 10px }
+  #gy-review-card { grid-column:1; grid-row:1/7; gap:8px; padding:8px }
+  #gy-review-nav,#gy-review-strip,#gy-review-tip,#gy-review-turns,#gy-review-limit,#gy-review-test { grid-column:2; min-width:0 }
+  #gy-review #gy-review-tip { margin:0 0 8px }
+  #gy-review-turns { margin-top:0 }
+}

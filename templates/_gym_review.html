@@ -1,0 +1,58 @@
+<dialog id="gy-review" aria-labelledby="gy-review-title">
+  <header>
+    <h2 id="gy-review-title">Rally review</h2>
+    <button type="button" id="gy-review-close" aria-label="Close review">×</button>
+  </header>
+  <div id="gy-review-match">
+    <div id="gy-review-nav">
+      <button type="button" id="gy-review-prev" aria-label="Previous rally">‹</button>
+      <div><strong id="gy-review-number"></strong><small id="gy-review-game"></small></div>
+      <button type="button" id="gy-review-next" aria-label="Next rally">›</button>
+    </div>
+    <div id="gy-review-strip" role="group" aria-label="Choose a rally"></div>
+    <div id="gy-review-card" aria-live="polite" aria-atomic="true">
+      <svg viewBox="0 0 124 240" aria-hidden="true">
+        <rect width="124" height="240" rx="12" fill="#0e5354"/>
+        <path d="M12 10h100v220H12z" fill="#225d9a"/>
+        <path d="M12 85h100v70H12z" fill="#18858b"/>
+        <path d="M12 10h100v220H12zM12 85h100M12 155h100M62 10v75M62 155v75" fill="none" stroke="#d2f4f9" stroke-width="1.6"/>
+        <path d="M6 120h112" stroke="#081734" stroke-width="7"/>
+        <path d="M6 117h112" stroke="white" stroke-width="2"/>
+        <path id="gy-review-flight" stroke="#fff69e" stroke-width="3" stroke-dasharray="6 3" fill="none"/>
+        <path id="gy-review-fault" stroke="#ff8a98" stroke-width="4" fill="none"/>
+        <circle id="gy-review-from" r="5" fill="#d6fffa" stroke="#071939" stroke-width="2"/>
+        <circle id="gy-review-land" r="7" fill="#eeff47" stroke="#091936" stroke-width="2"/>
+        <path id="gy-review-cross" d="M-5 -5L5 5M5 -5L-5 5" stroke="#ffb6b6" stroke-width="4" stroke-linecap="round"/>
+      </svg>
+      <div>
+        <strong id="gy-review-verdict"></strong>
+        <b id="gy-review-score"></b>
+        <p id="gy-review-reason"></p>
+        <small id="gy-review-serve"></small>
+        <small>Lane guide · Your side below</small>
+      </div>
+    </div>
+    <p id="gy-review-tip"></p>
+    <section id="gy-review-turns">
+      <h3></h3>
+      <div></div>
+      <p></p>
+    </section>
+    <p id="gy-review-limit" hidden>Showing the last 32 rallies. Turn counts cover the full game.</p>
+    <button type="button" id="gy-review-test">My seven-day playtest ›</button>
+  </div>
+  <div id="gy-playtest" hidden>
+    <p id="gy-playtest-note"></p>
+    <div id="gy-playtest-stats"></div>
+    <p id="gy-playtest-privacy">Private to this account in this browser. Only counts, dates and recent match references are saved. No names, shot paths or feedback are sent. No rewards or penalties.</p>
+    <button id="gy-playtest-start" type="button">Start seven-day playtest</button>
+    <button id="gy-playtest-stop" type="button" hidden>Stop and clear my playtest</button>
+    <div id="gy-playtest-confirm" hidden>
+      <p>Delete these playtest totals? Your game records and XP stay intact.</p>
+      <button type="button" id="gy-playtest-erase">Delete playtest</button>
+      <button type="button" id="gy-playtest-cancel">Keep totals</button>
+    </div>
+    <p id="gy-playtest-error" role="status"></p>
+    <button id="gy-review-back" type="button">‹ Back to rally review</button>
+  </div>
+</dialog>

@@ -464,6 +464,9 @@ WELCOME = [
 
 # tours.WHATS_NEW, by entry id.
 WHATS_NEW = {
+    "2026-12-23-pickleball-review": ("Tingnan kung paano natapos ang bawat rally",
+        "Pagkatapos ng live na singles o doubles, buksan ang Shot coach at i-tap ang Rally review. "
+        "Tingnan ang huling tira, desisyon at iskor. Sa doubles, makikita rin kung ilang bola ang napunta sa bawat magkapareha."),
     "2026-12-23-pickleball-private": ("Maghanap ng oras para maglaro ng pickleball",
         "Buksan ang Play time & records sa Live Rivalries. Piliin ninyo ang isa’t isa para makita kung kailan "
         "kayo parehong libre. Puwede mo ring i-sync sa mga device mo ang mga susunod na resulta ng singles at doubles."),

@@ -26,6 +26,8 @@
   <script src="/static/js/office_pickleball.js?v=26" defer></script>
   <link rel="stylesheet" href="/static/css/office_pickleball_coach.css?v=2">
   <script src="/static/js/office_pickleball_coach.js?v=9" defer></script>
+  <link rel="stylesheet" href="/static/css/office_pickleball_review.css?v=1">
+  <script src="/static/js/office_pickleball_review.js?v=1" defer></script>
   <link rel="stylesheet" href="/static/css/office_pickleball_training.css?v=2">
   <script src="/static/js/office_pickleball_adaptive.js?v=3" defer></script>
   <link rel="stylesheet" href="/static/css/office_pickleball_mastery.css?v=3">
@@ -90,7 +92,7 @@
   <script src="/static/js/office_pickleball_private.js?v=1" defer></script>
   <script src="/static/js/office_pickleball_live_rivals.js?v=7" defer></script>
   <link rel="stylesheet" href="/static/css/office_pickleball_realism.css?v=1">
-  <script src="/static/js/office_gym.js?v=72" defer></script>
+  <script src="/static/js/office_gym.js?v=73" defer></script>
 </head>
 <body>
 {{ avatar_defs() }}
@@ -551,6 +553,7 @@
   {% include "_gym_awards.html" %}
   {% include "_gym_live_rivals.html" %}
   {% include "_gym_training.html" %}
+  {% include "_gym_review.html" %}
   {% include "_gym_mastery.html" %}
   <dialog id="gy-coach" aria-labelledby="gy-coach-title">
     <header>
@@ -559,6 +562,9 @@
       <button type="button" id="gy-coach-close" aria-label="Close shot coach">×</button>
     </header>
     <p id="gy-coach-sample"></p>
+    <button type="button" id="gy-review-open" aria-haspopup="dialog" hidden>
+      <span>Rally review</span><small></small><b aria-hidden="true">›</b>
+    </button>
     <section id="gy-defense" hidden>
       <strong>Wide returns</strong>
       <p></p>
