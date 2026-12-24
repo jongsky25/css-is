@@ -40,11 +40,21 @@
 <option value="{{ value }}" {% if step_state==value %}selected{% endif %}>{{ label }} ({{ counts[value] }})</option>
 {% endfor %}
 </select>
+{% if view=='mine' %}
+<label for="step-deadline">Step deadline</label>
+<select id="step-deadline" name="deadline">
+{% for value,label in [('','Any date'),('overdue','Overdue only'),('today','Due today'),('tomorrow','Due tomorrow'),('week','Due this week')] %}
+<option value="{{ value }}" {% if value==('overdue' if overdue=='1' else deadline) %}selected{% endif %}>{{ label }}</option>
+{% endfor %}
+</select>
+{% else %}
 <label class="doc-check"><input type="checkbox" name="overdue" value="1" {% if overdue=='1' %}checked{% endif %}> Overdue only</label>
+{% endif %}
 <button type="submit">Apply filters</button>
 <a href="/documents/actions?view={{ view }}">Reset filters</a>
 </form>
 {% if done %}<div class="doc-notice" role="status"><span>{{ done.message }}</span>{% if done.undo %}<form method="post" action="{{ document_url('/documents/' ~ done.undo.doc_id ~ '/' ~ done.undo.action) }}" class="doc-notice-undo"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="revision" value="{{ done.undo.revision }}"><input type="hidden" name="after" value="queue">{% for name, value in done.undo.fields.items() %}<input type="hidden" name="{{ name }}" value="{{ value }}">{% endfor %}<button type="submit">Undo</button></form>{% endif %}</div>{% endif %}
+{% if deadline_dates %}<p>Steps due {{ deadline_dates[0] }}{% if deadline_dates[0]!=deadline_dates[1] %} through {{ deadline_dates[1] }}{% endif %} (Manila). Dates apply to each step.</p>{% endif %}
 <p role="status">{{ counts[step_state] }} matching documents · {{ document_count }} documents on this page · {{ cards|length }} step{{ '' if cards|length==1 else 's' }} shown on {{ groups|length }} card{{ '' if groups|length==1 else 's' }}.</p>
 <p>As of {{ snapshot_at|humandt }}. Priorities and access can change. <a href="{{ first_url }}">Refresh from first page</a>.</p>
 {% if has_before or more %}<nav class="doc-tabs" aria-label="Action pages">

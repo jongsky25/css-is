@@ -97,12 +97,15 @@ def rank(query, candidates, excluded=()):
             elif score is not None:
                 title_hit = close_score(query, row['title']) == score
         if score is not None:
-            # At the same edit cost prefer a page title to a mention in
-            # keywords or help text. Preserve source order for remaining ties.
-            found.append((score, not title_hit, order, row))
-    found.sort(key=lambda item: item[:3])
+            # For a misspelled subject alone, prefer the register over a
+            # personal queue at the same cost. Never promote it to exact.
+            topic = row.get("spelling_topic")
+            subject = bool(title_hit and topic and query.isalpha()
+                           and close_score(query, topic) == score)
+            found.append((score, not title_hit, not subject, order, row))
+    found.sort(key=lambda item: item[:4])
     out = []
-    for _, _, _, row in found:
+    for _, _, _, _, row in found:
         if row['url'] in denied:
             continue
         denied.add(row['url'])
@@ -110,3 +113,29 @@ def rank(query, candidates, excluded=()):
         if len(out) == MAX_CLOSE:
             break
     return out
+
+
+def corrected_navigation(query, vocabulary):
+    """Try one unambiguous spelling repair within a multiword page request.
+
+    Use only a fixed vocabulary, never user names or record data. The caller
+    still requires a complete page intent and labels it as a close match.
+    """
+    terms = query.removesuffix("?").split()
+    if not 2 <= len(terms) <= MAX_TERMS or not all(t.isalpha() for t in terms):
+        return None
+    unknown = [i for i, word in enumerate(terms) if word not in vocabulary]
+    if len(unknown) != 1:
+        return None
+    i = unknown[0]
+    word = terms[i]
+    if len(word) < 5:
+        return None
+    corrections = {label: target for target, label in vocabulary.items()
+                   if label and target.isalpha() and len(target) >= 5
+                   and abs(len(target) - len(word)) <= 1
+                   and OSA.distance(target, word, score_cutoff=1) == 1}
+    if len(corrections) != 1:
+        return None
+    terms[i] = next(iter(corrections.values()))
+    return " ".join(terms)

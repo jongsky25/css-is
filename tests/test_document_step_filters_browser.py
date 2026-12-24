@@ -28,7 +28,9 @@ def test_filter_page_and_return_with_keyboard(browser,detail_record,viewer,width
         page.goto('http://office.test/documents/actions')
         form=page.get_by_role('form',name='Filter My next steps')
         form.get_by_label('Documents with…').select_option('ready')
-        form.get_by_label('Overdue only').check()
+        deadline=form.get_by_label('Step deadline')
+        deadline.select_option(label='Overdue only')
+        expect(deadline).to_have_value('overdue')
         button=form.get_by_role('button',name='Apply filters');button.focus();button.press('Enter')
         expect(page.get_by_role('status')).to_contain_text('35 matching documents')
         expect(page.get_by_role('status')).to_contain_text('30 documents on this page')
@@ -44,6 +46,7 @@ def test_filter_page_and_return_with_keyboard(browser,detail_record,viewer,width
         assert parts.fragment==anchor
         assert parse_qs(parts.query)['step_state']==['ready']
         assert parse_qs(parts.query)['overdue']==['1']
+        expect(deadline).to_have_value('overdue')
         # Applying another filter resets the cursor, including without scripts.
         page.get_by_label('Documents with…').select_option('attention')
         page.get_by_role('button',name='Apply filters').click()
