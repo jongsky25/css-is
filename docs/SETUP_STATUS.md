@@ -1023,6 +1023,26 @@ Next, review draft CI and try the controls on physical phones.
 The shared preview is unchanged. Merging Shot Mastery needs
 separate authorization.
 
+## UX review 13 — Calendar Birthdays, December 22, 2026
+
+Branch `ux/calendar-birthdays` from `079ba9d4`. Implementation `341b12e1`.
+The [before and after comparison](design/calendar-birthdays.pdf) uses synthetic
+staff and birthdays. The list keeps section groups by default and offers
+date order. The current month highlights everyone celebrating today or on
+the next shared date. Both views use the existing visibility rules. Month
+navigation and birthday links carry the calendar year. The printout includes
+the selected month, year and total and omits controls and feedback.
+
+206 targeted tests passed. A Chromium interaction test and a temporary
+screenshot check also passed. The ten pending branches from Team through
+Week and Month combined cleanly in an isolated checkout. All 38 overlapping
+birthday checks passed there. Starlette reported a test client deprecation
+warning. Release note, dependency lock inputs and whitespace checks passed.
+Reviewed light, dark, high contrast, larger text and A4 output. No physical
+phone testing, hosted preview, merge or deployment. Review the comparison
+and draft checks next. The next proposed feature is Calendar subscription
+and sync help at `/me#calendar-feed`.
+
 ## Adaptive Training — December 20, 2026
 
 [Training History #918](https://github.com/jongsky25/css-is/pull/918)
