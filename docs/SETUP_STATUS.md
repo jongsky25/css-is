@@ -746,6 +746,33 @@ No physical phone test, deployment or merge authorization for Home.
 Next, review the Me comparison and refine this feature before release.
 The next proposed feature is Home → Team.
 
+## UX review 4 — Navigation, December 22, 2026
+
+Branch `ux/navigation` from `079ba9d4`, implementation `e10e57db`.
+[Phone and desktop comparison](design/navigation.pdf) uses synthetic staff
+and administrator accounts. This review is independent of
+[Home → Team](https://github.com/jongsky25/css-is/pull/939) and
+[mobile search results](https://github.com/jongsky25/css-is/pull/937).
+The existing Pillow advisory still blocks the release gate.
+
+The drawer now covers widths through 1024 pixels. Home and Calendar open
+directly. CSS and AWA have expanded names. Help and tours and Display settings
+open in the scrolling area, with the profile and logout controls pinned below.
+At 390 pixels the original menu needed 684 pixels for its 342-pixel panel.
+The new panel fits in 358 pixels with no sideways scrolling. Desktop groups
+with seven or more visible links use two columns. The admin header fit one
+row at 1280 pixels. Group permissions, search and the More tools rules
+are unchanged.
+
+Local isolated runs passed 41 search, tour and menu checks, 78 Home,
+accessibility, tour and capture checks, and eight checks after the final
+narrow layout adjustment. These runs overlap. Four browser checks also
+passed with Team and navigation together in a temporary checkout. Chromium
+covered widths from 320 to 1600 pixels. No physical phone test or release.
+JavaScript syntax, whitespace, release note and lock fingerprint checks passed.
+Next, review the comparison and refine navigation before merging.
+The next proposed feature is the notification bell and its list of updates.
+
 ## UX review 1 — Staff sign-in, December 21, 2026
 
 Branch `ux/staff-sign-in` from `afbf1dd1`. See the [before and after mockups](design/staff-sign-in.pdf).
