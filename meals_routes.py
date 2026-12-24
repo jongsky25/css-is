@@ -83,9 +83,11 @@ def make_router(templates, get_conn, today_local):
         try:
             if not rooms.is_room_admin(conn, request.state.user):
                 return forbidden(request, conn)
-            # Include withdrawn and completed requests so supplier cancellations and history stay visible.
-            return render(request, "meals_list.html", conn, records=sorted(meals.list_requests(conn), key=lambda r: (r["day"] < today_local().isoformat(), r["day"], r["id"])),
-                          linked=rm.list_for_admin(conn, "0001-01-01", "9999-12-31", show="all", include_unapproved=True), managing=True)
+            today = today_local()
+            records = meals.list_requests(conn)
+            records.extend(rm.list_for_admin(conn, "0001-01-01", "9999-12-31", show="all", include_unapproved=True))
+            queue = _meal_queue(records, today, request.query_params)
+            return render(request, "meals_queue.html", conn, today=today, **queue)
         finally:
             conn.close()
 
@@ -144,3 +146,56 @@ def make_router(templates, get_conn, today_local):
             conn.close()
 
     return router
+
+
+def _meal_queue(records, today, params):
+    """Filter requests, counting a mixed order once in each applicable view."""
+    from datetime import date
+
+    query = params.get("q", "").strip()[:240]
+    terms = query.casefold().split()
+    counts = {"all": 0, "order": 0, "delivery": 0, "withdrawn": 0}
+    selected = params.get("status", "all")
+    if selected not in counts:
+        selected = "all"
+    cards = []
+    for record in records:
+        room = record.get("reservation")
+        source = room or record
+        day = date.fromisoformat(source["day"])
+        venue = "Conference room" if room else record["venue"]
+        fields = (source["ref_code"], record["title"], venue, record["requester_name"], source["day"])
+        if terms:
+            text = " ".join(fields).casefold()
+            if not all(term in text for term in terms):
+                continue
+
+        lines = sorted(record["wanted"] if room else record["items"], key=lambda i: i["deliver_at"])
+        active = source["status"] == ("approved" if room else "submitted")
+        states = {line["status"] for line in lines}
+        groups = {"all"}
+        if source["status"] == "withdrawn":
+            groups.add("withdrawn")
+        if active and day >= today and "pending" in states:
+            groups.add("order")
+        if active and day <= today and "requested" in states:
+            groups.add("delivery")
+        for group in groups:
+            counts[group] += 1
+        if selected not in groups:
+            continue
+
+        cards.append({
+            "ref": source["ref_code"], "title": record["title"], "day": day,
+            "when": rooms.queue_when(source), "venue": venue, "pax": record["pax"],
+            "requester": record["requester_name"], "lines": lines,
+            "room_id": room["id"] if room else None, "status": source["status"],
+            "url": f"/rooms/meals/{room['id']}" if room else f"/meals/{record['id']}",
+            "supplier": [rm.LABEL[i["meal"]] for i in lines if not room and "withdrawn" in groups
+                         and i["status"] == "cancelled" and i["status_note"] == meals.WITHDRAWN_ORDER_NOTE],
+        })
+
+    # Upcoming activities first. Keep past requests available, most recent first.
+    cards.sort(key=lambda c: (c["day"] < today, abs((c["day"] - today).days),
+                              c["lines"][0]["deliver_at"] if c["lines"] else "", c["ref"]))
+    return dict(cards=cards, counts=counts, selected=selected, query=query, has_requests=bool(records))

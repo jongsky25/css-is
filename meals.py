@@ -7,6 +7,7 @@ import storage as st
 import tzutil as tz
 
 STATUS_LABEL = {**rm.STATUS_LABEL, "pending": "Awaiting order", "requested": "Ordered"}
+WITHDRAWN_ORDER_NOTE = "Withdrawn after ordering: cancel with the supplier."
 
 
 class MealError(rooms.RoomError):
@@ -147,9 +148,9 @@ def withdraw(conn, rid, user):
     now = tz.now_iso()
     conn.execute("UPDATE meal_request SET status='withdrawn',updated_at=? WHERE id=?", (now, rid))
     conn.execute("UPDATE meal_request_item SET status_note=CASE WHEN status='requested' "
-                 "THEN 'Withdrawn after ordering: cancel with the supplier.' ELSE 'Withdrawn by requester.' END, "
+                 "THEN ? ELSE 'Withdrawn by requester.' END, "
                  "status='cancelled',status_by=?,status_at=? WHERE request_id=? AND status IN ('pending','requested')",
-                 (user["username"], now, rid))
+                 (WITHDRAWN_ORDER_NOTE, user["username"], now, rid))
     conn.commit()
     st.audit(conn, user["username"], "meal_withdraw", target_type="meal_request", target_id=rid,
              summary=f"Withdrew {req['ref_code']}: {req['title']}")

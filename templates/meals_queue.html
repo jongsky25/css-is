@@ -1,0 +1,90 @@
+{% extends "dash_layout.html" %}
+{% block title %}Manage meal requests{% endblock %}
+{% block head %}
+<link rel="stylesheet" href="/static/css/manage-meal-requests.css?v={{ APP_VERSION }}">
+{% endblock %}
+{% block content %}
+<div class="mq-page">
+  <header class="mq-header">
+    <h1 class="page">Manage meal requests</h1>
+    <nav aria-label="Meals" data-tour="meals-tabs">
+      <a href="/meals/mine">My meal requests</a>
+      <a href="/meals/new">Request meals</a>
+      <a href="/rooms/meals">Room orders</a>
+    </nav>
+  </header>
+  {% if has_requests %}
+  <div class="mq-tools">
+    <nav class="mq-filters" aria-label="Filter meal requests">
+      {% for key, label in [('all','All'), ('order','To order'), ('delivery','Delivery due'), ('withdrawn','Withdrawn')] %}
+        <a href="/meals{% if key != 'all' or query %}?status={{ key }}{% if query %}&amp;q={{ query|urlencode }}{% endif %}{% endif %}"
+           {% if selected == key %}aria-current="page"{% endif %}>{{ label }} <b>{{ counts[key] }}</b></a>
+      {% endfor %}
+    </nav>
+    <form action="/meals" method="get" role="search" aria-label="Meal requests">
+      {% if selected != 'all' %}<input type="hidden" name="status" value="{{ selected }}">{% endif %}
+      <label for="mq-q" class="sr-only">Activity, venue, requester or reference</label>
+      <input type="search" name="q" id="mq-q" maxlength="240" value="{{ query }}" placeholder="Search requests">
+      <button type="submit" class="btn">Find</button>
+    </form>
+  </div>
+  <div class="mq-summary">
+    <span>{% if selected == 'order' %}Order meals for today or later. Only room bookings need approval.
+      {% elif selected == 'delivery' %}Record delivery for orders scheduled today or earlier.
+      {% elif selected == 'withdrawn' %}Check for supplier orders that need cancellation.
+      {% else %}Search by activity, venue, requester or reference.{% endif %}</span>
+    {% if query %}<a href="/meals{% if selected != 'all' %}?status={{ selected }}{% endif %}">Clear search</a>{% endif %}
+  </div>
+  {% endif %}
+  {% if cards %}
+  <div data-tour="meals-list">
+    {% for c in cards %}
+    <article class="mq-card" aria-labelledby="mq-title-{{ loop.index }}">
+      <div class="mq-info">
+        <div class="mq-top">
+          <time datetime="{{ c.day.isoformat() }}">{% if c.day == today %}Today · {% elif c.day < today %}Past · {% endif %}{{ c.when }}</time>
+          <a href="{{ c.url }}">{{ c.ref }}</a>
+        </div>
+        <h2 id="mq-title-{{ loop.index }}">{{ c.title }}</h2>
+        <div>{{ c.venue }} · {{ c.pax ~ (' person' if c.pax == 1 else ' people') if c.pax else 'Headcount missing' }}</div>
+        <div class="mq-requester">Requested by {{ c.requester }}</div>
+        {% if c.status == 'withdrawn' %}
+          <p class="mq-notice"><strong>Withdrawn</strong>{% if c.supplier %} · Cancel {{ c.supplier|join(', ') }} with the supplier.{% elif c.room_id %} · Check for outstanding supplier orders.{% endif %}</p>
+        {% elif c.room_id and c.status == 'requested' %}<p class="mq-notice">Waiting for room approval</p>
+        {% elif c.room_id and c.status != 'approved' %}<p class="mq-notice">Room {{ c.status }}</p>{% endif %}
+      </div>
+      <ul class="mq-lines" aria-label="Meals and delivery times">
+        {% for line in c.lines %}
+          <li>
+            <div class="mq-time"><time datetime="{{ line.deliver_at }}">{{ meal_clock(line.deliver_at) }}</time> <strong>{{ meal_labels[line.meal] }}</strong></div>
+            <div class="mq-state">
+              <span class="badge {{ status_badges[line.status] }}">{{ status_labels[line.status] }}</span>
+              {% if line.status_at %}<small>Updated {{ line.status_at[:10] }}</small>{% endif %}
+            </div>
+          </li>
+        {% endfor %}
+      </ul>
+      <div class="mq-actions">
+        {% if c.room_id and c.status == 'approved' %}
+        <a href="/rooms/meals?from={{ c.day }}&amp;to={{ c.day }}&amp;show=all#r{{ c.room_id }}">Manage room order<span class="sr-only"> for {{ c.title }}</span></a>
+        {% endif %}
+        <a href="{{ c.url }}">{{ 'View room form' if c.room_id else 'View details' if c.status == 'withdrawn' else 'Manage meals' }}<span class="sr-only"> for {{ c.title }}</span></a>
+      </div>
+    </article>
+    {% endfor %}
+  </div>
+  {% else %}
+  <section class="mq-empty">
+    {% if has_requests %}
+      <h2>No matching requests</h2>
+      <p>Try a different search or filter.</p>
+      <a href="/meals">Show all meal requests</a>
+    {% else %}
+      <h2>No meal requests yet</h2>
+      <p>Requests for any venue will appear here, including meals for conference room bookings.</p>
+      <a href="/meals/new">Request meals</a>
+    {% endif %}
+  </section>
+  {% endif %}
+</div>
+{% endblock %}
