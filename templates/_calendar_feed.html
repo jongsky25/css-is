@@ -1,0 +1,93 @@
+<div id="calendar-feed">
+  <section class="panel" aria-labelledby="calendar-feed-h">
+    <div class="feed-heading">
+      <svg viewBox="0 0 56 56" width="54" height="54" fill="none" aria-hidden="true">
+        <rect width="56" height="56" rx="15" fill="var(--accent-bg)"/>
+        <g stroke="var(--accent)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round">
+          <rect x="10" y="14" width="31" height="29" rx="5" fill="var(--surface)"/>
+          <path d="M11 23h29M18 10v8m15-8v8M17 30h2m6 0h2m-10 6h2m6 0h2"/>
+        </g>
+        <circle cx="40" cy="39" r="11" fill="var(--accent)"/>
+        <path d="M34 39h12m-5-5 5 5-5 5" stroke="var(--on-accent)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      <div>
+        <h2 id="calendar-feed-h">Calendar subscription</h2>
+        <span class="feed-state{% if feed %} is-active{% endif %}">{{ 'Subscription link active' if feed else 'No active subscription link' }}</span>
+      </div>
+    </div>
+    {% if feed_feedback %}{{ flash(msg=msg, err=err) }}{% endif %}
+    {% if not feed %}
+    <p>Get a read-only copy of your schedule in Google Calendar, Outlook or Apple Calendar.</p>
+    <ol class="feed-steps">
+      <li>Create a link and choose what to sync.</li>
+      <li>Subscribe in your app for automatic updates.</li>
+    </ol>
+    {% endif %}
+    <div class="feed-privacy" id="calendar-feed-secret">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+        <rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 4v3"/>
+      </svg>
+      <span><strong>Keep the link private.</strong> Anyone with it can read these events without signing in.</span>
+    </div>
+    {% if feed %}
+    <div class="feed-connect">
+      <button type="button" class="btn" id="feed-copy" hidden>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <rect x="8" y="8" width="13" height="13" rx="2"/><path d="M4 16H3V3h13v1"/>
+        </svg>Copy link
+      </button>
+      <a class="btn ghost" href="{{ feed.webcal }}">Open in calendar app</a>
+    </div>
+    <p id="feed-copy-status" role="status"></p>
+    <details class="feed-address">
+      <summary>Private link</summary>
+      <input type="text" readonly value="{{ feed.url }}" aria-label="Your calendar link" aria-describedby="calendar-feed-secret feed-copy-status" autocomplete="off" spellcheck="false">
+    </details>
+    <form method="post" action="/me/calendar-feed/settings" class="feed-settings">
+      <h3>What to sync</h3>
+      <p class="feed-note">Saved · {{ feed_scopes[feed.scope] }} · {{ 'Shared birthdays included' if feed.birthdays else 'Birthdays off' }}</p>
+      <label for="feed-scope">Events</label>
+      <select id="feed-scope" name="scope">
+        {% for key, label in feed_scopes.items() %}
+        <option value="{{ key }}"{% if feed.scope == key %} selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+      <label class="feed-birthdays"><input type="checkbox" name="birthdays" value="1"{% if feed.birthdays %} checked{% endif %}> Include birthdays shared with me</label>
+      <button class="btn ghost" type="submit">Save subscription settings</button>
+    </form>
+    {% else %}
+    <form method="post" action="/me/calendar-feed/reset" class="feed-create">
+      <button class="btn" type="submit">Create my calendar link</button>
+    </form>
+    {% endif %}
+    <details class="feed-help">
+      <summary>App setup and missing updates</summary>
+      <p>Paste your link into your app for a read-only copy. Edits in your app won’t change Office Connect.</p>
+      <dl>
+        <dt>Google Calendar on the web</dt><dd>Other calendars → + → From URL</dd>
+        <dt>Outlook on the web</dt><dd>Add calendar → Subscribe from web</dd>
+        <dt>Apple Calendar on Mac</dt><dd>File → New Calendar Subscription</dd>
+        <dt>Apple Calendar on iPhone</dt><dd>Calendars → Add Calendar → Add Subscription Calendar</dd>
+      </dl>
+      <h3>Missing an update?</h3>
+      <p>A downloaded .ics file is a one-time copy. Subscribe with the link for updates.</p>
+      <p>Check your saved selection and access. Calendar page filters don’t change your subscription. Your app may take several hours or a day to refresh.</p>
+      <a href="/calendar">Check the office calendar →</a>
+    </details>
+    {% if feed %}
+    <details class="feed-manage">
+      <summary>Replace or turn off the link</summary>
+      <p>Replacing the link stops the old one immediately. Subscribe again with the new link. Turning it off stops future updates. Neither action erases copies already downloaded by a calendar app.</p>
+      <div class="feed-actions">
+        <form method="post" action="/me/calendar-feed/reset" data-confirm="Replace this link? The old link will stop working immediately. You’ll need to subscribe again.">
+          <button class="btn ghost" type="submit">Make a new link</button>
+        </form>
+        <form method="post" action="/me/calendar-feed/off" data-confirm="Turn off this link? Calendar apps will no longer receive updates.">
+          <button class="btn danger" type="submit">Turn the link off</button>
+        </form>
+      </div>
+    </details>
+    <script src="/static/js/calendar-feed.js?v={{ APP_VERSION }}" defer></script>
+    {% endif %}
+  </section>
+</div>

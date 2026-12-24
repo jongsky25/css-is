@@ -23,7 +23,11 @@ A one-item `.ics` download is described as a one-time copy; importing it is not 
 
 The calendar's More menu and item detail link to `/me#calendar-feed`. That profile section now shows whether a subscription link exists, its saved scope and birthday choice, and explains that page filters do not change those settings. App-specific instructions cover subscribing from a URL, read-only behavior, refresh delays and checking the office calendar for current facts. No app registration or refresh receipt is inferred from creating a link.
 
-The private link remains a bearer credential, displayed only to its account owner. Reset/revocation stops future reads through that link and cannot erase cached/imported copies. No new provider request, external script, clipboard permission or secret-bearing telemetry was introduced. The profile page also uses the existing theme text color for filled buttons and a larger Subscribe target.
+The private link is a bearer credential. Anyone who has it can read the selected calendar without signing in. The address stays in a closed disclosure until the owner opens it or a copy attempt fails. Copy link calls the browser clipboard only after a user action. If access is unavailable or blocked, the field opens with its text selected. Without JavaScript, open Private link and copy the text manually. Printing the profile omits this panel.
+
+The existing webcal link opens the device’s calendar handler. Office Connect does not contact a provider to register the subscription. Settings, replacement and shutdown return to the same panel with inline feedback. With JavaScript enabled, replacement and shutdown require confirmation. Both stop future reads through the old URL. Calendar apps may retain downloaded copies.
+
+See the [subscription design comparison](design/calendar-sync.pdf) and `tests/test_calendar_feed_browser.py` for narrow screens, clipboard fallback, print and no-script coverage.
 
 ## Evidence and remaining work
 

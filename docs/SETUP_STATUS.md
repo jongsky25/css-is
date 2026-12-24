@@ -1352,6 +1352,26 @@ Next, review draft CI and check timing on physical phones.
 The shared preview is unchanged. Merging Adaptive Training
 needs separate authorization.
 
+## UX review 14 — Calendar subscription and sync, December 22, 2026
+
+Branch `ux/calendar-sync` from `079ba9d4`. Implementation `17a46dc9`.
+The [before and after comparison](design/calendar-sync.pdf) uses a synthetic
+staff account and an example URL. The shortcut to `/me#calendar-feed` lands
+below the sticky navigation. The link is hidden by default, with copy and
+manual selection, a webcal shortcut, saved choices, inline feedback,
+app-specific help and separate controls for replacement and shutdown.
+The existing sharing rules and subscription endpoints are unchanged.
+
+74 targeted profile, companion, calendar and browser checks passed.
+After refinement, 28 overlapping checks passed in an isolated checkout
+combining the eleven pending branches from Team through Calendar Birthdays.
+Starlette reported a test client deprecation warning. The screenshot check
+covered 320 to 1366 pixels, light, dark, high contrast and large text.
+Comparison controls, JavaScript syntax, release note, lock inputs and
+whitespace checks passed. No physical phone, external calendar provider
+or hosted preview testing. No merge or deployment. Review the comparison
+and draft checks next. The next proposed feature is Calendar Updates.
+
 ## Training History — December 20, 2026
 
 [Smart Training Coach #917](https://github.com/jongsky25/css-is/pull/917)

@@ -1,0 +1,82 @@
+/* Give a direct link from Calendar enough space to land below the sticky navigation. */
+#calendar-feed {
+  margin-top:var(--s5); scroll-margin-top:calc(var(--topnav-h, 64px) + var(--s4));
+  overflow-wrap:anywhere;
+}
+#calendar-feed:target { min-height:calc(100svh - var(--topnav-h, 64px) - var(--s4)); }
+#calendar-feed .panel { padding:clamp(.875rem, 4vw, 1.5rem); }
+#calendar-feed p { margin:var(--s3) 0; }
+.feed-heading { display:flex; gap:var(--s3); align-items:center; margin-bottom:var(--s4); }
+.feed-heading svg, .feed-privacy svg { flex:none; }
+#calendar-feed h2 { margin:0; font-size:1.25rem; line-height:1.25; }
+#calendar-feed h3 { font-size:1.04rem; margin:0; }
+.feed-state { display:inline-flex; align-items:center; gap:.4rem; font-size:.875rem; font-weight:600; color:var(--soft); }
+.feed-state::before { content:""; width:.5rem; height:.5rem; background:currentColor; border-radius:50%; flex:none; }
+.feed-state.is-active { color:var(--green); }
+.feed-steps { display:grid; gap:var(--s3); margin:var(--s4) 0; list-style:none; padding:0; counter-reset:step; }
+.feed-steps li { display:grid; grid-template-columns:1.75rem 1fr; align-items:center; gap:var(--s2); counter-increment:step; font-weight:600; }
+.feed-steps li::before {
+  content:counter(step); display:grid; place-items:center; height:1.75rem;
+  border-radius:50%; background:var(--accent-bg); color:var(--accent-ink); font-weight:700;
+}
+.feed-note { font-size:.875rem; color:var(--soft); }
+.feed-privacy {
+  display:flex; align-items:flex-start; gap:var(--s2); padding:var(--s3); border-radius:var(--r2);
+  color:var(--ink-soft); background:var(--surface-3); font-size:.875rem;
+}
+.feed-privacy svg { margin-top:.1rem; color:var(--accent); }
+#calendar-feed .btn:not([hidden]) {
+  display:inline-flex; justify-content:center; align-items:center; min-height:44px; min-width:0;
+  white-space:normal; max-width:100%; padding:.55rem .8rem; font-weight:650; text-align:center;
+}
+#calendar-feed [hidden], #feed-copy-status:empty { display:none; }
+.feed-create, .feed-connect { margin-top:var(--s4); }
+.feed-create { margin-bottom:var(--s4); }
+.feed-connect { display:flex; flex-wrap:wrap; gap:var(--s2); }
+#feed-copy-status { color:var(--accent-ink); font-weight:600; font-size:.9rem; }
+#calendar-feed summary, .feed-help a {
+  display:flex; gap:var(--s3); align-items:center; cursor:pointer; font-weight:650;
+  padding:var(--s2) 0; min-height:44px; list-style:none;
+}
+#calendar-feed summary::-webkit-details-marker { display:none; }
+#calendar-feed summary::after {
+  content:""; flex:none; width:.48rem; height:.48rem; border:solid currentColor; border-width:0 2px 2px 0;
+  transform:rotate(45deg); margin:0 .3rem .25rem auto;
+}
+#calendar-feed details[open] summary::after { transform:rotate(225deg); margin-bottom:0; }
+#calendar-feed summary:hover, .feed-address summary { color:var(--accent); }
+.feed-address summary { font-size:.9rem; }
+.feed-address input, .feed-settings select {
+  width:100%; min-width:0; min-height:44px; color:var(--ink); background:var(--surface);
+  padding:.45rem; border:1px solid var(--line-strong); border-radius:var(--r1); font-size:1rem;
+}
+.feed-settings, .feed-help, .feed-manage { border-top:1px solid var(--line); padding:var(--s1) 0; }
+.feed-settings { margin-top:var(--s2); padding:var(--s4) 0; }
+#calendar-feed .feed-note { margin:var(--s1) 0 var(--s3); }
+.feed-settings label[for] { display:block; font-size:.9rem; font-weight:650; margin-bottom:var(--s1); }
+.feed-birthdays { display:flex; align-items:center; gap:var(--s2); cursor:pointer; min-height:44px; margin:var(--s1) 0 var(--s2); }
+.feed-birthdays input { width:1.15rem; height:1.15rem; margin:0; flex:none; accent-color:var(--accent); }
+.feed-help, .feed-manage { scroll-margin-top:calc(var(--topnav-h, 64px) + var(--s3)); }
+.feed-help dl { padding:var(--s3); border-radius:var(--r2); background:var(--surface-2); }
+.feed-help dt { font-weight:700; }
+.feed-help dd { margin:0; color:var(--ink-soft); }
+.feed-help dd + dt { margin-top:var(--s3); }
+@media (min-width:40rem) {
+  .feed-steps { grid-template-columns:1fr 1fr; }
+  .feed-settings { display:grid; grid-template-columns:1fr 1fr; column-gap:var(--s4); }
+  .feed-settings :is(h3,p,label[for]) { grid-column:1/-1; }
+  .feed-birthdays { margin:0; }
+  .feed-settings button { justify-self:start; margin-top:var(--s3); }
+}
+@media (max-width:39.99rem) {
+  .feed-connect > * { flex:1 1 auto; }
+  .feed-settings button, .feed-create button, #calendar-feed .feed-actions > form, #calendar-feed .feed-actions button { width:100%; }
+}
+@media print {
+  #calendar-feed { display:none; }
+}
+@media screen and (max-width:22rem) {
+  .feed-heading svg { width:40px; height:40px; }
+  #calendar-feed h2 { font-size:1.1rem; }
+  .feed-steps { gap:var(--s2); }
+}
