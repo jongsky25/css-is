@@ -46,12 +46,18 @@ def make_router(templates, get_conn, today_local):
         finally:
             conn.close()
 
+    def new_form(request, conn, fields, error=None):
+        earliest = today_local() + timedelta(days=rooms.MEAL_LEAD_DAYS)
+        return render(request, "meals_new.html", conn, f=fields, err=str(error) if error else "",
+                      invalid=error.field if error else None, status_code=400 if error else 200,
+                      earliest=earliest, lead_days=rooms.MEAL_LEAD_DAYS,
+                      times=rm.DEFAULT_TIME, first_time=rm.EARLIEST, last_time=rm.LATEST)
+
     @router.get("/meals/new")
     def new(request: Request):
         conn = get_conn()
         try:
-            return render(request, "meals_new.html", conn, f={}, err="",
-                          earliest=(today_local() + timedelta(days=rooms.MEAL_LEAD_DAYS)).isoformat(), times=rm.DEFAULT_TIME)
+            return new_form(request, conn, {})
         finally:
             conn.close()
 
@@ -66,8 +72,7 @@ def make_router(templates, get_conn, today_local):
                                       wanted={m for m, _ in rm.MEALS if f.get(f"want_{m}") == "1"},
                                       times={m: f.get(f"time_{m}") for m, _ in rm.MEALS}, today=today_local())
             except meals.MealError as e:
-                return render(request, "meals_new.html", conn, f=f, err=str(e), status_code=400,
-                              earliest=(today_local() + timedelta(days=rooms.MEAL_LEAD_DAYS)).isoformat(), times=rm.DEFAULT_TIME)
+                return new_form(request, conn, f, e)
             return RedirectResponse(f"/meals/{record['id']}", status_code=303)
         finally:
             conn.close()

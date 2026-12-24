@@ -10,7 +10,11 @@ STATUS_LABEL = {**rm.STATUS_LABEL, "pending": "Awaiting order", "requested": "Or
 
 
 class MealError(rooms.RoomError):
-    """A user-facing meal request error."""
+    """A user-facing meal request error with an optional field to correct."""
+
+    def __init__(self, message, *, field=None):
+        super().__init__(message)
+        self.field = field
 
 
 def get(conn, request_id):
@@ -42,31 +46,35 @@ def validate(*, title, day, venue, pax, special_request, wanted, times, today=No
     """Normalize the same standalone meal fields for the UI and exact previews."""
     title, venue = (title or "").strip(), (venue or "").strip()
     if not title or len(title) > 240:
-        raise MealError("Give an activity title (240 characters at most).")
+        raise MealError("Give an activity title (240 characters at most).", field="title")
     if not venue or len(venue) > 240:
-        raise MealError("Give the activity venue or delivery location (240 characters at most).")
+        raise MealError("Give the activity venue or delivery location (240 characters at most).", field="venue")
     try:
         activity_day = date.fromisoformat(day)
     except (ValueError, TypeError):
-        raise MealError("Choose a valid activity date.")
+        raise MealError("Choose a valid activity date.", field="day")
     day = activity_day.isoformat()
-    if reason := rooms.meal_request_reason(activity_day, today):
-        raise MealError(reason)
+    if rooms.meal_request_reason(activity_day, today):
+        raise MealError(f"Meals must be requested at least {rooms.MEAL_LEAD_DAYS} calendar days before the activity.",
+                        field="day")
     try:
         pax = int(pax)
     except (ValueError, TypeError):
-        raise MealError("Number of pax must be a number.")
+        raise MealError("Number of pax must be a number.", field="pax")
     if not 1 <= pax <= 1000:
-        raise MealError("Number of pax must be between 1 and 1000.")
+        raise MealError("Number of pax must be between 1 and 1000.", field="pax")
     special = (special_request or "").strip()
     if len(special) > 800:
-        raise MealError("The special request is too long (800 characters at most).")
+        raise MealError("The special request is too long (800 characters at most).", field="special")
     if not wanted or not set(wanted) <= set(rm.LABEL):
-        raise MealError("Select at least one meal.")
-    try:
-        clean = {m: rm._clean_time(times.get(m), rm.LABEL[m]) for m in wanted}
-    except rm.MealError as e:
-        raise MealError(str(e)) from e
+        raise MealError("Select at least one meal.", field="meals")
+    clean = {}
+    for meal, label in rm.MEALS:
+        if meal in wanted:
+            try:
+                clean[meal] = rm._clean_time(times.get(meal), label)
+            except rm.MealError as e:
+                raise MealError(str(e), field=f"time_{meal}") from e
     return dict(title=title, day=day, venue=venue, pax=pax, special_request=special,
                 wanted=sorted(clean), times=clean)
 
