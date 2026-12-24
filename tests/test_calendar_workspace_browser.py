@@ -137,6 +137,17 @@ def test_the_phone_toolbar_shows_all_layouts_and_keeps_actions_in_reach(calendar
     assert panel['x'] >= 0 and panel['x'] + panel['width'] <= 390
 
 
+@pytest.mark.parametrize('font', ['system-ui', 'DejaVu Sans'])
+def test_the_phone_header_stays_on_one_row_with_wider_fonts(calendar_page, font):
+    page, *_ = calendar_page
+    page.goto('/calendar')
+    page.evaluate('font => document.body.style.fontFamily = font', font)
+    for width in (320, 375, 390, 393, 401, 430):
+        page.set_viewport_size({'width': width, 'height': 844})
+        height = page.locator('.topnav').evaluate('e => e.getBoundingClientRect().height')
+        assert height < 80, (font, width, height)
+
+
 def test_adding_on_a_phone_starts_with_the_short_sheet_and_warns_of_a_clash(calendar_page, viewer):
     page, state, c, context = calendar_page
     me = uid(c, 'viewer@test.local')
