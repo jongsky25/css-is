@@ -1,0 +1,18 @@
+{# The selector narrows the rendered roster only. Shared items stay in view. #}
+<div class="cal-roster">
+  <strong>{{ roster.team_label if roster.sections|length == 1 else "My team" }}</strong>
+  <select data-roster-filter aria-label="Show a person and shared events" hidden>
+    <option value="">Everyone ({{ roster.n_people }})</option>
+    {% for sec in roster.sections %}
+    <optgroup label="{{ sec.section }}">
+      {% for p in sec.people %}<option value="{{ p.user_id }}">{{ p.name }}</option>{% endfor %}
+    </optgroup>
+    {% endfor %}
+  </select>
+  {% if layout == "timeline" %}
+  <div class="cal-roster-mode" role="group" aria-label="Timeline display" hidden>
+    <button type="button" aria-pressed="false" data-mode="weeks">By week</button>
+    <button type="button" aria-pressed="true" data-mode="grid">Grid</button>
+  </div>
+  {% endif %}
+</div>
