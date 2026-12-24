@@ -49,11 +49,13 @@
    click away ("Open full page"), and without JavaScript the item link just goes there. #}
 <dialog id="cal-sheet" class="cal-sheet" aria-labelledby="cal-sheet-t">
   <div class="cal-sheet-bar">
-    <span id="cal-sheet-t" class="cal-sheet-t">Calendar item</span>
-    <a class="cal-sheet-open" href="#" data-sheet-open>Open full page ↗</a>
+    <span id="cal-sheet-t" class="cal-sheet-t cal-sr">Calendar item</span>
+    <span class="cal-preview-label" aria-hidden="true">Preview</span>
+    <a class="cal-sheet-open" href="#" data-sheet-open>Open full page</a>
     <button type="button" class="cal-btn" data-sheet-close aria-label="Close">✕</button>
   </div>
   <div class="cal-sheet-body" data-sheet-body></div>
 </dialog>
+<script src="/static/js/calendar_meeting.js?v={{ APP_VERSION }}" defer></script>
 <script src="/static/js/calendar_times.js?v={{ APP_VERSION }}" defer></script>
 <script src="/static/js/calendar.js?v={{ APP_VERSION }}" data-me="{{ quick.me }}" defer></script>

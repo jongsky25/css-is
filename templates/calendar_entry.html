@@ -4,6 +4,7 @@
 {% block head %}
 <link rel="stylesheet" href="/static/css/calendar.css?v={{ APP_VERSION }}">
 <link rel="stylesheet" href="/static/css/calendar_entry.css?v={{ APP_VERSION }}">
+<script src="/static/js/calendar_meeting.js?v={{ APP_VERSION }}" defer></script>
 <script src="/static/js/calendar_entry.js?v={{ APP_VERSION }}" defer></script>
 {% if documents and documents['outside'] and documents['uploads_ready'] %}<script src="/static/js/activity_invitation.js?v={{ APP_VERSION }}" defer></script>{% endif %}
 {% endblock %}
@@ -17,45 +18,71 @@
 {% if err %}<div class="cal-flash err" role="alert">✕ {{ err }}</div>{% endif %}
 
 <article class="cal-detail cal-workspace" data-status="{{ e.status }}">
-  <h1 class="page"><span {% if e.status in ("cancelled", "postponed") %}style="text-decoration:line-through;opacity:.75"{% endif %}>{{ e.title }}</span></h1>
-  <p class="cal-chips">
-    <span class="cal-chip">{{ kind_label }}</span>
-    <span class="cal-chip {{ 'warn' if e.status != 'confirmed' }}">{{ status_label }}</span>
-    {% for o in owners %}<span class="cal-chip">{{ o }}</span>{% endfor %}
-    <span class="cal-chip" title="Who can see this item">{{ audience_label }}</span>
-  </p>
-
-  {% if e.status in ("confirmed", "tentative", "postponed") and not e.event_id %}
-  <form method="post" action="/calendar/entries/{{ e.id }}/status" class="cal-quick-status" aria-label="Change status or people">
-    <input type="hidden" name="updated_at" value="{{ e.updated_at or '' }}">
-    {% for k, label in (("confirmed", "Mark confirmed"), ("tentative", "Mark tentative"), ("postponed", "Postpone")) if k != e.status %}
-    <button class="cal-status-change" type="submit" name="status" value="{{ k }}">{{ label }}</button>{% endfor %}
-    <a class="cal-people-link" href="/calendar/entries/{{ e.id }}/edit#people">👥 Add or remove people</a>
-  </form>
-  {% endif %}
-
-    <section class="cal-work-card cal-summary" aria-labelledby="activity-details-h">
-      <h2 id="activity-details-h">Activity details</h2>
-  <dl class="cal-facts">
-    <dt>When</dt>
-    <dd><time datetime="{{ e.start_date }}">{{ when_label }}</time></dd>
-    {% if e.venue or e.modality %}<dt>Where</dt>
-    <dd>{{ e.venue or "" }}{% if e.modality %} <span class="cal-chip">{{ {"f2f": "Face to face", "online": "Online", "hybrid": "Hybrid"}[e.modality] }}</span>{% endif %}</dd>{% endif %}
-    {% if e.meeting_url %}<dt>Link</dt><dd><a href="{{ e.meeting_url }}" rel="noopener noreferrer" target="_blank">{{ e.meeting_url }}</a></dd>{% endif %}
-    {% if attendees %}<dt>On it</dt>
-    <dd><ul class="cal-people">{% for p in attendees %}<li>{{ p.name }}{% if p.role == "lead" %} <small>(lead)</small>{% elif p.role == "travel" %} <small>(travelling)</small>{% endif %}</li>{% endfor %}</ul></dd>{% endif %}
-    {% if series %}<dt>Repeats</dt>
-    <dd>{{ series.text }}{% if series.next %} · next: {{ series.next.strftime("%a, %b") }} {{ series.next.day }}{% endif %}</dd>{% endif %}
-    {% if e.tags %}<dt>Tags</dt><dd>{% for t in e.tags %}<span class="cal-tag">{{ t }}</span> {% endfor %}</dd>{% endif %}
-    {% if e.note %}<dt>Notes</dt><dd class="cal-note">{{ e.note }}</dd>{% endif %}
-  </dl>
-
-      <p class="cal-summary-actions">
-        {% if e.meeting_url and e.status != "cancelled" %}<a class="cal-btn primary" href="{{ e.meeting_url }}" rel="noopener noreferrer" target="_blank">{% if e.meeting_url.startswith("https://meet.google.com/") %}Join Google Meet{% else %}Join meeting{% endif %}</a>{% endif %}
-        {% if e.status != "cancelled" %}<a class="cal-btn" href="/calendar/entries/{{ e.id }}/edit">Edit activity</a>{% endif %}
-        {% if documents %}<a class="cal-btn cal-sheet-only" href="/calendar/entries/{{ e.id }}#documents">Documents and email</a>{% endif %}
+  <section class="cal-work-card cal-summary" aria-labelledby="activity-details-h">
+    <div class="cal-event-main">
+      <p class="cal-event-type">
+        {{ kind_label }}
+        <span class="cal-chip cal-event-status">{{ status_label }}</span>
       </p>
-    </section>
+      <h1 class="page" id="activity-details-h">{{ e.title }}</h1>
+      <dl class="cal-schedule-facts">
+        <dt>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+          <span class="cal-sr">When</span>
+        </dt>
+        <dd><time datetime="{{ e.start_date }}">{{ when_label }}</time></dd>
+        {% if e.venue or e.modality %}
+        <dt>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
+          <span class="cal-sr">Where</span>
+        </dt>
+        <dd>{{ e.venue or "" }}{% if e.modality %} <span class="cal-chip">{{ {"f2f": "Face to face", "online": "Online", "hybrid": "Hybrid"}[e.modality] }}</span>{% endif %}</dd>
+        {% endif %}
+        {% if series %}
+        <dt>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11V9a3 3 0 0 1 3-3h13m-3-3 3 3-3 3m3 4v2a3 3 0 0 1-3 3H4m3 3-3-3 3-3"/></svg>
+          <span class="cal-sr">Repeats</span>
+        </dt>
+        <dd>{{ series.text }}{% if series.next %} · next on {{ series.next.strftime("%a, %b") }} {{ series.next.day }}{% endif %}</dd>
+        {% endif %}
+      </dl>
+      {% if e.status != "cancelled" or documents %}
+      <div class="cal-summary-actions">
+        {% if e.status != "cancelled" %}
+          {% if e.meeting_url %}<a class="cal-btn primary" href="{{ e.meeting_url }}" rel="noopener noreferrer" target="_blank">{% if e.meeting_url.startswith("https://meet.google.com/") %}Join Google Meet{% else %}Join meeting{% endif %}</a>{% endif %}
+          <a class="cal-btn{{ ' primary' if not e.meeting_url }}" href="/calendar/entries/{{ e.id }}/edit">Edit activity</a>
+        {% endif %}
+        {% if documents %}<a class="cal-sheet-only" href="/calendar/entries/{{ e.id }}#documents">Documents and email</a>{% endif %}
+      </div>
+      {% endif %}
+      {% if e.meeting_url %}
+      <div class="cal-meeting">
+        <a href="{{ e.meeting_url }}" rel="noopener noreferrer" target="_blank">{{ e.meeting_url }}</a>
+        {% if e.status != "cancelled" %}
+        <button type="button" class="cal-copy-link" aria-label="Copy meeting link">Copy</button>
+        <span role="status"></span>
+        {% endif %}
+      </div>
+      {% endif %}
+    </div>
+
+    <dl class="cal-facts">
+      {% if attendees %}<dt>People</dt>
+      <dd><ul class="cal-people">{% for p in attendees %}<li>{{ p.name }}{% if p.role == "lead" %} <small>(lead)</small>{% elif p.role == "travel" %} <small>(travelling)</small>{% endif %}</li>{% endfor %}</ul></dd>{% endif %}
+      <dt>Visible to</dt><dd>{{ audience_label }}</dd>
+      {% if owners %}<dt>{{ "Units" if owners|length > 1 else "Unit" }}</dt><dd>{{ owners|join(", ") }}</dd>{% endif %}
+      {% if e.tags %}<dt>Tags</dt><dd>{% for t in e.tags %}<span class="cal-tag">{{ t }}</span> {% endfor %}</dd>{% endif %}
+      {% if e.note %}<dt>Notes</dt><dd class="cal-note">{{ e.note }}</dd>{% endif %}
+    </dl>
+    {% if e.status in ("confirmed", "tentative", "postponed") and not e.event_id %}
+    <form method="post" action="/calendar/entries/{{ e.id }}/status" class="cal-quick-status" aria-label="Change status or people">
+      <input type="hidden" name="updated_at" value="{{ e.updated_at or '' }}">
+      {% for k, label in (("confirmed", "Mark confirmed"), ("tentative", "Mark tentative"), ("postponed", "Postpone")) if k != e.status %}
+      <button class="cal-status-change" type="submit" name="status" value="{{ k }}">{{ label }}</button>{% endfor %}
+      <a class="cal-people-link" href="/calendar/entries/{{ e.id }}/edit#people">Add or remove people</a>
+    </form>
+    {% endif %}
+  </section>
   <div class="cal-work-grid {{ 'cal-work-grid-simple' if not documents }}">
   <div class="cal-work-main">
 
@@ -303,7 +330,6 @@
     {% if e.status == "cancelled" %}
       {% if guidance.can_restore %}<form method="post" action="/calendar/entries/{{ e.id }}/restore"><button class="cal-btn primary" type="submit">Restore</button></form>{% endif %}
     {% else %}
-      <a class="cal-btn primary" href="/calendar/entries/{{ e.id }}/edit">Edit</a>
       {% if filing and not filing.chip %}<a class="cal-btn" href="{{ filing.new_url }}">File travel claim</a>{% endif %}
       <a class="cal-btn" href="/calendar/entries/{{ e.id }}/cancel">Cancel item — review first</a>
     {% endif %}
