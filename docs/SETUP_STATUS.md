@@ -884,6 +884,35 @@ Emulation does not cover the real soft keyboard or VoiceOver. The mobile
 follow-up awaits review and separate release approval. The shared preview
 was left unchanged.
 
+## UX review 5 — Notification bell, December 22, 2026
+
+Branch `ux/notifications` from `079ba9d4`, implementation `da81bf26`.
+[Phone and desktop comparison](design/notifications.pdf) uses synthetic
+approver and staff data. The shared bell on Home and signed-in survey pages
+groups existing links under To review and Updates by destination. Counts
+are sums supplied by the existing providers. Zero-count shortcuts stay
+available separately. Opening or closing the panel leaves read state intact.
+No changes to permissions, notification delivery or data queries.
+
+On a 390 px phone the panel now uses 374 px across, up from 250 px. Long
+lists scroll below a fixed heading and 44 px close button. The native
+disclosure and links still work without JavaScript. At large text sizes
+the current desktop navigation can wrap to two lines. The panel accounts
+for the actual header height. Navigation is a separate review in
+[PR #941](https://github.com/jongsky25/css-is/pull/941).
+
+Four notification tests and 159 related regression checks passed locally.
+Eight overlapping browser and grouping checks passed in a temporary checkout
+combining Notifications, Navigation and Team. The first combined run flagged
+a passive telemetry request. The test now permits only that endpoint for
+writes. Chromium covered phone, desktop, contrast, dark mode and large type.
+No physical phone test. JavaScript syntax, lock fingerprints, release note
+and whitespace checks passed.
+
+Next, review the comparison and refine the bell before merging. The Pillow
+advisory blocking the Team and Navigation branches remains open. The
+next proposed feature is the Calendar tab on Home.
+
 ## Release history and Telegram verification — December 21, 2026
 
 [Documents #752](https://github.com/jongsky25/css-is/pull/752) merged at

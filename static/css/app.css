@@ -382,34 +382,72 @@ a.whoami:hover { border-color:var(--accent); }
 .topnav .right .logout { font-family:inherit; font-weight:700; font-size:.85rem; color:var(--accent); text-decoration:none;
   background:transparent; border:0; cursor:pointer; padding:.25rem; }
 
-/* Notification bell — one popover for everything waiting on this account:
-   unread Spot Feedback replies, approvals queued for them as a chief, and
-   decisions on their own wellness/AWA requests they haven't seen yet.
-   Distinct from the 💬 compose button (.sf-float) so "see your updates" never
-   reads as "send feedback". Used in both the dashboard topnav and the public
-   top bar; markup+badge logic lives once in the notif_bell() macro. */
+/* Signed-in notifications in the dashboard and public survey headers. */
 .fb-bell-wrap { position:relative; }
-.fb-bell-wrap > summary { list-style:none; cursor:pointer; }
 .fb-bell-wrap > summary::-webkit-details-marker { display:none; }
-.fb-bell { position:relative; display:inline-flex; align-items:center; justify-content:center;
-           width:2rem; height:2rem; border-radius:var(--rpill); text-decoration:none; font-size:1rem;
-           border:1px solid var(--line); background:var(--bg); line-height:1; }
-.fb-bell:hover { border-color:var(--accent); }
-.fb-bell:focus-visible { outline:none; box-shadow:var(--ring); }
-/* When there are unseen updates, lift the bell so it reads as "you have notifications". */
-.fb-bell.has-unread { border-color:var(--accent); background:var(--accent-bg); }
-.fb-badge { position:absolute; top:-.35rem; right:-.35rem; min-width:1.05rem; height:1.05rem; padding:0 .25rem;
-            border-radius:999px; background:var(--accent); color:var(--on-accent); font-size:.66rem;
-            font-weight:800; display:flex; align-items:center; justify-content:center; }
-.notif-menu { position:absolute; right:0; top:calc(100% + 6px); z-index:40; min-width:250px; max-width:320px;
-              background:var(--surface); border:1px solid var(--line); border-radius:var(--r2);
-              box-shadow:var(--shadow-md); padding:.35rem; display:flex; flex-direction:column; }
-.notif-item { display:block; padding:.55rem .6rem; border-radius:var(--r1); text-decoration:none;
-              color:var(--ink); font-size:.84rem; line-height:1.35; }
-.notif-item:hover { background:var(--bg); color:var(--accent); }
-.notif-item:focus-visible { outline:none; box-shadow:var(--ring); }
-.notif-item + .notif-item { border-top:1px solid var(--line); margin-top:.1rem; padding-top:.6rem; }
-.notif-empty { padding:.5rem .6rem; color:var(--soft); font-size:.82rem; }
+.fb-bell { list-style:none; cursor:pointer; position:relative; display:grid; place-items:center;
+           width:44px; height:44px; border:1px solid var(--line); color:var(--ink);
+           border-radius:var(--r1); background:var(--surface); }
+.fb-bell > svg { width:22px; height:22px; }
+.fb-bell:hover, .fb-bell-wrap[open] .fb-bell { background:var(--accent-bg); border-color:var(--accent); }
+.fb-bell.has-unread { color:var(--accent); }
+.fb-badge { position:absolute; top:-5px; right:-5px; min-width:1.2rem; padding:0 .25rem;
+            font-size:.7rem; line-height:1.2rem; font-weight:800; text-align:center;
+            border-radius:var(--rpill); color:var(--on-accent); background:var(--accent);
+            box-shadow:0 0 0 2px var(--surface); }
+.notif-menu { position:absolute; right:0; top:calc(100% + .5rem); z-index:40; width:24rem;
+              max-height:calc(100vh - var(--topnav-h, 5rem) - 1.5rem);
+              max-height:calc(100dvh - var(--topnav-h, 5rem) - 1.5rem - env(safe-area-inset-bottom));
+              display:flex; flex-direction:column; text-align:left; color:var(--ink);
+              background:var(--surface); border:1px solid var(--line); border-radius:1rem;
+              box-shadow:var(--shadow-md); overflow:hidden; }
+.notif-head { display:flex; align-items:center; justify-content:space-between; flex:none;
+              padding:.25rem .45rem .25rem 1rem; min-height:48px; border-bottom:1px solid var(--line); }
+.notif-head strong { font-size:1.1rem; letter-spacing:-.02em; }
+.notif-close { cursor:pointer; border:0; border-radius:.65rem; color:var(--soft); background:none;
+               width:44px; height:44px; padding:0; }
+.notif-close svg { vertical-align:middle; }
+.notif-list { min-height:0; overflow-y:auto; overscroll-behavior:contain; padding:.3rem .55rem;
+              scroll-padding-block:.3rem; }
+.notif-menu h2 { display:flex; align-items:center; gap:.5rem; font-size:.92rem; font-weight:700;
+                 margin:0; padding:.5rem .45rem .25rem; color:var(--ink); }
+.notif-menu h2 span { min-width:1.35rem; padding:0 .3rem; font-size:.76rem; text-align:center;
+                     line-height:1.35rem; color:var(--accent-ink); background:var(--accent-bg); border-radius:var(--rpill); }
+.notif-review h2 span { background:var(--accent); color:var(--on-accent); }
+.notif-updates .notif-item { font-weight:400; }
+.notif-list section + section { border-top:1px solid var(--line); margin-top:.25rem; padding-top:.2rem; }
+.notif-item, .notif-more { display:flex; align-items:center; gap:.7rem; min-height:44px;
+               border-radius:.65rem; text-decoration:none; color:var(--ink); font-weight:550;
+               font-size:.9rem; line-height:1.4; padding:.65rem .45rem; overflow-wrap:anywhere; }
+.notif-more { color:var(--accent); font-weight:700; }
+.notif-item > svg:first-child, .notif-clear { flex:none; width:2.15rem; height:2.15rem; padding:.48rem;
+                background:var(--accent-bg); color:var(--accent-ink); border-radius:.7rem; }
+.notif-item > .notif-wellness:first-child, .notif-clear { color:var(--green); background:var(--green-bg); }
+.notif-item > .notif-travel:first-child { color:var(--amber); background:var(--amber-bg); }
+.notif-next { flex:none; width:1rem; height:1rem; color:var(--soft); margin-left:auto; }
+.notif-menu :is(a, button):hover { color:var(--accent); background:var(--surface-2); }
+.notif-menu :is(a, button):focus-visible { outline-offset:-2px; }
+.notif-empty { padding:1.4rem 1rem; display:grid; justify-items:center; text-align:center;
+               color:var(--soft); font-size:.87rem; gap:.3rem; }
+.notif-empty .notif-clear { width:3rem; height:3rem; border-radius:50%; margin-bottom:.3rem; }
+.notif-empty strong { font-size:1rem; color:var(--ink); }
+.pub-top { position:relative; }
+.pub-top .fb-bell-wrap { position:static; }
+.pub-top .notif-menu { max-width:100%; }
+@media (max-width:640px) {
+  /* Anchor to the whole header so the bell's neighbours don't push the panel offscreen. */
+  .topnav .fb-bell-wrap { position:static; }
+  .topnav .notif-menu { right:.5rem; width:min(25rem, 100% - 1rem); }
+  .notif-menu { top:calc(100% + .25rem); }
+}
+@media (max-width:389px) {
+  .topnav:has(.fb-bell) .brand .equity-mark { display:none; }
+  .notif-item { gap:.45rem; padding:.55rem .2rem; }
+  .notif-item > svg:first-child { width:1.85rem; height:1.85rem; padding:.35rem; }
+}
+@media (max-width:430px) {
+  :root[data-textscale="lg"] .topnav:has(.fb-bell) .brand .equity-mark { display:none; }
+}
 
 /* display-settings popover (topnav + public) — theme + text size */
 .settings { position:relative; }

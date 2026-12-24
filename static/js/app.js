@@ -224,9 +224,22 @@ function surveyFieldLabel(control) {
     }
   });
 
-  /* 6b. Close the settings popover when clicking outside it. */
+  /* 6b. Keep the native bell disclosure usable without JavaScript. Escape and
+         focus return for header disclosures are shared in accessibility.js. */
+  document.querySelectorAll(".fb-bell-wrap").forEach(function (bell) {
+    var close = bell.querySelector(".notif-close");
+    close.hidden = false;
+    close.addEventListener("click", function () {
+      bell.open = false;
+      bell.querySelector("summary").focus();
+    });
+  });
+  document.addEventListener("focusin", function (e) {
+    var bell = document.querySelector(".fb-bell-wrap[open]");
+    if (bell && !bell.contains(e.target)) bell.open = false;
+  });
   document.addEventListener("click", function (e) {
-    document.querySelectorAll("details.settings[open]").forEach(function (d) {
+    document.querySelectorAll("details.settings[open], .fb-bell-wrap[open]").forEach(function (d) {
       if (!d.contains(e.target)) d.removeAttribute("open");
     });
   });
