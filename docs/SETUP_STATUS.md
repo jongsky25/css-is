@@ -2090,6 +2090,37 @@ count, workspace doctor, Python compilation, release note, lock inputs
 and whitespace. No physical phone acceptance, live email delivery test,
 full release suite, shared preview update, merge or deployment. Next
 proposed feature is Work arrangements at `/approvals#awa`.
+## UX review 39 — Work arrangement approvals, December 23, 2026
+
+Branch `ux/work-arrangement-approvals` from `afe28eb9`, implementation
+`71598c76`. The [six-page comparison](design/work-arrangement-approvals.pdf)
+uses synthetic requests. At `/approvals#awa`, chiefs can search for an
+employee or section and filter by period, changes or staffing warnings.
+The queue compares the approved and requested schedules, shows the
+employee’s note once and links to each period. Coverage warnings remain
+advisory. The review explains whether the decision keeps or replaces a
+schedule and accepts an optional message to the employee. Confirming a
+decision works without JavaScript. Schedule and Annex C links follow
+the receipt for the period just decided.
+
+Both decisions and withdrawals now check that the request is still
+pending when saving. A failed approval rolls back any attempt to retire
+the existing schedule. The English and Filipino tours cover the new
+controls.
+
+265 targeted tests passed. In a temporary checkout with 36 earlier UX
+branches, 188 tests passed. Application changes combined cleanly.
+Ten overlapping status entries were retained locally. The Starlette
+test client deprecation warning remains.
+
+Checked 30 Chromium capture pairs at 320, 390, 768 and 1366 pixels,
+including dark mode and high contrast with larger text. Verified
+the comparison controls at five widths, PDF page count, workspace
+doctor, Python compilation, JavaScript syntax, release note, lock
+inputs and whitespace. No physical phone acceptance, full release
+suite, shared preview change, merge or deployment. Next proposed
+feature is the period schedule and Annex C downloads at
+`/work-arrangement/schedule`.
 
 ## Garden office through phase 10 — December 18, 2026
 

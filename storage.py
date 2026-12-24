@@ -10474,6 +10474,8 @@ def get_work_arrangement(conn, wa_id):
                 "arrangement": prev[0],
                 "arrangement_label": WORK_ARRANGEMENT_LABELS.get(prev[0], prev[0]),
                 "weekday": prev[1],
+                "weekday_name": _WA_DAY_NAMES[prev[1]] if prev[1] is not None else "",
+                "note": prev[2],
                 "remarks": _wa_remarks(prev[0], prev[1], prev[2]),
             }
     # The approvals queue reads the same note in the third person, with a link
@@ -10790,9 +10792,12 @@ def cancel_work_arrangement(conn, wa_id, user_id):
     if row["status"] != "pending":
         raise ValueError("Only a request still waiting for approval can be "
                          "withdrawn.")
-    conn.execute("UPDATE work_arrangement SET status='cancelled' WHERE id=?",
-                 (wa_id,))
+    result = conn.execute(
+        "UPDATE work_arrangement SET status='cancelled' WHERE id=? AND status='pending'",
+        (wa_id,))
     conn.commit()
+    if not result.rowcount:
+        raise ValueError("This request is no longer pending. Refresh to see the decision.")
     return get_work_arrangement(conn, wa_id)
 
 
@@ -10957,10 +10962,13 @@ def _wa_apply_decision(conn, wa_id, row, status, decided_by_id, note=None):
             conn.execute("UPDATE work_arrangement SET status='superseded' "
                          "WHERE id=? AND status='approved'",
                          (row["supersedes_id"],))
-        conn.execute(
+        result = conn.execute(
             "UPDATE work_arrangement SET status=?, decided_by=?, decided_at=?, "
-            "decide_note=? WHERE id=?",
+            "decide_note=? WHERE id=? AND status='pending'",
             (status, decided_by_id, tz.now_iso(), note, wa_id))
+        # If a withdrawal or another decision won, roll back the supersession too.
+        if not result.rowcount:
+            raise ValueError("This request is no longer pending. Your decision wasn’t saved.")
         conn.commit()
     except Exception:
         conn.rollback()
@@ -10975,6 +10983,8 @@ def decide_work_arrangement(conn, wa_id, user, action, note=None):
     row = get_work_arrangement(conn, wa_id)
     if not row:
         raise ValueError("That work arrangement request no longer exists.")
+    if row["status"] == "cancelled":
+        raise ValueError("The employee withdrew this request. Your decision wasn’t saved.")
     if row["status"] != "pending":
         raise ValueError("That request has already been decided.")
     if action not in ("approve", "deny"):
