@@ -42,7 +42,7 @@ TOURS = {
         {"target": "[data-tour='oc-today']",
          "title": "Who is where today",
          "body": "How many of your team are in the office, working from home, in the field or on leave. "
-                 "Tap a group for names, or Day by day for the whole week."},
+                 "Larger teams can tap Show names. Day by day opens the whole week."},
         {"target": "[data-tour='oc-status']",
          "title": "Where you stand",
          "body": "Your wellness hours this week, your work arrangement, and where you will be. Tap a tile to open it."},

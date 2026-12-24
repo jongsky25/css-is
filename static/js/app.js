@@ -117,6 +117,18 @@ function surveyFieldLabel(control) {
           initialFocus: '.mm-close', returnFocus: tg.querySelector('summary'), onDismiss: closeMenu });
       } else if (releaseMenu) { releaseMenu(); releaseMenu = null; }
     });
+    // Bring the first links into view even when expanding the last row of the sheet.
+    tg.querySelectorAll(".mm-grp, .msec-more").forEach(function (group) {
+      group.addEventListener("toggle", function () {
+        if (!tg.open || !group.open) return;
+        var scroll = tg.querySelector(".mm-scroll");
+        var rect = group.getBoundingClientRect();
+        var space = scroll.getBoundingClientRect();
+        if (rect.bottom > space.bottom) {
+          scroll.scrollTop += Math.max(0, Math.min(rect.top - space.top, rect.bottom - space.bottom));
+        }
+      });
+    });
     window.addEventListener('resize', function () {
       if (tg.open && getComputedStyle(tg).display === 'none') closeMenu();
     });
@@ -212,9 +224,22 @@ function surveyFieldLabel(control) {
     }
   });
 
-  /* 6b. Close the settings popover when clicking outside it. */
+  /* 6b. Keep the native bell disclosure usable without JavaScript. Escape and
+         focus return for header disclosures are shared in accessibility.js. */
+  document.querySelectorAll(".fb-bell-wrap").forEach(function (bell) {
+    var close = bell.querySelector(".notif-close");
+    close.hidden = false;
+    close.addEventListener("click", function () {
+      bell.open = false;
+      bell.querySelector("summary").focus();
+    });
+  });
+  document.addEventListener("focusin", function (e) {
+    var bell = document.querySelector(".fb-bell-wrap[open]");
+    if (bell && !bell.contains(e.target)) bell.open = false;
+  });
   document.addEventListener("click", function (e) {
-    document.querySelectorAll("details.settings[open]").forEach(function (d) {
+    document.querySelectorAll("details.settings[open], .fb-bell-wrap[open]").forEach(function (d) {
       if (!d.contains(e.target)) d.removeAttribute("open");
     });
   });

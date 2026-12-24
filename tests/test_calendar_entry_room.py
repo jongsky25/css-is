@@ -109,6 +109,8 @@ def test_editing_an_item_with_a_room_never_files_a_second_one_and_moves_with_the
 def test_a_cancelled_item_offers_to_release_its_room(manager, conn):
     s9, s10 = S(conn, 9, 10)
     eid = entry_id(post(manager, "/calendar/new", day(conn), reserve_room="1", room_from=s9, room_to=s10))
+    review = manager.get(f"/calendar/entries/{eid}/cancel").text
+    assert "room request stays active" in review
     manager.post(f"/calendar/entries/{eid}/cancel")
     page = manager.get(f"/calendar/entries/{eid}").text
     assert "cancelled but still holds the room" in page and "Withdraw the booking" in page

@@ -1,3 +1,24 @@
+## Combined review batches — December 24, 2026
+
+The 35 open UX and search reviews were combined into three pull requests, each
+keeping the original commits and release notes. The owner asked for all three
+to be released, one at a time, in this order:
+
+1. [#1006](https://github.com/jongsky25/css-is/pull/1006), search, wellness and
+   work arrangements (#990 to #1000). Merged at `3e95e320`;
+   [deployed](https://github.com/jongsky25/css-is/actions/runs/51510860440) as 13.29
+   after a verified backup.
+2. [#1005](https://github.com/jongsky25/css-is/pull/1005), conference room and
+   meals (#970 to #994 except #990). Merged at `0ce56197`;
+   [deployment](https://github.com/jongsky25/css-is/actions/runs/51517112003) started.
+3. [#1004](https://github.com/jongsky25/css-is/pull/1004), home, navigation and
+   calendar (#939 to #968). Merge once its checks pass and batch 2 is live.
+
+Batch 3 also fixes layouts that broke with wider system fonts or enlarged text:
+the calendar subscription heading, the phone header beside the larger bell, and
+the nickname Save button beside Feedback. Next, confirm the live version after
+each deployment. No physical phone review is recorded for these batches.
+
 ## Live pickleball rally review and playtesting — December 23, 2026
 
 [PR #998](https://github.com/jongsky25/css-is/pull/998) merged at
@@ -824,6 +845,30 @@ Chromium and WebKit recorded the same three choices and two empty views
 in the synthetic test. JavaScript syntax, release-note validation, a dry
 run of version stamping and the AI evaluation contract passed. Check
 GitHub CI on the actual draft head before release.
+## UX review 3 — Home → Team, December 22, 2026
+
+Branch `ux/home-team` from `079ba9d4`, implementation `69b5c679`.
+[Phone and desktop comparison](design/home-team.pdf) uses synthetic people,
+requests and events. Page 6 shows Christmas, New Year and Halloween.
+
+Today shows the existing day schedule. On a wide screen, approvers see
+decisions and a separate filing reminder beside it. Staff see This week
+beside the roster. Small teams still show names immediately. Larger teams
+have keyboard and touch controls for each group. The scope, approval
+permissions and schedule links are unchanged. Me and Team share the same
+compact greeting, tabs, shortcuts and companion window. Seasonal artwork
+and high contrast override the window. The Calendar tab keeps its own layout.
+
+Local checks covered 165 Home, calendar, appearance, wellness and arrangement
+cases plus 31 tour checks. The first run passed 164 of 165. The profile
+costume refresh test timed out twice in the workspace, at different outfit
+changes. The unchanged test then passed in clean temporary copies of both
+main and Team. All 31 tour checks passed. Chromium screenshots covered
+320–1366 pixels, including all three seasonal themes. No physical phone test.
+Release note, lock fingerprint and whitespace checks passed.
+
+Review Team before merging. The dependency gate below also applies to Team.
+Next proposed feature is navigation, taking the merged search changes into account.
 
 ## UX review 2 — Home → Me, December 21, 2026
 
@@ -837,9 +882,43 @@ keyboard-operated week. Wide screens show the planner beside the inbox.
 158 isolated Home, navigation, calendar, wellness and arrangement checks passed,
 including Chromium at widths from 320 to 1366 pixels. Release note and whitespace
 checks passed. Local WebKit could not start due to missing system libraries.
-No physical phone test, deployment or merge authorization for Home.
-Next, review the Me comparison and refine this feature before release.
-The next proposed feature is Home → Team.
+No physical phone test. The owner requested merge. [PR #936](https://github.com/jongsky25/css-is/pull/936)
+passed all ten checks and merged at `079ba9d4` on December 22. The subsequent
+[deployment audit](https://github.com/jongsky25/css-is/actions/runs/50952985416/job/157296926436)
+blocked the release. The public sign-in page still served v13.08. The locked
+audit tool reproduced one finding in the installed test environment, Pillow
+13.0.0 [CVE-2026-137940](https://github.com/advisories/GHSA-rr9w-vmjp-9cg9).
+At review time PyPI had no newer version and the advisory listed no fix.
+When a fixed build is available, update the input, regenerate the hashed
+locks per [DEPENDENCIES.md](DEPENDENCIES.md) and run the full gates before
+release. No dependency exceptions were added.
+
+## UX review 4 — Navigation, December 22, 2026
+
+Branch `ux/navigation` from `079ba9d4`, implementation `e10e57db`.
+[Phone and desktop comparison](design/navigation.pdf) uses synthetic staff
+and administrator accounts. This review is independent of
+[Home → Team](https://github.com/jongsky25/css-is/pull/939) and
+[mobile search results](https://github.com/jongsky25/css-is/pull/937).
+The existing Pillow advisory still blocks the release gate.
+
+The drawer now covers widths through 1024 pixels. Home and Calendar open
+directly. CSS and AWA have expanded names. Help and tours and Display settings
+open in the scrolling area, with the profile and logout controls pinned below.
+At 390 pixels the original menu needed 684 pixels for its 342-pixel panel.
+The new panel fits in 358 pixels with no sideways scrolling. Desktop groups
+with seven or more visible links use two columns. The admin header fit one
+row at 1280 pixels. Group permissions, search and the More tools rules
+are unchanged.
+
+Local isolated runs passed 41 search, tour and menu checks, 78 Home,
+accessibility, tour and capture checks, and eight checks after the final
+narrow layout adjustment. These runs overlap. Four browser checks also
+passed with Team and navigation together in a temporary checkout. Chromium
+covered widths from 320 to 1600 pixels. No physical phone test or release.
+JavaScript syntax, whitespace, release note and lock fingerprint checks passed.
+Next, review the comparison and refine navigation before merging.
+The next proposed feature is the notification bell and its list of updates.
 
 ## UX review 1 — Staff sign-in, December 21, 2026
 
@@ -899,6 +978,35 @@ Emulation does not cover the real soft keyboard or VoiceOver. The mobile
 follow-up awaits review and separate release approval. The shared preview
 was left unchanged.
 
+## UX review 5 — Notification bell, December 22, 2026
+
+Branch `ux/notifications` from `079ba9d4`, implementation `da81bf26`.
+[Phone and desktop comparison](design/notifications.pdf) uses synthetic
+approver and staff data. The shared bell on Home and signed-in survey pages
+groups existing links under To review and Updates by destination. Counts
+are sums supplied by the existing providers. Zero-count shortcuts stay
+available separately. Opening or closing the panel leaves read state intact.
+No changes to permissions, notification delivery or data queries.
+
+On a 390 px phone the panel now uses 374 px across, up from 250 px. Long
+lists scroll below a fixed heading and 44 px close button. The native
+disclosure and links still work without JavaScript. At large text sizes
+the current desktop navigation can wrap to two lines. The panel accounts
+for the actual header height. Navigation is a separate review in
+[PR #941](https://github.com/jongsky25/css-is/pull/941).
+
+Four notification tests and 159 related regression checks passed locally.
+Eight overlapping browser and grouping checks passed in a temporary checkout
+combining Notifications, Navigation and Team. The first combined run flagged
+a passive telemetry request. The test now permits only that endpoint for
+writes. Chromium covered phone, desktop, contrast, dark mode and large type.
+No physical phone test. JavaScript syntax, lock fingerprints, release note
+and whitespace checks passed.
+
+Next, review the comparison and refine the bell before merging. The Pillow
+advisory blocking the Team and Navigation branches remains open. The
+next proposed feature is the Calendar tab on Home.
+
 ## Release history and Telegram verification — December 21, 2026
 
 [Documents #752](https://github.com/jongsky25/css-is/pull/752) merged at
@@ -910,6 +1018,31 @@ The maintenance branch `docs/telegram-t4-4-pilot` carries the updated
 from #646, #650, #653, #672 and #687. The November 4 decision cancelled the
 isolated pilot. Keep T4.4 open until the agreed hosted cases have evidence.
 No messaging, configuration change or staff session is part of this release.
+
+## UX review 6 — Home → Calendar, December 22, 2026
+
+[Draft #945](https://github.com/jongsky25/css-is/pull/945) on `ux/home-calendar`
+from `079ba9d4`. Implementation `56b83a01`, test expectations `38749189`.
+[Phone and desktop comparison](design/home-calendar.pdf) uses a synthetic
+staff account. The five layouts share one visible row on phones. Date arrows
+sit beside Add and More. The date range precedes search, scope and filters.
+“All visible” is the existing default scope on Home. The standalone calendar
+keeps its original labels and toolbar. Agenda times open linked events and
+travel claim links still open the filing form. No permission or query changes.
+
+Chromium captures cover all five layouts and empty search at 320 px with
+large text and high contrast, 390 px in light and dark, and 1366 px in light.
+The first isolated suite passed 273 checks and failed four assertions about
+the renamed scope and the operation ID in the travel form redirect. After
+updating those expectations all 53 focused checks, including those four,
+passed on the branch and again with the pending Team,
+Navigation and Notifications branches combined locally. Release note,
+dependency lock and whitespace checks passed. [CI for 38749189](https://github.com/jongsky25/css-is/actions/runs/50976680759)
+failed the runtime dependency audit and timed out clicking in the separate
+WebKit garden reception test (`tests/browser_beach_webkit.py`). Pillow 13.0.0 remains pinned with no listed fix for
+[GHSA-rr9w-vmjp-9cg9](https://github.com/advisories/GHSA-rr9w-vmjp-9cg9).
+No physical phone check, shared preview update, merge or deployment.
+Next, review Calendar and consider event creation and Quick add together.
 
 ## Documents 5.3 — December 21, 2026
 
@@ -924,6 +1057,28 @@ an assigned contribution. A blank note preserves the previous text. The
 For me card and record page still require notes for later updates.
 All 12 focused route and walkthrough checks passed locally. The [staff study](DOCUMENTS_STAFF_STUDY.md) remains a rehearsal only.
 Check the release and deployment before continuing with the remaining queue.
+
+## UX review 7 — Calendar event creation and Quick Add, December 22, 2026
+
+Review branch `ux/calendar-create` from `079ba9d4`. Implementation `d02c15b8`
+with focus refinements `89505a44` and `a3817efb`. The [phone and desktop
+comparison](design/calendar-create.pdf) uses a synthetic staff account.
+Quick Add keeps its header and actions in view as the fields scroll. The
+audience has a full line. A people-only draft with no participants opens
+the full form at people search. Cancelling clears the previous end-time
+override and any outstanding overlap checks. The shared add/edit form
+groups event details, schedule, location and people. No permission changes.
+
+Chromium captures cover 320, 390, 768 and 1366 px, with dark and high
+contrast examples. Layout probes on rendered forms passed at 19 widths
+in two text sizes. The first 200-test run passed 198. Two focus checks
+failed for a validation error and concurrent changes. Both passed after
+adding native focus to the messages. Four browser checks passed with
+pending Team, Navigation, Notifications and Home Calendar changes combined
+locally. Release note, dependency lock, JavaScript syntax and diff checks
+passed. No physical phone test, shared preview update, merge or deployment.
+Next, review event creation. The proposed following feature is the event
+details sheet and full event page.
 
 ## Daily Gauntlet — December 20, 2026
 
@@ -961,6 +1116,31 @@ now includes main through `1ac838f0`, including the iPhone silent mode fix.
 Check CI and the guarded deployment before continuing. Physical iPhone
 audio and control verification remains outstanding.
 
+## UX review 8 — Calendar event details and preview, December 22, 2026
+
+Review branch `ux/calendar-details` from `079ba9d4`, implementation
+`64b7d832`. The [before and after comparison](design/calendar-details.pdf)
+covers phone and desktop with synthetic events. Both views put the title,
+time, location and meeting actions together. On a wide page, people,
+visibility and notes sit beside the schedule. The preview retains its
+accessible name and link to the full page. Copy uses the browser clipboard
+when available. The meeting URL stays visible for manual copying.
+
+203 isolated calendar and meeting tests passed, plus a new Chromium check
+for narrow screens, long meeting URLs and simulated clipboard success and
+denial. The rendered summary, long title and full page passed layout checks
+at 19 widths with normal and large text after the panel finished opening.
+The sample meeting's Join action moved from 1039 to 347 px from the top at
+320 px with large text. Release note, dependency lock, JavaScript syntax
+and whitespace checks passed.
+
+Three browser checks passed with pending Team, Navigation, Notifications,
+Home Calendar and event creation changes combined locally. The suites
+reported the existing Starlette TestClient deprecation warning. No physical
+phone test, shared preview change, merge or deployment. Team CI still
+reports failure. Review this draft before merging. The next proposed
+feature is Calendar documents and meeting notices.
+
 ## Gym audio recovery — December 20, 2026
 
 Branch `review/pickleball-audio-recovery`, implementation `69fb8b95`, based
@@ -982,6 +1162,33 @@ and unlocking, switching apps and changing audio outputs. Tests cannot
 verify the physical speaker or identify the phone's actual cause. The owner authorized merging #927. The integration with #926 retains
 the indoor echo and clears it on preview restart or dismissal.
 
+## UX review 9 — Calendar documents and meeting notices, December 22, 2026
+
+Review branch `ux/calendar-documents` from `079ba9d4`, implementation
+`3ba23a66`. The [before and after comparison](design/calendar-documents.pdf)
+uses synthetic meetings. The shortcut goes to the meeting email when the
+notice is needed and the viewer can send. Unused document suggestions fold
+under Other documents. Explicit choices and registered records stay visible.
+Review excludes extra addresses already listed as participants and blocks
+empty recipient lists. Editing an address or agenda invalidates the review.
+The server routes, permissions and final send action are unchanged.
+
+The first isolated suite passed 227 of 228 checks. The missing Suggested
+label was restored and its test passed in a 12-check follow-up, including
+the notice and calendar workspace browser tests. The review and expanded
+forms passed Chromium layout probes at 23 widths in two text sizes. The
+390 px sample Documents section went from 3,143 to 1,752 px tall with
+unused suggestions folded. Release note, dependency lock, JavaScript
+syntax and whitespace checks passed.
+
+Four browser checks passed with all six pending UX branches combined
+locally, including the missing organizer name check. The suites reported
+a Starlette TestClient deprecation warning. No live notices, physical
+phone test, shared preview change, merge or deployment. The Event Details
+PR passed all Python groups and WebKit on GitHub but failed the dependency
+audit. Review this draft before merging. The next proposed feature is the
+standalone Office calendar toolbar, date navigation and list view.
+
 ## Indoor pickleball sound
 
 Branch `feature/pickleball-indoor-pop` adds the hollow paddle pop and
@@ -997,6 +1204,34 @@ second tap arrived after the hit and bounce ended. All 14 targeted tests
 passed across the two runs, including the corrected phone test.
 Local WebKit lacks system libraries. Check the required CI results before
 merging and verify the guarded deployment afterwards.
+
+## UX review 10 — Office calendar toolbar, dates and list, December 22, 2026
+
+Branch `ux/office-calendar` from `079ba9d4`, implementation `c78f2924`.
+The [phone and desktop comparison](design/office-calendar.pdf) uses
+synthetic events. All five layouts share a phone row. A native date or
+month picker preserves active filters. List search still covers a year,
+and clearing it returns to the selected date. Full titles wrap, event
+times open the linked item and travel claims keep their own links.
+The design is scoped to the standalone calendar. Home retains its
+existing controls and scope rules.
+
+Chromium checks covered 27 widths with normal and large text, plus light,
+dark and high contrast captures. The first day started at 284 px on a
+390 px phone, down from 309 px. The original suite passed 222 checks.
+One setup error due to temporary disk space passed in a fresh run. Five
+of six browser checks passed initially. The remaining test passed after
+targeting the visible status dropdown and waiting for automatic filtering
+to be enabled. It verified that a date survives filtering, searching and
+clearing the search. The month picker also worked with scripting disabled.
+
+The same test passed on rerun with seven pending UX branches combined,
+bringing the combined browser total to four passes. The tests reported
+a Starlette TestClient deprecation warning. Release note, lock inputs,
+JavaScript syntax and whitespace checks passed. No physical phone test,
+shared preview update, merge or deployment. The prior Calendar documents
+PR failed its GitHub dependency audit. Review the comparison before
+merging. Next proposed feature is Calendar People and Timeline.
 
 ## Pickleball crowd reactions — December 20, 2026
 
@@ -1024,6 +1259,25 @@ The full suite was not run locally for this change.
 Next, review draft CI and listen on phone speakers and headphones.
 The crowd change remains separate from the live release.
 
+## UX review 11 — Calendar People and Timeline, December 22, 2026
+
+Branch `ux/calendar-people` from `079ba9d4`. Implementation `95135240`.
+The [before and after comparison](design/calendar-people.pdf) shows synthetic
+accounts and events at phone and desktop sizes. The Home tab and Office calendar
+use the same person selector. Shared items stay visible. People gives locations
+a separate line above events and labels planned locations. Timeline defaults to
+By week through 960 pixels and Grid on wider screens. The choice and person
+filter apply to the current page. Grid keeps per-person Quick Add and remains
+available without JavaScript. Both layouts place overflow on the correct date.
+
+179 targeted calendar checks and two Chromium journeys passed with isolated data.
+Screenshots cover 320, 390, 768 and 1366 pixels, including dark mode, high contrast
+and large text. Release note, lock inputs, JavaScript syntax and whitespace passed.
+The earlier UX branches from Team through Office calendar combined cleanly in
+a temporary checkout. All three combined browser checks passed.
+No physical phone test or hosted preview. No merge or deployment for this feature.
+Next, review the comparison. The next proposed feature is Calendar Week and Month.
+
 ## Adaptive pickleball music — December 20, 2026
 
 [Pickleball sound and impact #919](https://github.com/jongsky25/css-is/pull/919)
@@ -1050,6 +1304,25 @@ release note, version dry run, screenshot links and diff checks passed.
 The full suite was not run locally for the music change.
 
 The adaptive music release is recorded above.
+
+## UX review 12 — Calendar Week and Month, December 22, 2026
+
+Branch `ux/calendar-week-month` from `079ba9d4`. Implementation `1c4a50ee`.
+The [before and after comparison](design/calendar-week-month.pdf) shows the
+shared Week and Month views with synthetic staff data. Week has day shortcuts
+on phones and switches between the hour grid and full list. Month previews all
+filtered events for the selected day below the compact grid. Date links still
+open List without scripts. The desktop month retains its Quick Add links.
+Selecting a date updates Add, Quick Add and the date in the filter form.
+
+153 targeted calendar tests passed, plus a new visibility test and 14 Chromium
+checks. The holiday label test passed again after the accessibility refinement.
+The nine pending UX branches from Team through People and Timeline combined
+cleanly in an isolated checkout. All six combined checks passed.
+JavaScript syntax, dependency lock inputs, release note and whitespace passed.
+The comparison covers light, dark, high contrast and larger text. No physical
+phone testing, hosted preview, merge or deployment. Review the comparison next.
+The next proposed feature is Calendar Birthdays.
 
 ## Mastery Gauntlet — December 20, 2026
 
@@ -1118,6 +1391,26 @@ Next, review draft CI and try the controls on physical phones.
 The shared preview is unchanged. Merging Shot Mastery needs
 separate authorization.
 
+## UX review 13 — Calendar Birthdays, December 22, 2026
+
+Branch `ux/calendar-birthdays` from `079ba9d4`. Implementation `341b12e1`.
+The [before and after comparison](design/calendar-birthdays.pdf) uses synthetic
+staff and birthdays. The list keeps section groups by default and offers
+date order. The current month highlights everyone celebrating today or on
+the next shared date. Both views use the existing visibility rules. Month
+navigation and birthday links carry the calendar year. The printout includes
+the selected month, year and total and omits controls and feedback.
+
+206 targeted tests passed. A Chromium interaction test and a temporary
+screenshot check also passed. The ten pending branches from Team through
+Week and Month combined cleanly in an isolated checkout. All 38 overlapping
+birthday checks passed there. Starlette reported a test client deprecation
+warning. Release note, dependency lock inputs and whitespace checks passed.
+Reviewed light, dark, high contrast, larger text and A4 output. No physical
+phone testing, hosted preview, merge or deployment. Review the comparison
+and draft checks next. The next proposed feature is Calendar subscription
+and sync help at `/me#calendar-feed`.
+
 ## Adaptive Training — December 20, 2026
 
 [Training History #918](https://github.com/jongsky25/css-is/pull/918)
@@ -1153,6 +1446,26 @@ Next, review draft CI and check timing on physical phones.
 The shared preview is unchanged. Merging Adaptive Training
 needs separate authorization.
 
+## UX review 14 — Calendar subscription and sync, December 22, 2026
+
+Branch `ux/calendar-sync` from `079ba9d4`. Implementation `17a46dc9`.
+The [before and after comparison](design/calendar-sync.pdf) uses a synthetic
+staff account and an example URL. The shortcut to `/me#calendar-feed` lands
+below the sticky navigation. The link is hidden by default, with copy and
+manual selection, a webcal shortcut, saved choices, inline feedback,
+app-specific help and separate controls for replacement and shutdown.
+The existing sharing rules and subscription endpoints are unchanged.
+
+74 targeted profile, companion, calendar and browser checks passed.
+After refinement, 28 overlapping checks passed in an isolated checkout
+combining the eleven pending branches from Team through Calendar Birthdays.
+Starlette reported a test client deprecation warning. The screenshot check
+covered 320 to 1366 pixels, light, dark, high contrast and large text.
+Comparison controls, JavaScript syntax, release note, lock inputs and
+whitespace checks passed. No physical phone, external calendar provider
+or hosted preview testing. No merge or deployment. Review the comparison
+and draft checks next. The next proposed feature is Calendar Updates.
+
 ## Training History — December 20, 2026
 
 [Smart Training Coach #917](https://github.com/jongsky25/css-is/pull/917)
@@ -1186,6 +1499,26 @@ passed.
 Next, review draft CI and check the controls on physical phones.
 The shared preview is unchanged. Merging Training History needs
 separate authorization.
+
+## UX review 15 — Calendar Updates, December 22, 2026
+
+Branch `ux/calendar-updates` from `079ba9d4`. Implementation `67f6cc55`.
+The [before and after comparison](design/calendar-updates.pdf) uses synthetic
+staff and events. The page shows changes by schedule with event times and
+the previous schedule for one-time events when history supports it.
+Repeating events link to the next available date. Local filters let readers
+review the list without reloading. Opening the page clears its bell row and
+marks only the versions shown. Later edits remain unread.
+
+185 targeted calendar tests passed. Two Chromium journeys covered keyboard
+filtering, reload and no-script access. All 99 overlapping checks passed
+with the twelve pending UX branches from Team through Calendar subscription
+combined in an isolated checkout. Starlette reported a test client deprecation
+warning. Reviewed 320 to 1366 pixels, including larger text, high contrast and
+dark mode. Comparison controls, JavaScript syntax, release note, lock inputs
+and whitespace checks passed. No physical phone test, hosted preview, merge
+or deployment. Review the comparison and draft checks next. The next proposed
+feature is Calendar → Import from Word.
 
 ## Pickleball rally audio review
 
@@ -1257,6 +1590,28 @@ The full suite was not run locally.
 The owner subsequently authorized the merge. PR #919 shipped in
 12.97. See the adaptive music entry for the checks and deployment.
 
+## UX review 16 — Calendar Import from Word, December 22, 2026
+
+Review branch `ux/calendar-import` from `079ba9d4`. Implementation `9c8a1dce`.
+The [phone and desktop comparison](design/calendar-import.pdf) uses a synthetic
+Word calendar and administrator. Upload, review, summary and name matching now
+share progress and navigation. Review prioritises colours used in the file,
+reveals conflicting assignments, separates duplicates and counts selected
+activities that will remain bureau-wide when unit visibility is chosen.
+The administrator permission, parser, visibility rules and undo safeguards
+are unchanged.
+
+All 289 existing targeted checks passed. The follow-up run passed 137 import
+page and name checks, including two new regressions. Seven focused validation
+checks passed after refining the owner labels. The Chromium phone journey passed
+on the review branch and on a local combination with the 13 pending UX branches.
+It covers a synthetic .docx, colour conflicts, bulk changes, visibility, holidays,
+import, name review and undo.
+Captured in Chromium at 320, 390, 768 and 1366 pixels, including dark mode and
+larger high-contrast text. Release note, dependency lock inputs, JavaScript syntax
+and whitespace checked. No physical phone, hosted preview, merge or deployment.
+Review the comparison before release. Next proposed feature is Calendar colours.
+
 ## Smart Training Coach — December 20, 2026
 
 [Practice This Shot #916](https://github.com/jongsky25/css-is/pull/916)
@@ -1289,6 +1644,26 @@ checks passed.
 Next, review draft CI and check training on physical phones.
 The shared preview is unchanged. Merging Smart Training Coach
 requires separate authorization.
+
+## UX review 17 — Calendar colours, December 22, 2026
+
+Review branch `ux/calendar-colours` from `079ba9d4`. Implementation `5d81d4f6`.
+[Phone and desktop comparison](design/calendar-colours.pdf) uses synthetic
+units and accounts. The directory pairs swatches with colour names and assignment
+status. A section head or acting OIC sees their editable sections first.
+Administrators can see which unit would lose a default before saving. The Word
+guide shows the highlight names and shading codes used by the existing importer.
+Colour rules, access checks, the palette and the import logic remain unchanged.
+
+176 targeted checks passed, plus two Chromium journeys for filtering, preview,
+reassignment, release and the form with JavaScript disabled.
+19 colour and browser checks also passed on a temporary local combination
+with the 14 pending UX branches.
+Reviewed 320, 390, 768 and 1366 pixel layouts including light, dark and high
+contrast with larger text. Release note, dependency lock inputs, JavaScript
+syntax and whitespace checked. No physical phone or hosted preview. The branch
+is for review with no merge or deployment. Next proposed feature is Calendar
+nicknames.
 
 ## Practice This Shot — December 20, 2026
 
@@ -1325,6 +1700,26 @@ Next, review draft CI and try the drill on physical phones.
 The shared preview is unchanged. Merging Practice This Shot
 requires separate authorization.
 
+## UX review 18 — Calendar nicknames, December 22, 2026
+
+Review branch `ux/calendar-nicknames` from `079ba9d4`. Implementation `56374bcd`.
+[Phone and desktop comparison](design/calendar-nicknames.pdf) uses synthetic
+names and accounts. The review groups new names, optional replacements,
+unmatched suggestions and completed matches. It explains the Home greeting,
+shows a running selection count and limits bulk changes to new names.
+The updated form skips a profile if its nickname has changed since review.
+Administrator access, the bureau list, name matching and default selections
+remain unchanged.
+
+256 people and Word import checks passed, plus two Chromium journeys with
+and without JavaScript. All 11 focused nickname checks passed on a temporary
+local combination with the 15 pending UX branches.
+Reviewed 320, 390, 768 and 1366 pixel layouts, including dark mode and
+high contrast with larger text. Checked the release note, dependency lock
+inputs, JavaScript syntax and whitespace. No physical phone test, hosted
+preview, merge or deployment. Next proposed feature is the Calendar
+cancellation review.
+
 ## Interactive Replays — December 20, 2026
 
 [Live Kitchen Battles #913](https://github.com/jongsky25/css-is/pull/913)
@@ -1357,6 +1752,31 @@ passed.
 Next, review draft CI and try the playback controls on physical
 phones. The shared preview is unchanged. Merging Interactive
 Replays requires separate authorization.
+
+## UX review 19 — Calendar cancellation review, December 22, 2026
+
+Review branch `ux/calendar-cancellation` from `079ba9d4`. Implementation `b5035d6e`.
+The [phone and desktop comparison](design/calendar-cancellation.pdf) uses
+synthetic events and accounts. The review keeps the selected occurrence
+in view and links back to the controls for skipping one date. It flags
+whole-series cancellation, active room requests and separate CSS activity
+controls. The restore guidance follows the existing cancellation window.
+
+The native form checks the reviewed revision in the cancellation transaction.
+If the entry changed, the reviewer sees the current details before trying
+again. Existing callers without a revision retain the previous POST behavior.
+Entry visibility, room and travel workflows and notification rules are unchanged.
+
+157 focused tests passed, plus four Chromium journeys including the
+JavaScript-disabled path. The dark desktop preview timed out before
+cancellation on the parallel run and passed unchanged in isolation.
+All 19 checks on a temporary combination with the 16 pending UX branches
+passed. After the final feedback button sizing adjustment the three
+cancellation tests, narrow browser journey and screenshot check passed.
+Reviewed 320, 390, 768 and 1366 pixel layouts, including dark mode and
+high contrast with larger text. Checked the release note, dependency lock
+inputs and whitespace. No physical phone test, hosted preview, merge or
+deployment. Next proposed feature is Calendar conference room booking details.
 
 ## Live Kitchen Battles — December 20, 2026
 

@@ -1,26 +1,77 @@
 {% extends "dash_layout.html" %}
 {% from "_components.html" import page_header %}
 {% block title %}Review calendar cancellation{% endblock %}
-{% block head %}<link rel="stylesheet" href="/static/css/calendar.css?v={{ APP_VERSION }}">{% endblock %}
+{% block head %}
+<link rel="stylesheet" href="/static/css/calendar.css?v={{ APP_VERSION }}">
+<link rel="stylesheet" href="/static/css/calendar-cancellation.css?v={{ APP_VERSION }}">
+{% endblock %}
 {% block content %}
-{{ page_header("Review calendar cancellation", "Nothing changes until you confirm below.") }}
-<article class="cal-detail">
-  <h2>{{ e.title }}</h2>
-  <p>{{ e.start_date }}{% if e.end_date %} → {{ e.end_date }}{% endif %}</p>
-  {% if e.status == 'cancelled' %}
-  <p>This item is already cancelled. Open it to review its current status.</p>
-  {% else %}
-  <ul>
-    <li>This removes {{ 'the whole repeating series' if e.rrule else 'this item' }} from normal calendar views, and keeps its history.</li>
-    <li>You can restore the previous status for {{ restore_days }} days. Restoring does not confirm room availability.</li>
-    {% if e.event_id %}<li>This cancels the calendar item only. The linked CSS activity has its own controls.</li>{% endif %}
-    <li>Check linked room and travel records separately; this action does not withdraw a reservation or travel claim.</li>
-    <li>Email notices and subscribed apps update separately. A cancellation saved here is not proof they have received it.</li>
-  </ul>
-  <form method="post" action="/calendar/entries/{{ e.id }}/cancel">
-    <button class="cal-btn primary" type="submit">{{ 'Cancel whole series' if e.rrule else 'Confirm cancellation' }}</button>
-  </form>
+{% set cancelled = e.status == 'cancelled' %}
+{% set item = '/calendar/entries/' ~ e.id %}
+{% set query = '?date=' ~ series.occ.isoformat() if series and series.occ else '' %}
+<article class="cancel-review">
+  {{ page_header("Review calendar cancellation", "" if cancelled else "Nothing changes until you confirm.") }}
+  {% if changed %}
+  <p class="cr-alert" role="alert">This item changed while you were reviewing it. Your request made no changes. Check the updated details below.</p>
   {% endif %}
-  <p><a class="cal-btn" href="/calendar/entries/{{ e.id }}">{{ 'Back to the item' if e.status == 'cancelled' else 'Keep item and go back' }}</a></p>
+  <div class="cr-panel">
+    <header class="cr-event">
+      <div class="cr-date" aria-hidden="true"><span>{{ day.strftime('%b') }}</span>{{ day.day }}</div>
+      <div>
+        <div class="cr-meta">{{ kind_label }} · {{ status_label }}</div>
+        <h2>{{ e.title }}</h2>
+        <div>{{ when_label }}</div>
+        {% if e.venue %}<div>{{ e.venue }}</div>{% endif %}
+        {% if series %}<div class="cr-meta">{{ series.text }}</div>{% endif %}
+      </div>
+    </header>
+    {% if cancelled %}
+    <section class="cr-row">
+      <h3>This item is already cancelled</h3>
+      <p>{% if guidance.can_restore %}Open the item to restore its previous status. Check room availability separately.{% else %}{{ guidance.step }}{% endif %}</p>
+    </section>
+    {% else %}
+    {% if series %}
+    <section class="cr-row cr-scope">
+      <h3>Cancellation affects the whole series</h3>
+      {% if series.occ %}
+      <p><a href="{{ item }}{{ query }}#series">See options for {{ day.strftime('%b') }} {{ day.day }} only</a></p>
+      {% else %}
+      <p>To skip one date, open it from the calendar and choose “Skip this date”.</p>
+      {% endif %}
+    </section>
+    {% endif %}
+    <section class="cr-row">
+      <h3>On the calendar</h3>
+      <p>{{ 'The series' if series else 'The item' }} will be hidden from normal views. Its history stays available. You can restore the previous status for <strong>{{ restore_days }} days</strong>.</p>
+    </section>
+    {% endif %}
+    {% if not cancelled or room_state in ('booked', 'requested', 'move_pending', 'archived_holds', 'mismatch') %}
+    <section class="cr-row">
+      <h3>Check separately</h3>
+      {% if e.event_id %}<p class="cr-linked">This affects the calendar item only. The linked CSS activity stays unchanged.</p>{% endif %}
+      {% if room_state == 'requested' %}<p class="cr-linked">The {{ 'standby ' if standby }}room request stays active.</p>
+      {% elif room_state == 'booked' %}<p class="cr-linked">The conference room stays booked.</p>
+      {% elif room_state == 'move_pending' %}<p class="cr-linked">The room move request stays pending.</p>
+      {% elif room_state in ('archived_holds', 'mismatch') %}<p class="cr-linked">A room reservation is still linked to this item.</p>{% endif %}
+      <p>Cancellation does not withdraw a reservation or travel claim. Check room availability again if you restore the item.</p>
+    </section>
+    {% endif %}
+    {% if not cancelled %}
+    <section class="cr-row">
+      <h3>Notifications</h3>
+      <p>Email and subscribed calendars update separately. This page can’t confirm delivery.</p>
+    </section>
+    {% endif %}
+  </div>
+  <div class="cr-actions">
+    <a class="cal-btn primary" href="{{ item }}{{ query }}">{{ 'Back to the item' if cancelled else 'Keep item and go back' }}</a>
+    {% if not cancelled %}
+    <form method="post" action="{{ item }}/cancel{{ query }}">
+      <input type="hidden" name="reviewed_revision" value="{{ revision }}">
+      <button class="cal-btn" type="submit">{{ 'Cancel whole series' if series else 'Confirm cancellation' }}</button>
+    </form>
+    {% endif %}
+  </div>
 </article>
 {% endblock %}

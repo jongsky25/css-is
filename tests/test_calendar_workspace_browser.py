@@ -1,7 +1,10 @@
 """Responsive layout and read-only email review against a rendered calendar entry."""
+from urllib.parse import parse_qs, urlsplit
+
 import pytest
 from playwright.sync_api import expect
 
+import tzutil as tz
 from tests.test_calendar_entry_pages import conn, create, uid  # noqa: F401
 from tests.test_document_guidance_browser import browser  # noqa: F401
 # Reuse the local HTTP adapter and shared browser (actual TestClient requests; external hosts blocked).
@@ -106,7 +109,7 @@ def test_the_item_sheet_shows_the_facts_and_leaves_paperwork_to_the_full_page(ca
     expect(page.locator('.cal-sheet-only')).to_be_hidden()
 
 
-def test_the_phone_toolbar_is_three_thumb_sized_rows(calendar_page):
+def test_the_phone_toolbar_shows_all_layouts_and_keeps_actions_in_reach(calendar_page):
     page, state, c, context = calendar_page
     page.set_viewport_size({'width': 390, 'height': 844})
     page.goto('/calendar?view=month&scope=bureau')
@@ -114,15 +117,16 @@ def test_the_phone_toolbar_is_three_thumb_sized_rows(calendar_page):
       const box = s => document.querySelector(s).getBoundingClientRect();
       const views = document.querySelector('.cal-views'), on = views.querySelector('[aria-current="true"]').getBoundingClientRect();
       return {
-        sameRow: Math.abs(box('.cal-views').top - box('.cal-add').top) < 12,
+        actionsByTitle: Math.abs(box('.cal-page-head').top - box('.cal-add').top) < 12,
+        allLayouts: views.scrollWidth <= views.clientWidth && views.querySelectorAll('a').length === 5,
         toolbarEnd: Math.round(box('#cal-f').bottom + scrollY),
         pageWidth: document.documentElement.scrollWidth,
-        small: [...document.querySelectorAll('.cal-views a, .cal-actions .cal-btn, .cal-nav a, .cal-fdrop > summary, .cal-q, .cal-scope select')]
+        small: [...document.querySelectorAll('.cal-views a, .cal-actions .cal-btn, .cal-jump summary, .cal-nav a, .cal-fdrop > summary, .cal-q, .cal-scope select')]
                  .filter(e => e.getBoundingClientRect().height < 43.5).map(e => e.className || e.textContent),
         chosenInSight: on.left >= views.getBoundingClientRect().left - 1 && on.right <= views.getBoundingClientRect().right + 1,
       };
     }""")
-    assert m['sameRow'] and m['pageWidth'] <= 390 and m['small'] == [] and m['chosenInSight'], m
+    assert m['actionsByTitle'] and m['allLayouts'] and m['pageWidth'] <= 390 and m['small'] == [] and m['chosenInSight'], m
     assert m['toolbarEnd'] <= 300, m                                          # it used to end near 545 px
     expect(page.get_by_role('link', name='Nov 2026 →')).to_be_visible()       # the arrow keeps its full name
     expect(page.get_by_text('Save as preferred view')).to_have_count(0)
@@ -131,6 +135,17 @@ def test_the_phone_toolbar_is_three_thumb_sized_rows(calendar_page):
     page.locator('.cal-fdrop > summary').click()
     panel = page.locator('.cal-fpanel').bounding_box()
     assert panel['x'] >= 0 and panel['x'] + panel['width'] <= 390
+
+
+@pytest.mark.parametrize('font', ['system-ui', 'DejaVu Sans'])
+def test_the_phone_header_stays_on_one_row_with_wider_fonts(calendar_page, font):
+    page, *_ = calendar_page
+    page.goto('/calendar')
+    page.evaluate('font => document.body.style.fontFamily = font', font)
+    for width in (320, 375, 390, 393, 401, 430):
+        page.set_viewport_size({'width': width, 'height': 844})
+        height = page.locator('.topnav').evaluate('e => e.getBoundingClientRect().height')
+        assert height < 80, (font, width, height)
 
 
 def test_adding_on_a_phone_starts_with_the_short_sheet_and_warns_of_a_clash(calendar_page, viewer):
@@ -181,3 +196,49 @@ def test_the_key_folds_on_a_phone_and_the_feedback_button_covers_nothing(calenda
     page.set_viewport_size({'width': 1280, 'height': 900})
     page.goto('/calendar?scope=bureau')
     expect(page.locator('details.cal-key').get_by_text('Icon = type')).to_be_visible()      # room for it on a desk
+
+
+def test_home_calendar_layouts_and_menus_fit_large_text(calendar_page):
+    page, state, _, _ = calendar_page
+    page.set_viewport_size({'width': 320, 'height': 844})
+    page.goto('/?view=calendar&layout=month')
+    page.evaluate('document.documentElement.dataset.textscale="lg"')
+    views = page.locator('.cal-views')
+    expect(views.get_by_role('link')).to_have_text(['List', 'People', 'Timeline', 'Week', 'Month'])
+    assert views.evaluate('e => e.scrollWidth <= e.clientWidth')
+    assert page.evaluate("""() => [...document.querySelectorAll(
+        '.cal-views a, .cal-actions .cal-btn, .cal-nav a, .cal-fdrop > summary, .cal-q, .cal-scope select'
+    )].every(e => e.offsetHeight >= 44 && e.offsetWidth >= 44)""")
+    for menu, panel in (('.cal-actions .cal-more', '.cal-menu'), ('.cal-fdrop', '.cal-fpanel')):
+        page.locator(menu + ' > summary').click()
+        box = page.locator(panel).bounding_box()
+        assert box['x'] >= 0 and box['x'] + box['width'] <= 320
+        page.keyboard.press('Escape')
+        expect(page.locator(panel)).to_be_hidden()
+    page.locator('.cal-nav .cal-hop').last.click()
+    expect(views.locator('[aria-current]')).to_have_text('Month')
+    assert 'view=calendar' in page.url and 'month=' in page.url
+    assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
+    assert not writes(state)
+
+
+def test_home_calendar_time_opens_the_entry_sheet(calendar_page, viewer):
+    page, state, c, _ = calendar_page
+    day = tz.today_local().isoformat()
+    eid = create(viewer, title='CALEP Home agenda', kind='travel', start_date=day,
+                 start_time='09:00', end_time='11:00', people=[str(uid(c, 'viewer@test.local'))])
+    page.set_viewport_size({'width': 390, 'height': 844})
+    page.goto(f'/?view=calendar&layout=agenda&day={day}')
+    item = page.locator('.cal-item').filter(has=page.locator(f'a[href="/calendar/entries/{eid}"]')).first
+    # Tap outside the title, where the time is displayed.
+    box = item.locator('.cal-time').bounding_box()
+    page.mouse.click(box['x'] + 8, box['y'] + 8)
+    expect(page.locator('#cal-sheet .cal-summary')).to_contain_text('09:00–11:00')
+    page.locator('[data-sheet-close]').click()
+    expect(page.locator('#cal-sheet')).to_be_hidden()
+    item.get_by_title('Travel claim').click()
+    # The new filing form redirects to its own operation ID.
+    target = urlsplit(page.url)
+    assert target.path.startswith('/travel/new/')
+    assert parse_qs(target.query)['entry'] == [str(eid)]
+    assert not writes(state)

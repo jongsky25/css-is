@@ -1529,6 +1529,36 @@ def me_status(conn, user, today=None, *, wa_now=None, wa_label=""):
     return out
 
 
+# The bell groups links by destination, never by words in a notification (which
+# can include a user-supplied title). Keep each provider's text, order and count.
+_BELL_TOPICS = {
+    "/approvals#wellness": "wellness", "/approvals#awa": "arrangement",
+    "/approvals#rooms": "room", "/approvals": "document",
+    "/my/feedback": "message", "/work/updates": "message", "/wellness": "wellness",
+    "/work-arrangement": "arrangement", "/work-arrangement/week": "arrangement",
+    "/rooms": "room", "/calendar": "calendar", "/travel": "travel",
+    "/logbook": "document", "/documents": "document", "/work": "document",
+}
+
+
+def notification_groups(items):
+    """Present existing authorized rows. A zero-count shortcut adds nothing to the badge."""
+    review, updates, links = [], [], []
+    for item in items:
+        url = item["url"].partition("?")[0]
+        path = url.partition("#")[0]
+        area = "/" + path.lstrip("/").partition("/")[0]
+        topic = _BELL_TOPICS.get(url) or _BELL_TOPICS.get(path) or _BELL_TOPICS.get(area, "bell")
+        if not item["count"]:
+            links.append(item)
+        elif (area in ("/approvals", "/travel", "/logbook") or path == "/work-arrangement/week"
+              or (path.startswith(("/work/", "/documents/")) and path not in _UPDATE_PATHS)):
+            review.append(dict(item, topic=topic))
+        else:
+            updates.append(dict(item, topic=topic))
+    return review, updates, links
+
+
 def _bell_icon(url):
     return next((icon for prefix, icon in _BELL_ICONS if url.startswith(prefix)), "🔔")
 

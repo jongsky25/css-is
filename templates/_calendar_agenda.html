@@ -2,9 +2,14 @@
 {% for d in days %}
 <section class="cal-day {{ 'today' if d.is_today }} {{ 'weekend' if d.is_weekend }}" aria-labelledby="d-{{ d.iso }}"{% if d.is_today %} aria-current="date"{% endif %}>
   <header>
+    {% if home_calendar %}
+    <span class="cal-date" aria-hidden="true"><small>{{ d.date.strftime('%b') }}</small><b>{{ d.date.day }}</b></span>
+    <h2 id="d-{{ d.iso }}">{% if d.is_today %}Today<span class="cal-sr">, {{ d.label }}</span>{% else %}{{ d.date.strftime('%A') }}<span class="cal-sr">, {{ d.date.strftime('%b') }} {{ d.date.day }}</span>{% endif %}</h2>
+    {% else %}
     <span class="cal-date" aria-hidden="true"><small>{{ d.date.strftime('%a') }}</small><b>{{ d.date.day }}</b></span>
     <h2 id="d-{{ d.iso }}">{{ d.label }}</h2>
     {% if d.is_today %}<span class="cal-today-tag">Today</span>{% endif %}
+    {% endif %}
     {% for h in d.holidays %}<span class="cal-holiday">{{ h.title }}{% if h.owner_label %} · {{ h.owner_label }}{% endif %}</span>{% endfor %}
     <span class="cal-hdr-r">
       {% if d.rows %}<span class="cal-count">{{ d.rows|length }} {{ "item" if d.rows|length == 1 else "items" }}</span>{% endif %}

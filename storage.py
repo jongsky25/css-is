@@ -5821,7 +5821,7 @@ def calendar_email_extras(conn, user_id):
 # the old link stop working at once) and removable. What the feed shows is decided when it is
 # fetched, by the same visibility rules as the calendar page, for the token's owner.
 
-FEED_SCOPES = {"mine": "My items (plus what is bureau-wide)", "section": "My section"}
+FEED_SCOPES = {"mine": "My items + bureau-wide", "section": "My section"}
 
 
 def feed_get(conn, user_id):
@@ -12446,24 +12446,83 @@ def _cal_stamp_seen(conn, entry_id, seq, by, everyone=False):
                      "(SELECT id FROM admin_user WHERE username=?)", (seq, entry_id, by))
 
 
-def cal_unseen_for_user(conn, user_id, today=None):
+def cal_unseen_for_user(conn, user_id, today=None, *, schedules=False):
     """Upcoming calendar items this person is ON and has not seen at their current sequence:
     [{entry_id, title, start, end, kind}] with kind new (never opened), changed (the schedule
     moved since) or cancelled. The bell counts these; /calendar/updates lists and clears them."""
     today = (today or tz.today_local())
     today = today.isoformat() if hasattr(today, "isoformat") else str(today)
     out = []
-    for eid, title, a, b, status, seq, seen in conn.execute(
+    # Keep the bell query small. Only the updates page needs the schedule and its history.
+    fields = ("start_time", "end_time", "time_note", "rrule", "exdates") if schedules else ()
+    extra = "".join(", e." + name for name in fields)
+    for eid, title, a, b, status, seq, seen, *values in conn.execute(
             "SELECT e.id, e.title, e.start_date, COALESCE(NULLIF(e.end_date, ''), e.start_date), "
-            "e.status, e.sequence, p.seen_seq FROM calendar_entry_person p "
+            f"e.status, e.sequence, p.seen_seq{extra} FROM calendar_entry_person p "
             "JOIN calendar_entry e ON e.id = p.entry_id WHERE p.user_id = ? "
             "AND (COALESCE(NULLIF(e.end_date, ''), e.start_date) >= ? OR (e.rrule IS NOT NULL "
             "AND substr(e.rrule, instr(e.rrule, 'UNTIL=') + 6, 8) >= ?)) "
             "AND (p.seen_seq IS NULL OR p.seen_seq < e.sequence) ORDER BY e.start_date, e.id",
             (user_id, today, today.replace("-", ""))):
         kind = "cancelled" if status == "cancelled" else ("new" if seen is None else "changed")
-        out.append({"entry_id": eid, "title": title, "start": a, "end": b, "kind": kind})
+        item = {"entry_id": eid, "title": title, "start": a, "end": b, "kind": kind}
+        if schedules:
+            item.update(zip(fields, values))
+            item.update(start_date=a, end_date=b if a != b else None, status=status, sequence=seq, seen_seq=seen)
+        out.append(item)
+    if schedules:
+        _cal_previous_schedules(conn, user_id, out)
     return out
+
+
+def _cal_previous_schedules(conn, user_id, items):
+    """Undo unseen date/time changes for one-off events. Never send raw revisions to the page."""
+    changed = {i["entry_id"]: i for i in items if i["kind"] == "changed" and not i["rrule"]}
+    ids = list(changed)
+    for offset in range(0, len(ids), 500):
+        batch = ids[offset:offset + 500]
+        fields = ("start_date", "end_date", "start_time", "end_time", "time_note", "status")
+        prior = {eid: {key: changed[eid][key] for key in fields} for eid in batch}
+        versions = {eid: set() for eid in batch}
+        for eid, seq, raw in conn.execute(
+                "SELECT r.entry_id, r.sequence, r.diff_json FROM calendar_entry_revision r "
+                "JOIN calendar_entry_person p ON p.entry_id=r.entry_id "
+                "WHERE p.user_id=? AND r.sequence>p.seen_seq AND r.entry_id IN (%s) ORDER BY r.id DESC" %
+                ",".join("?" for _ in batch), [user_id, *batch]):
+            item = changed[eid]
+            if eid not in prior or not item["seen_seq"] < seq <= item["sequence"]:
+                continue
+            try:
+                diff = json.loads(raw or "{}")
+            except ValueError:
+                diff = None
+            # Partial history or a past repeat pattern cannot prove the previous schedule.
+            if not isinstance(diff, dict) or "rrule" in diff:
+                del prior[eid]
+                continue
+            if any(k in diff for k in _CAL_SEQ_FIELDS):
+                versions[eid].add(seq)
+            for key in fields:
+                if key in diff:
+                    pair = diff[key]
+                    if not isinstance(pair, list) or len(pair) != 2 or pair[1] != prior[eid][key]:
+                        del prior[eid]
+                        break
+                    prior[eid][key] = pair[0]
+        for eid, previous in prior.items():
+            item = changed[eid]
+            if len(versions[eid]) == item["sequence"] - item["seen_seq"]:
+                item["previous"] = previous
+
+
+def cal_mark_updates_seen(conn, user_id, items):
+    """Acknowledge only the versions rendered, even if another edit arrived during the read."""
+    if items:
+        conn.executemany(
+            "UPDATE calendar_entry_person SET seen_seq=? WHERE user_id=? AND entry_id=? "
+            "AND seen_seq IS ?",
+            [(i["sequence"], user_id, i["entry_id"], i["seen_seq"]) for i in items])
+        conn.commit()
 
 
 def cal_mark_seen(conn, user_id, entry_ids=None):

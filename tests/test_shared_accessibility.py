@@ -486,3 +486,66 @@ def test_deck_native_scroll_without_javascript(component_page):
     assert_no_overflow(page)
     session.detach()
     assert not state['posts']
+
+
+def test_phone_menu_keeps_help_display_and_account_reachable(shell_page):
+    page, state, *_ = shell_page
+    page.set_viewport_size({'width': 320, 'height': 690})
+    goto(page)
+    page.evaluate("document.documentElement.dataset.textscale = 'lg'")
+    page.locator('.nav-toggle > summary').click()
+    sheet = page.get_by_role('dialog', name='Menu')
+    expect(sheet.locator('.mm-close')).to_be_focused()
+
+    def fits():
+        assert sheet.evaluate("""sheet => [sheet, ...sheet.querySelectorAll('.mm-scroll, .mm-foot, .mm-set')]
+            .every(el => el.scrollWidth <= el.clientWidth)""")
+        for selector in ('.mm-close', '.mm-profile', '.mm-logout'):
+            expect(sheet.locator(selector)).to_be_in_viewport(ratio=1)
+
+    fits()
+    expect(sheet.locator('.mm-grp > summary')).to_contain_text(
+        ['Client Satisfaction Survey', 'Alternative Work Arrangement'])
+    expect(sheet.locator('.mm-direct[href="/calendar"]')).to_be_visible()
+    expect(sheet.locator('.mm-direct[href="/"]')).to_have_attribute('aria-current', 'page')
+    expect(sheet.locator('.mm-profile')).to_have_attribute('href', '/me')
+    expect(sheet.locator('.mm-help > summary')).to_be_in_viewport(ratio=1)
+    display = sheet.locator('.mm-disp > summary')
+    display.press('Enter')
+    contrast = sheet.get_by_role('button', name='Contrast', exact=True)
+    expect(contrast).to_be_in_viewport(ratio=1)
+    contrast.click()
+    expect(contrast).to_have_attribute('aria-pressed', 'true')
+    fits()
+    display.press('Enter')
+    sheet.locator('.mm-help > summary').click()
+    expect(sheet.get_by_role('link', name='Help Center')).to_be_in_viewport(ratio=1)
+    expect(sheet.locator('[data-tour-replay]')).to_be_visible()
+    fits()
+    page.set_viewport_size({'width': 740, 'height': 320})
+    sheet.locator('a[href="/?whatsnew=1"]').scroll_into_view_if_needed()
+    expect(sheet.locator('a[href="/?whatsnew=1"]')).to_be_in_viewport(ratio=1)
+    fits()
+    page.keyboard.press('Escape')
+    expect(page.locator('.nav-toggle > summary')).to_be_focused()
+    assert not state['posts']
+
+
+def test_office_menu_keeps_the_same_links_at_tablet_and_desktop_widths(shell_page):
+    page, state, *_ = shell_page
+    page.set_viewport_size({'width': 1280, 'height': 820})
+    goto(page, '/supplies')
+    office = page.locator('.navgroup[data-tour="nav-office"]')
+    office.locator('summary').first.click()
+    panel = office.locator('.menu')
+    expect(panel).to_be_in_viewport(ratio=1)
+    expect(panel.locator('[aria-current="page"]')).to_have_attribute('href', '/supplies')
+    assert panel.evaluate('el => el.scrollWidth <= el.clientWidth && el.scrollHeight <= el.clientHeight')
+    links = panel.locator('a').evaluate_all('els => els.map(a => a.href)')
+    page.keyboard.press('Escape')
+    page.set_viewport_size({'width': 1024, 'height': 768})
+    page.locator('.nav-toggle > summary').click()
+    group = page.locator('.mm-grp[open]').filter(has=page.locator('a[href="/supplies"]'))
+    expect(group.locator('[aria-current="page"]')).to_have_attribute('href', '/supplies')
+    assert group.locator('a').evaluate_all('els => els.map(a => a.href)') == links
+    assert not state['posts']

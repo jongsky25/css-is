@@ -120,7 +120,7 @@ def test_the_colours_page_lists_every_colour_and_lets_an_admin_choose(admin, sec
     page = admin.get("/calendar/colours")
     assert page.status_code == 200 and all(ct.PALETTE[t]["label"] in page.text for t in ct.TONES)
     r = admin.post("/calendar/colours", data={"unit_id": str(sections["s7"]), "tone": "lime"})
-    assert r.status_code == 200 and "Lime is now your calendar colour" in r.text
+    assert r.status_code == 200 and "Section 7 Local Health Planning</strong> now uses Lime." in r.text
     r = admin.post("/calendar/colours", data={"unit_id": str(sections["s8"]), "tone": "lime"})
     assert r.status_code == 409 and "already" in r.text
 
@@ -169,3 +169,32 @@ def test_the_page_marks_defaults_and_offers_a_way_back(admin, sections):
     assert r.status_code == 200 and "Back to the default colour" in r.text
     r = admin.post("/calendar/colours", data={"unit_id": str(sections["s7"]), "tone": "release"})
     assert r.status_code == 200 and ct.effective(sections["conn"])[sections["s7"]] == "magenta"
+
+
+def test_word_reference_and_read_only_directory(viewer, sections):
+    html = viewer.get("/calendar/colours").text
+    assert 'name="tone"' not in html and 'action="/calendar/colours"' not in html
+    for mark in ("Turquoise highlight", "Bright Green highlight", "Violet highlight",
+                 "Dark Blue highlight", "Dark Yellow highlight", "Pink highlight"):
+        assert mark in html
+    for tone in ("orange", "pink", "lime"):
+        assert "#" + ct.PALETTE[tone]["ref"].upper() in html
+
+
+def test_section_head_only_gets_their_editor_and_free_colours(client, sections):
+    import auth
+    from tests.conftest import session_token
+
+    client.cookies.set(auth.COOKIE_NAME, session_token(sections["head7"]))
+    html = client.get("/calendar/colours").text
+    assert html.count('name="unit_id"') == 1
+    assert f'name="unit_id" value="{sections["s7"]}"' in html
+    assert 'value="teal"' not in html and 'value="pink"' in html
+    assert html.index("Section 7 Local Health Planning") < html.index("Section 8 Local Health Financing")
+
+    # Another section takes the free colour between opening the page and saving.
+    ct.choose(sections["conn"], sections["head8"], sections["s8"], "pink")
+    response = client.post("/calendar/colours", data={"unit_id": sections["s7"], "tone": "pink"})
+    assert response.status_code == 409 and 'role="alert"' in response.text
+    assert 'value="pink"' not in response.text and "Review Section 7" in response.text
+    assert sections["s7"] not in ct.registry(sections["conn"])

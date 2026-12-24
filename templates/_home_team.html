@@ -1,0 +1,86 @@
+{# The Team tab. Staff have no approval column, so their personal link stays with Today. #}
+{% set approver = team_need and team_need.rows is not none %}
+{% macro personal_link() %}
+  <p class="tm-mine"{% if team_need.rows is none %} data-tour="oc-todo"{% endif %}><a href="/?view=me">{% if team_need.mine %}<b>{{ team_need.mine }}</b> {{ 'thing needs' if team_need.mine == 1 else 'things need' }} you on Me →{% else %}Your own breaks, filings and requests are on Me →{% endif %}</a></p>
+{% endmacro %}
+{% if team_today or (team_need and not approver) %}
+<div>
+  {% if team_today %}
+  {#-- ---------------- Team: today, by name ----------------
+       docs/HOME_PAGE_PLAN.md section 12, layout C. The same rows as /work-arrangement/day. --#}
+  {% set tt = team_today %}
+  <section class="tm-today" aria-labelledby="tm-today-h" data-tour="oc-today">
+    <header>
+      <h2 id="tm-today-h">{{ "Today" if tt.is_today else tt.weekday_name }} <small>{{ tt.date_label }}</small></h2>
+      <a href="{{ tt.url }}">Day by day →</a>
+    </header>
+    {% if tt.holiday %}
+    <p class="me-empty">★ {{ tt.holiday }}. Nobody is scheduled.</p>
+    {% elif tt.none_filed %}
+    <p class="me-empty">Nobody has filed a work arrangement for this period yet.</p>
+    {% elif tt.groups %}
+    <div class="tm-roster">
+      <div class="me-status tm-tiles">
+        {% for t in tt.tiles %}<a class="me-st" href="{{ tt.url }}"><span class="v">{{ t.n }}</span><span class="s">{{ t.label }}</span></a>{% endfor %}
+      </div>
+      <ul class="tm-groups">
+        {% for g in tt.groups %}
+        <li data-group="{{ g.key }}">
+          {% if tt.open %}
+          <span class="k"><i data-tone="{{ g.tone }}" aria-hidden="true"></i>{{ g.label }} <b>{{ g.n }}</b></span>
+          <span class="n">{{ g.names|join(", ") }}</span>
+          {% else %}
+          <details><summary><span class="k"><i data-tone="{{ g.tone }}" aria-hidden="true"></i>{{ g.label }} <b>{{ g.n }}</b></span>
+            <span class="tm-show"><span>Show</span><span>Hide</span> names</span></summary>
+            <span class="n">{{ g.names|join(", ") }}</span></details>
+          {% endif %}
+        </li>
+        {% endfor %}
+      </ul>
+    </div>
+    {% endif %}
+  </section>
+  {% endif %}
+  {% if team_need and not approver %}{{ personal_link() }}{% endif %}
+</div>
+{% endif %}
+{% if approver %}
+<div>
+  {# Each request type may cover several decisions. Keep the counts on the rows. #}
+  {% for tone, heading, section_id in [('todo', 'Needs you', 'todo-h'), ('info', 'Filing reminder', 'filing-h')] %}
+  {% set rows = team_need.rows|selectattr('tone', 'equalto', tone)|list %}
+  {% if rows or tone == 'todo' %}
+  <section class="me-needs tm-needs" aria-labelledby="{{ section_id }}"{% if tone == 'todo' %} data-tour="oc-todo"{% endif %}>
+    <h2 id="{{ section_id }}">{{ heading }}</h2>
+    {% if rows %}
+    <ul class="me-list">
+      {% for t in rows %}
+      <li class="me-item t-{{ t.tone }}" data-need="{{ t.key }}"><a href="{{ t.url }}">
+        <span class="ic" aria-hidden="true">{{ t.icon }}</span>
+        <span class="tx"><span class="tt">{{ t.title }}</span>{% if t.detail %}<span class="td">{{ t.detail }}</span>{% endif %}</span>
+        <span class="cta">{{ t.cta }}</span></a></li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <p class="me-empty">Nothing from your team is waiting on you.</p>
+    {% endif %}
+  </section>
+  {% endif %}
+  {% endfor %}
+  {{ personal_link() }}
+</div>
+{% endif %}
+{% if team_week %}
+{#-- One line per module; the charts are folded into "Trends" below. --#}
+<section class="me-needs tm-week" aria-labelledby="tm-week-h">
+  <h2 id="tm-week-h">This week</h2>
+  <ul class="me-list">
+    {% for t in team_week %}
+    <li class="me-item t-info" data-week="{{ t.key }}"><a href="{{ t.url }}">
+      <span class="ic" aria-hidden="true">{{ t.icon }}</span>
+      <span class="tx"><span class="tt">{{ t.title }}</span><span class="td">{{ t.detail }}</span></span>
+      <span class="cta">{{ t.cta }}</span></a></li>
+    {% endfor %}
+  </ul>
+</section>
+{% endif %}

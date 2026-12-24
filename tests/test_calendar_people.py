@@ -532,7 +532,8 @@ def test_the_nickname_page_and_apply(admin, viewer, world, monkeypatch):
     assert viewer.get("/calendar/nicknames").status_code == 403
     assert viewer.post("/calendar/nicknames", content="apply=1", headers=FORM).status_code == 403
     html = admin.get("/calendar/nicknames").text
-    assert "Riz" in html and "Teddy" in html and "Has another nickname" in html and "No account found for Nobody Atall" in html
+    assert "Riz" in html and "Teddy" in html and "Existing nicknames" in html
+    assert "Nobody Atall" in html and "No account found" in html
     ready = html.split(f'value="{world["riza"]}"')[1][:60]
     assert "checked" in ready                                           # ready: ticked
     assert "checked" not in html.split(f'value="{world["tek"]}"')[1][:60]   # has one already: not ticked
@@ -570,3 +571,30 @@ def test_the_names_table_uses_its_own_card_layout_and_a_live_save_summary(admin,
     assert 'class="cal-table cal-people-table cal-cards"' in html and "resp-table" not in html
     assert 'data-label="Who is it?"' in html and 'id="cal-sum"' in html
     assert "already filled in from the name guide or an exact match" in html
+
+
+def test_nickname_review_skips_profiles_changed_while_open(admin, world, monkeypatch):
+    monkeypatch.setattr(cp, "NICKNAME_PREFILL", {"Riza Calpe": "Riz", "Teodoro Calpe": "Teddy",
+                                               "Mae Calpe-Cruz": "Maecee"})
+    conn = world["conn"]
+    html = admin.get("/calendar/nicknames").text
+    assert f'name="seen_{world["riza"]}" value=""' in html
+    assert f'name="seen_{world["tek"]}" value="Tek"' in html
+    st.set_user_nickname(conn, world["riza"], "R")
+    st.set_user_nickname(conn, world["tek"], "Teo")
+    data = [("apply", world[key]) for key in ("riza", "tek", "mae1")]
+    data.extend([(f'seen_{world[key]}', seen) for key, seen in (("riza", ""), ("tek", "Tek"), ("mae1", ""))])
+    response = admin.post("/calendar/nicknames", content=urlencode(data), headers=FORM, follow_redirects=True)
+    assert "Set 1 nickname. Skipped 2 accounts" in response.text
+    names = {p["user_id"]: p["nickname_raw"] for p in cp.load_directory(conn)}
+    assert [names[world[key]] for key in ("riza", "tek", "mae1")] == ["R", "Teo", "Maecee"]
+
+
+def test_nickname_review_without_selectable_accounts(admin, world, monkeypatch):
+    monkeypatch.setattr(cp, "NICKNAME_PREFILL", {"Mae Calpe": "M", "Nobody Atall": "Nope", "Teodoro Calpe": "Tek"})
+    html = admin.get("/calendar/nicknames").text
+    assert "2 accounts have this name" in html and "No account found" in html
+    assert "Already set (1)" in html and 'name="apply"' not in html
+    assert "No nicknames are ready" in html and 'class="nn-save"' not in html
+    monkeypatch.setattr(cp, "NICKNAME_PREFILL", {})
+    assert "No nicknames have been suggested" in admin.get("/calendar/nicknames").text

@@ -2,24 +2,48 @@
    bar is placed by grid-column/grid-row so a multi-day trip is ONE bar across the
    week (cut with a flat end where it continues into the next). Hidden-by-lane
    items are counted as "+N more" and link to that day's agenda. #}
-{# On a phone the full grid cannot hold titles, so a compact one takes its place: the day number,
-   up to four colour dots (one per owning unit) and a "+n". Tap a day to read it in the agenda. #}
+{# Native day links open List. With the compact preview, dates select one day's items in place. #}
 <div class="cal-mgrid" role="grid" aria-label="{{ grid.title }}, compact">
-  <div class="cal-mdow" role="row">{% for n in weekdays %}<div role="columnheader" title="{{ n }}">{{ n[:1] }}</div>{% endfor %}</div>
+  <div class="cal-mdow" role="row">{% for n in weekdays %}<div role="columnheader" title="{{ n }}">{{ n }}</div>{% endfor %}</div>
   {% for w in grid.weeks %}
   <div class="cal-mweek" role="row">
     {% for d in w.days %}
     <div class="cal-mday {{ 'out' if not d.in_month }} {{ 'today' if d.is_today }} {{ 'weekend' if d.is_weekend }} {{ 'holiday' if d.holidays }} {{ 'has' if d.n }}" role="gridcell">
       <a class="cal-mlink" href="{{ qs(layout='', month='', day=d.iso) }}" {% if d.is_today %}aria-current="date"{% endif %}
+         data-date="{{ d.iso }}" data-label="{{ d.date.strftime('%a, %b') }} {{ d.num }}" data-count="{{ d.n }}"
          aria-label="{{ d.date.strftime('%A, %B') }} {{ d.num }}: {{ d.n }} {{ 'item' if d.n == 1 else 'items' }}{% if d.holidays %}, {{ d.holidays[0].title }}{% endif %}">
         <span class="cal-mnum">{{ d.num }}</span>
-        <span class="cal-mdots" aria-hidden="true">{% for t in d.tones %}<i data-tone="{{ t }}"></i>{% endfor %}{% if d.n > d.tones|length %}<b>+{{ d.n - d.tones|length }}</b>{% endif %}{% if d.holidays %}<em>★</em>{% endif %}</span>
+        <span class="cal-mdots" aria-hidden="true">{% for t in d.tones %}<i data-tone="{{ t }}"></i>{% endfor %}{% if d.n > 1 %}<b>{{ d.n }}</b>{% endif %}{% if d.holidays %}<em>★</em>{% endif %}</span>
       </a>
     </div>
     {% endfor %}
   </div>
   {% endfor %}
 </div>
+<section class="cal-month-preview" hidden aria-labelledby="cal-preview-date" data-initial="{{ add_day }}">
+  <header>
+    <h2 id="cal-preview-date" aria-live="polite" aria-atomic="true"></h2>
+    <a class="cal-preview-list">Open list</a>
+    <button type="button" data-quick aria-label="Add on this day">+</button>
+  </header>
+  <p class="cal-preview-empty">Nothing scheduled for this day.</p>
+  {# One row per filtered event, even if it spans several weeks or exceeds the desktop lane limit. #}
+  {% for i in month_items %}
+  {% set tag = "a" if i.url else "div" %}
+  <{{ tag }} class="cal-preview-row" data-from="{{ i.start }}" data-until="{{ i.end }}" {% if i.url %}href="{{ i.url }}"{% endif %}>
+    <span class="cal-preview-when">
+      {% if i.layer == "holidays" %}Holiday{% elif i.start != i.end %}{{ i.start[5:]|replace('-', '/') }} – {{ i.end[5:]|replace('-', '/') }}
+      {% elif i.start_time %}{{ i.start_time }}{% if i.end_time %}<small>{{ i.end_time }}</small>{% endif %}
+      {% elif i.end_time %}Ends {{ i.end_time }}{% else %}{{ i.time_note or "All day" }}{% endif %}
+    </span>
+    <span><strong>{{ i.title }}</strong>
+      {% if i.status and i.status != "confirmed" %}<em>{{ i.status|capitalize }}</em>{% endif %}
+      {% if i.owner_label or i.venue %}<small>{{ [i.owner_label, i.venue]|select|join(" · ") }}</small>{% endif %}
+    </span>
+  </{{ tag }}>
+  {% endfor %}
+</section>
+<script src="/static/js/calendar-month.js?v={{ APP_VERSION }}" defer></script>
 <div class="cal-month" role="grid" aria-label="{{ grid.title }}">
   <div class="cal-dow" role="row">{% for n in weekdays %}<div role="columnheader">{{ n }}</div>{% endfor %}</div>
   {% for w in grid.weeks %}
@@ -34,7 +58,7 @@
     <div class="cal-layer" role="gridcell">
     {% for d in w.days %}
     <a class="cal-num" href="/calendar/new?day={{ d.iso }}" style="grid-column:{{ loop.index }}; grid-row:1"
-       data-quick data-date="{{ d.iso }}"{% if not d.in_month %} data-out{% endif %} title="Add something on {{ d.iso }}"><span {% if d.is_today %}class="today"{% endif %}>{{ d.num }}</span>
+       data-quick data-date="{{ d.iso }}"{% if not d.in_month %} data-out{% endif %} aria-label="Add on {{ d.iso }}{% for h in d.holidays %} · {{ h.title }}{% endfor %}" title="Add something on {{ d.iso }}"><span {% if d.is_today %}class="today"{% endif %}>{{ d.num }}</span>
       {% for h in d.holidays %}<small class="cal-hol">★ {{ h.title }}</small>{% endfor %}</a>
     {% endfor %}
     {% for b in w.bars %}
@@ -43,7 +67,7 @@
        data-tone="{{ i.tone }}" data-status="{{ i.status }}" data-kind="{{ i.kind }}"
        style="grid-column:{{ b.col }} / span {{ b.span }}; grid-row:{{ b.lane + 1 }}"
        title="{{ i.title }}{% if i.owner_label %} · {{ i.owner_label }}{% endif %}{% if i.venue %} · {{ i.venue }}{% endif %}{% if i.status != 'confirmed' %} · {{ i.status|capitalize }}{% endif %}{% if i.css %} · {{ i.css.chip }}{% endif %}">
-      {% if b.timed %}<b>{{ i.start_time }}</b> {% endif %}{{ i.title }}{% if i.status == "tentative" %} <em>(tentative)</em>{% elif i.status == "postponed" %} <em>(postponed)</em>{% endif %}
+      {% if b.timed %}<b>{{ i.start_time }}</b> {% endif %}<span class="cal-bar-title">{{ i.title }}</span>{% if i.status == "tentative" %} <em>(tentative)</em>{% elif i.status == "postponed" %} <em>(postponed)</em>{% endif %}
       {% if i.owner_label %}<span class="cal-bar-owner">{{ i.owner_label }}</span>{% endif %}</a>
     {% endfor %}
     {% for d in w.days if d.more %}
