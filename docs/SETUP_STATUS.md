@@ -816,6 +816,31 @@ from #646, #650, #653, #672 and #687. The November 4 decision cancelled the
 isolated pilot. Keep T4.4 open until the agreed hosted cases have evidence.
 No messaging, configuration change or staff session is part of this release.
 
+## UX review 6 — Home → Calendar, December 22, 2026
+
+[Draft #945](https://github.com/jongsky25/css-is/pull/945) on `ux/home-calendar`
+from `079ba9d4`. Implementation `56b83a01`, test expectations `38749189`.
+[Phone and desktop comparison](design/home-calendar.pdf) uses a synthetic
+staff account. The five layouts share one visible row on phones. Date arrows
+sit beside Add and More. The date range precedes search, scope and filters.
+“All visible” is the existing default scope on Home. The standalone calendar
+keeps its original labels and toolbar. Agenda times open linked events and
+travel claim links still open the filing form. No permission or query changes.
+
+Chromium captures cover all five layouts and empty search at 320 px with
+large text and high contrast, 390 px in light and dark, and 1366 px in light.
+The first isolated suite passed 273 checks and failed four assertions about
+the renamed scope and the operation ID in the travel form redirect. After
+updating those expectations all 53 focused checks, including those four,
+passed on the branch and again with the pending Team,
+Navigation and Notifications branches combined locally. Release note,
+dependency lock and whitespace checks passed. [CI for 38749189](https://github.com/jongsky25/css-is/actions/runs/50976680759)
+failed the runtime dependency audit and timed out clicking in the separate
+WebKit garden reception test (`tests/browser_beach_webkit.py`). Pillow 13.0.0 remains pinned with no listed fix for
+[GHSA-rr9w-vmjp-9cg9](https://github.com/advisories/GHSA-rr9w-vmjp-9cg9).
+No physical phone check, shared preview update, merge or deployment.
+Next, review Calendar and consider event creation and Quick add together.
+
 ## Documents 5.3 — December 21, 2026
 
 [Daily Gauntlet #923](https://github.com/jongsky25/css-is/pull/923) merged

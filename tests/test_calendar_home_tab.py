@@ -104,7 +104,7 @@ def test_scope_param_picks_the_pill(viewer):
     assert re.search(r'<option value="mine" selected>Mine only</option>', viewer.get("/?view=calendar&scope=mine").text)
     assert re.search(r'<option value="mine" selected>Mine only</option>', viewer.get("/?view=calendar").text)   # remembered
     viewer.cookies.delete("cal_pref")
-    assert re.search(r'<option value="bureau" selected>Everything I can see</option>', viewer.get("/?view=calendar").text)
+    assert re.search(r'<option value="bureau" selected>All visible</option>', viewer.get("/?view=calendar").text)
 
 
 def test_the_tab_never_shows_more_than_the_calendar_page(app_mod, viewer, conn):
@@ -132,7 +132,7 @@ def test_the_tab_uses_the_calendar_default_from_team_or_me(app_mod, viewer, conn
         assert 'href="/?view=calendar"' in me
         assert '>Team</a>' in team
         cal = viewer.get("/?view=calendar").text
-        assert re.search(r'<option value="bureau" selected>Everything I can see</option>', cal)
+        assert re.search(r'<option value="bureau" selected>All visible</option>', cal)
         assert 'aria-current="true">Calendar</a>' in cal
 
 
