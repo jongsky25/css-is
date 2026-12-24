@@ -10,6 +10,7 @@ route is behind it. Who may SEE which item is decided in office_calendar.py.
 """
 from __future__ import annotations
 
+from calendar import monthrange
 from datetime import date, timedelta
 from urllib.parse import parse_qs, quote, urlencode
 
@@ -20,7 +21,7 @@ import logging
 import re
 import zipfile
 
-from fastapi import APIRouter, BackgroundTasks, Request
+from fastapi import APIRouter, BackgroundTasks, Form, Request
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
 from starlette.concurrency import run_in_threadpool
 
@@ -179,6 +180,9 @@ def build_calendar_page(conn, user, today, q, *, base="/calendar", layout_key="v
         return None                             # a hand-typed or stale date: caller falls back to today
     filters, clean = _filters(q.get("kind", ""), q.get("status", ""), q.get("tag", ""), q.get("unit", ""),
                               q.get("q", ""))
+    # Keep the requested day even when the List search expands to the whole year.
+    selected_day = (date.fromisoformat(q["day"]).isoformat()
+                    if base == "/calendar" and layout != "month" and q.get("day") else "")
     searching = bool(clean["q"]) and layout == "agenda"
     if searching:                              # a search in the agenda looks across the whole year
         start, end = date(start.year, 1, 1), date(start.year, 12, 31)
@@ -206,7 +210,7 @@ def build_calendar_page(conn, user, today, q, *, base="/calendar", layout_key="v
             units[u["id"]] = u
     month_param = m.strftime("%Y-%m") if layout == "month" and q.get("month") else ""
     params = {**fixed, "scope": scope, layout_key: layout if layout != "agenda" else "",
-              "month": month_param, **clean}
+              "month": month_param, "day": selected_day, **clean}
 
     def qs(**over):
         """A link to this body with the current choices and `over` applied; `layout=` names
@@ -218,7 +222,7 @@ def build_calendar_page(conn, user, today, q, *, base="/calendar", layout_key="v
     page = {
         "layout": layout, "can_import": auth.can(user["role"], "operate"),
         "scope": scope, "scopes": choices, "today": today, "start": start, "end": end,
-        "n_items": n, "f": clean, "filtered": any(clean.values()),
+        "n_items": n, "f": clean, "filtered": any(clean.values()), "selected_day": selected_day,
         "kinds": KIND_LABELS,
         "statuses": {k: v for k, v in STATUS_LABELS.items() if k != "cancelled"},
         "tags": sorted({t for i in entries for t in i["tags"]}, key=str.lower),
@@ -259,11 +263,16 @@ def build_calendar_page(conn, user, today, q, *, base="/calendar", layout_key="v
         page['quick']['next'] = qs(day=selected.isoformat())
     elif layout == "month":
         grid = oc.month_grid(items, m.year, m.month, today)
-        hidden += [(layout_key, "month"), ("month", m.strftime("%Y-%m"))]
-        page.update(grid=grid, weekdays=oc.WEEKDAY_NAMES,
+        # A compact-month date can be in the leading or trailing days of the grid.
+        default_day = today if (m.year, m.month) == (today.year, today.month) else m
+        selected = next((d["iso"] for w in grid["weeks"] for d in w["days"]
+                         if d["iso"] == q.get("day")), default_day.isoformat())
+        hidden += [(layout_key, "month"), ("month", m.strftime("%Y-%m")), ("day", selected)]
+        page["quick"]["next"] = qs(day=selected)
+        page.update(grid=grid, weekdays=oc.WEEKDAY_NAMES, month_items=items,
                     is_today_window=(m.year, m.month) == (today.year, today.month),
                     range_label=f"{grid['title']} · {n} {noun}",
-                    add_day=(today if (m.year, m.month) == (today.year, today.month) else m).isoformat())
+                    add_day=selected)
     elif searching:
         # A search reads like a list of matches through the year, not a two-week window: only days that
         # have a match, and "earlier / later" step a whole year.
@@ -280,6 +289,8 @@ def build_calendar_page(conn, user, today, q, *, base="/calendar", layout_key="v
                     is_today_window=start == today, add_day=start.isoformat(),
                     range_label=f"{start.strftime('%b')} {start.day} – "
                                 f"{end.strftime('%b')} {end.day}, {end.year} · {n} {noun}")
+    if selected_day and layout == "agenda":
+        hidden.append(("day", selected_day))
     page["hidden"] = hidden
     return page
 
@@ -749,7 +760,7 @@ def make_router(templates, get_conn, today_local, *, can_manage_event=None, noti
 
     def _back_to_me(msg="", err=""):
         q = (f"msg={quote(msg)}" if msg else f"err={quote(err)}")
-        return RedirectResponse(f"/me?{q}#calendar-feed", status_code=303)
+        return RedirectResponse(f"/me?{q}&panel=calendar-feed#calendar-feed", status_code=303)
 
     @router.post("/me/calendar-feed/reset")
     def me_feed_reset(request: Request):
@@ -761,7 +772,8 @@ def make_router(templates, get_conn, today_local, *, can_manage_event=None, noti
                      target_id=request.state.user["id"], summary="created a new calendar feed link" if had else "created a calendar feed link")
         finally:
             conn.close()
-        return _back_to_me("Your calendar link is ready. Any older link no longer works.")
+        return _back_to_me("Link replaced. Subscribe again with the new link." if had else
+                           "Link created. Add it to your calendar app to subscribe.")
 
     @router.post("/me/calendar-feed/off")
     def me_feed_off(request: Request):
@@ -788,60 +800,93 @@ def make_router(templates, get_conn, today_local, *, can_manage_event=None, noti
                 return _back_to_me(err=str(ex))
         finally:
             conn.close()
-        return _back_to_me("Saved. Your calendar app picks the change up the next time it refreshes.")
+        return _back_to_me("Settings saved. Your calendar app will use them on its next refresh.")
 
     @router.get("/calendar/updates", response_class=HTMLResponse)
     def calendar_updates(request: Request):
-        """What is new or changed for you, newest schedule first. Opening it is what clears the
-        bell row, so the count in the bell and the list here can never disagree."""
-        user = request.state.user
+        """Show this account's unseen schedules and clear only the corresponding bell row."""
+        uid = request.state.user["id"]
+        today = today_local()
         conn = get_conn()
         try:
-            unseen = st.cal_unseen_for_user(conn, user["id"], today_local())
-            st.cal_mark_seen(conn, user["id"], [u["entry_id"] for u in unseen])
+            items = st.cal_unseen_for_user(conn, uid, today, schedules=True)
+            labels = {"new": "New", "changed": "Changed", "cancelled": "Cancelled"}
+            counts = {kind: 0 for kind in labels}
+            for item in items:
+                counts[item["kind"]] += 1
+                item["url"] = f"/calendar/entries/{item['entry_id']}"
+                series = _series_ctx(item, "")
+                if series:
+                    item["series"] = series["text"]
+                    if series["next"] and item["kind"] != "cancelled":
+                        first = series["next"]
+                        span = date.fromisoformat(item["end"]) - date.fromisoformat(item["start"])
+                        item.update(start_date=first.isoformat(), end_date=(first + span).isoformat())
+                        item["url"] += f"?date={first}"
+                    else:
+                        item["start_date"] = None
+                if item["start_date"]:
+                    item["when"] = calendar_guidance.schedule_parts(item, current_year=today.year)
+                if item.get("previous"):
+                    previous = calendar_guidance.schedule_parts(item["previous"], current_year=today.year)
+                    if previous != item["when"]:
+                        item["was"] = (previous[1],) if previous[0] == item["when"][0] else previous
+                    if item["previous"]["status"] != item["status"]:
+                        item["status_changed"] = True
+            items.sort(key=lambda i: (i["start_date"] or "9999-12-31", i["start_time"] or "", i["entry_id"]))
+
+            # Authentication computes the dropdown before the page acknowledges these rows.
+            request.state.notifications = [n for n in request.state.notifications if n["url"] != "/calendar/updates"]
+            request.state.notif_count = sum(n["count"] for n in request.state.notifications)
+            response = templates.TemplateResponse(request, "calendar_updates.html", {
+                "nav_active": "calendar", "show_scope": False, "items": items,
+                "labels": labels, "counts": counts})
+            st.cal_mark_updates_seen(conn, uid, items)
+            return response
         finally:
             conn.close()
-        for u in unseen:
-            a = date.fromisoformat(u["start"])
-            b = date.fromisoformat(u["end"])
-            u["when"] = f"{a:%a, %b} {a.day}" + (f" – {b:%a, %b} {b.day}" if b != a else "")
-        return templates.TemplateResponse(request, "calendar_updates.html", {
-            "nav_active": "calendar", "show_scope": False, "items": unseen,
-            "labels": {"new": "New", "changed": "Changed", "cancelled": "Cancelled"}})
 
     @router.get("/calendar/birthdays", response_class=HTMLResponse)
-    def calendar_birthdays(request: Request, month: str = ""):
-        """The month's celebrants, grouped by section and printable — for the welfare or
-        celebrations committee. Lists only the birthdays this viewer may already see."""
+    def calendar_birthdays(request: Request, month: str = "", year: str = "", order: str = "section"):
+        """The printable list uses only birthday occurrences already visible to this viewer."""
         today = today_local()
         try:
-            m = int(month) if month else today.month
-            if not 1 <= m <= 12:
-                raise ValueError
-        except ValueError:
+            first = date(int(year) if year else today.year, int(month) if month else today.month, 1)
+        except (ValueError, OverflowError):
             return RedirectResponse("/calendar/birthdays", status_code=303)
-        year = today.year
-        first = date(year, m, 1)
-        last = (date(year + (m == 12), m % 12 + 1, 1)) - timedelta(days=1)
+        last = first.replace(day=monthrange(first.year, first.month)[1])
+        by_date = order == "date"
+
+        def month_url(day, chronological=by_date):
+            params = {"month": day.month, "year": day.year}
+            if chronological:
+                params["order"] = "date"
+            return "/calendar/birthdays?" + urlencode(params)
+
         conn = get_conn()
         try:
             items = oc.items_between(conn, request.state.user, first, last, scope="bureau",
                                      layers=["birthdays"])
         finally:
             conn.close()
+        # Sort once so a section and the date view use the same tie-break for shared dates.
+        people = [{"name": i["people"][0]["name"], "unit": i["owner_label"] or "Other",
+                   "date": date.fromisoformat(i["start"])} for i in items]
+        people.sort(key=lambda p: (p["date"], p["name"].casefold(), p["unit"].casefold()))
         groups = {}
-        for i in items:
-            d = date.fromisoformat(i["start"])
-            groups.setdefault(i["owner_label"] or "Other", []).append(
-                {"name": i["title"].replace("🎂 ", ""), "day": d.day, "weekday": d.strftime("%a"),
-                 "date": d, "today": d == today})
-        for g in groups.values():
-            g.sort(key=lambda r: (r["day"], r["name"].lower()))
+        for person in people:
+            groups.setdefault(person["unit"], []).append(person)
+        upcoming = next((p["date"] for p in people if p["date"] >= today), None)
         return templates.TemplateResponse(request, "calendar_birthdays.html", {
-            "nav_active": "calendar", "show_scope": False, "month": m, "year": year,
-            "month_name": first.strftime("%B"), "n": len(items),
+            "nav_active": "calendar", "show_scope": False, "month": first.month, "year": first.year,
+            "month_name": first.strftime("%B"), "today": today, "people": people,
             "groups": sorted(groups.items(), key=lambda kv: (kv[0] == "Other", kv[0].lower())),
-            "prev": (m - 2) % 12 + 1, "next": m % 12 + 1,
+            "by_date": by_date, "date_url": month_url(first, True), "section_url": month_url(first, False),
+            "upcoming": upcoming, "is_current": first <= today <= last, "current_url": month_url(today),
+            "months": [(first.replace(month=n).strftime("%B"), month_url(first.replace(month=n)))
+                       for n in range(1, 13)],
+            "prev": month_url(first - timedelta(days=1)) if first > date.min else None,
+            "next": month_url(last + timedelta(days=1)) if last < date.max else None,
         })
 
     @router.get("/calendar/new", response_class=HTMLResponse)
@@ -926,7 +971,7 @@ def make_router(templates, get_conn, today_local, *, can_manage_event=None, noti
             d = date.fromisoformat(on)
             if d in recurrence.occurrences(first, e["rrule"], e["exdates"], d, d, span):
                 occ = d
-        except ValueError:
+        except (ValueError, OverflowError):
             pass
         until = recurrence.until_of(e["rrule"])
         nxt = recurrence.occurrences(first, e["rrule"], e["exdates"], max(today_local(), first),
@@ -1655,32 +1700,60 @@ def make_router(templates, get_conn, today_local, *, can_manage_event=None, noti
             conn.close()
         return JSONResponse({"entries": found[:5]})
 
+    def _cancel_revision(conn, entry_id):
+        return conn.execute("SELECT COALESCE(MAX(id), 0) FROM calendar_entry_revision WHERE entry_id=?",
+                            (entry_id,)).fetchone()[0]
+
+    def _cancel_page(request, conn, e, *, changed=False):
+        series = _series_ctx(e, request.query_params.get("date", ""))
+        start = date.fromisoformat(e["start_date"])
+        shown = e
+        if series and series["occ"]:
+            span = date.fromisoformat(e["end_date"] or e["start_date"]) - start
+            start = series["occ"]
+            shown = {**e, "start_date": start.isoformat(), "end_date": (start + span).isoformat()}
+        room = _room_link(request, conn, e) or {}
+        return templates.TemplateResponse(request, "calendar_cancel.html", {
+            "nav_active": "calendar", "e": e, "series": series, "day": start,
+            "when_label": calendar_guidance.when_label(shown),
+            "kind_label": KIND_LABELS.get(e["kind"], e["kind"]),
+            "status_label": STATUS_LABELS.get(e["status"], e["status"]),
+            "room_state": room.get("state"), "standby": room.get("standby"),
+            "restore_days": st.CAL_RESTORE_DAYS,
+            "guidance": calendar_guidance.entry(e, now=tz.now_local(), restore_days=st.CAL_RESTORE_DAYS),
+            "revision": _cancel_revision(conn, e["id"]), "changed": changed,
+        }, status_code=409 if changed else 200)
+
     @router.get("/calendar/entries/{entry_id}/cancel", response_class=HTMLResponse)
     def calendar_cancel_review(request: Request, entry_id: int):
         conn = get_conn()
         try:
+            conn.execute("BEGIN")  # Read the item and its review revision from the same snapshot.
             e = oc.viewable_entry(conn, request.state.user, entry_id)
             if e is None:
                 return _not_found(request)
-            return templates.TemplateResponse(request, "calendar_cancel.html", {
-                "nav_active": "calendar", "e": e, "restore_days": st.CAL_RESTORE_DAYS})
+            return _cancel_page(request, conn, e)
         finally:
             conn.close()
 
     @router.post("/calendar/entries/{entry_id}/cancel")
-    def calendar_cancel(request: Request, entry_id: int):
+    def calendar_cancel(request: Request, entry_id: int, reviewed_revision: str | None = Form(None)):
         user = request.state.user
         conn = get_conn()
         try:
-            if oc.viewable_entry(conn, user, entry_id) is None:
-                return _not_found(request)
-            st.cal_cancel(conn, entry_id, by=user["username"])
+            with transaction(conn):
+                e = oc.viewable_entry(conn, user, entry_id)
+                if e is None:
+                    return _not_found(request)
+                # An item could become a whole series after the review opened.
+                if reviewed_revision is not None and reviewed_revision != str(_cancel_revision(conn, entry_id)):
+                    return _cancel_page(request, conn, e, changed=True)
+                st.cal_cancel(conn, entry_id, by=user["username"], commit=False)
             meet_relay.sync(conn, entry_id, by=user["username"])
         finally:
             conn.close()
-        return RedirectResponse(
-            f"/calendar/entries/{entry_id}?ok={quote('Cancelled. You can restore it for 30 days.')}",
-            status_code=303)
+        note = f"Cancelled. You can restore it for {st.CAL_RESTORE_DAYS} days."
+        return RedirectResponse(f"/calendar/entries/{entry_id}?ok={quote(note)}", status_code=303)
 
     @router.post("/calendar/entries/{entry_id}/restore")
     def calendar_restore(request: Request, entry_id: int):
@@ -1709,19 +1782,21 @@ def make_router(templates, get_conn, today_local, *, can_manage_event=None, noti
 
     def _upload_page(request, conn, error="", status_code=200):
         return templates.TemplateResponse(request, "calendar_import.html", {
-            "nav_active": "calendar", "error": error, "batches": st.cal_import_list(conn),
+            "nav_active": "calendar", "error": error, "max_mb": MAX_UPLOAD // (1024 * 1024),
+            "batches": st.cal_import_list(conn),
         }, status_code=status_code)
 
     # ── unit colours: chosen by each section head, first come, first served ──
 
-    def _colours_page(request, conn, error="", ok="", status_code=200):
+    def _colours_page(request, conn, error="", unit_id=None, status_code=200):
         user = request.state.user
         units, palette = ctones.board(conn)
         for u in units:
             u["mine"] = ctones.may_choose(conn, user, u["id"])
+        edited = next((u for u in units if u["id"] == unit_id and u["mine"]), None)
         return templates.TemplateResponse(request, "calendar_colours.html", {
             "nav_active": "calendar", "units": units, "palette": palette,
-            "error": error, "ok": ok, "any_mine": any(u["mine"] for u in units),
+            "tones": {t["key"]: t for t in palette}, "error": error, "edited": edited,
             "is_admin": (user or {}).get("role") == "admin",
         }, status_code=status_code)
 
@@ -1743,15 +1818,13 @@ def make_router(templates, get_conn, today_local, *, can_manage_event=None, noti
             try:
                 if f.get("tone") == "release":
                     ctones.release(conn, request.state.user, unit)
-                    msg = "Back on the default colour."
                 else:
-                    tone = ctones.choose(conn, request.state.user, unit, f.get("tone", ""))
-                    msg = f"{ctones.PALETTE[tone]['label']} is now your calendar colour."
+                    ctones.choose(conn, request.state.user, unit, f.get("tone", ""))
             except PermissionError as e:
-                return _colours_page(request, conn, error=str(e), status_code=403)
+                return _colours_page(request, conn, error=str(e), unit_id=unit, status_code=403)
             except ValueError as e:
-                return _colours_page(request, conn, error=str(e), status_code=409)
-            return _colours_page(request, conn, ok=msg)
+                return _colours_page(request, conn, error=str(e), unit_id=unit, status_code=409)
+            return _colours_page(request, conn, unit_id=unit)
         finally:
             conn.close()
 
@@ -1810,21 +1883,28 @@ def make_router(templates, get_conn, today_local, *, can_manage_event=None, noti
                    if posted is not None else cia.guess_mapping(conn))
         n_names = (sum(1 for r in cia.people_state(conn, batch)[0] if r["decision"] is None and not r["ignored"])
                    if batch["imported_at"] else 0)
-        held = {t: u["name"] for u in ctones.board(conn)[0] for t in [u["tone"]] if t}
+        units = oc.unit_choices(conn)
+        if posted is not None:
+            # Keep the edited assignments in the owner menus after validation fails.
+            unit_names = {u["id"]: u["label"].strip() for u in units}
+            held = {key: unit_names[uid] for key, uid in mapping.items() if uid in unit_names}
+        else:
+            held = {t: u["name"] for u in ctones.board(conn)[0] for t in [u["tone"]] if t}
         labels = {k: ci.OWNER_LABELS[k] + (f" ({held[k]})" if k in held else "") for k in ci.OWNERS}
         return templates.TemplateResponse(request, "calendar_import_review.html", {
             "n_names": n_names,
             "nav_active": "calendar", "batch": batch, "errors": list(errors),
             "rows": cia.review_rows(drafts, existing, posted, batch["payload"].get("suggestions")),
-            "unit_labels": labels,
+            "unit_labels": labels, "colour_names": ci.OWNER_LABELS,
             "stats": batch["payload"]["stats"], "file_warnings": batch["payload"]["warnings"],
             "holidays": cia.holiday_choices(batch, have_hol),
+            "hol_types": {k[8:]: v for k, v in (posted or {}).items() if k.startswith("holkind_")},
             "hol_ticked": {k[4:] for k in (posted or {}) if k.startswith("hol_")},
             "hol_kinds": dict(st.HOLIDAY_KINDS),
             "undo": cia.undo_preview(conn, batch) if batch["imported_at"] else None,
             "undone": undone,
             "owners": [(k, labels[k], cia.OWNER_TONES[k]) for k in ci.OWNERS],
-            "mapping": mapping, "units": oc.unit_choices(conn),
+            "mapping": mapping, "units": units,
             "audience": (posted or {}).get("audience", "bureau"),
             "kinds": dict(FORM_KIND_LABELS),
             "statuses": {k: v for k, v in STATUS_LABELS.items() if k != "cancelled"},
@@ -1940,11 +2020,16 @@ def make_router(templates, get_conn, today_local, *, can_manage_event=None, noti
         by = request.state.user["username"]
         conn = get_conn()
         try:
-            n, names = 0, []
+            n, names, changed = 0, [], 0
             for r in cp.nickname_proposals(cp.load_directory(conn)):
                 p = r["person"]
                 # the nickname comes from the server's own list, never from the form
                 if p and str(p["user_id"]) in ticked and r["status"] in ("ready", "has_nickname"):
+                    # Skip a profile that changed after the administrator opened the list.
+                    seen = raw.get(f"seen_{p['user_id']}")
+                    if seen and seen[0] != r["current"]:
+                        changed += 1
+                        continue
                     st.set_user_nickname(conn, p["user_id"], r["proposed"])
                     n += 1
                     names.append(f"{p['name']} → {r['proposed']}")
@@ -1953,7 +2038,11 @@ def make_router(templates, get_conn, today_local, *, can_manage_event=None, noti
                          summary=f"Set {n} nicknames: " + "; ".join(names))
         finally:
             conn.close()
-        return RedirectResponse(f"/calendar/nicknames?ok={quote(f'Set {n} nicknames.')}", status_code=303)
+        message = f"Set {n} {'nickname' if n == 1 else 'nicknames'}." if n else "No nicknames changed."
+        if changed:
+            message += (f" Skipped {changed} {'account' if changed == 1 else 'accounts'} with a newer nickname."
+                        " Review the updated list.")
+        return RedirectResponse(f"/calendar/nicknames?ok={quote(message)}", status_code=303)
 
     @router.post("/calendar/import/{batch_id}/undo")
     def calendar_import_undo(request: Request, batch_id: int):

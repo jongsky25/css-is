@@ -343,8 +343,14 @@ Every invite and reminder email carries an `.ics` attachment with the same `uid`
 `sequence`, so a calendar app updates the event instead of duplicating it.
 
 ### Bell (`_notification_items`)
-- **"N new / changed calendar items for you".** Counts `calendar_entry_person` rows where the
-  entry's `sequence > seen_seq`. Opening `/calendar?scope=me` marks them seen.
+- **Calendar updates** count upcoming entries assigned to this account where `seen_seq` is
+  empty or below the entry’s current sequence. Opening `/calendar/updates` marks the displayed
+  versions as seen and clears this row from the bell. A newer edit stays unread. Opening an
+  individual event marks only that event as seen.
+- **[Calendar Updates design comparison](design/calendar-updates.pdf)** shows the date-ordered
+  list and its local filters. One-time events show their previous schedule when the revisions
+  since the last read support it. Repeating events link to the next available occurrence.
+  Reloading checks for fresh updates. With scripts disabled, all rows are available together.
 - **"Confirm where you'll be for <trip>"** — the mismatches from §4.
 - **"🎂 Today: Mae's birthday"** — at most one row that lists the names, and it clears at midnight.
 - **Not in the bell:** "you have a meeting today". That's information, so it lives on the home card.
@@ -498,7 +504,7 @@ tests exactly; anything listed as out of scope stays out. Open a draft PR."*
 | ID | Goal | Files | Done when | Tests |
 |---|---|---|---|---|
 | **G1** | Outbox + batched change emails | `storage.py` (`calendar_outbox`), `office_calendar.py` (`enqueue`, `flush_outbox`), `app.py` (one call in `_scheduler_loop`), `mailer.py` (message builder) | One email per person per burst; editor excluded; today/tomorrow skip the wait | debounce; editor excluded; prefs; no send when mail off |
-| **G2** | Bell rows + seen tracking | `app.py` (`_notification_items`), `calendar_routes.py` (mark seen) | Counts match `/calendar?scope=me`; clear on view | count parity; sequence bump re-surfaces |
+| **G2** | Bell rows + seen tracking | `app.py` (`_notification_items`), `calendar_routes.py` (mark seen) | Counts match `/calendar/updates` and clear on view | count parity and later edits |
 | **G3** | Monday + day-before + roll-up | `send_reminders.py`, `mailer.py` | Week-ahead inside the existing Monday email; day-before for entries (not linked activities); roll-up mismatch lines | no duplicate with `--events`; weekday gating |
 | **G4** | ICS: per-entry download/attachment + personal feed | new `calendar_ics.py` (writer: line folding at 75 octets, escaping, VTIMEZONE Asia/Manila, UID/SEQUENCE/STATUS, yearly RRULE for birthdays), `calendar_routes.py`, `auth.py` (feed token), `templates/me.html` | `.ics` validates; feed URL works without login and is revocable | golden-file ICS; folding/escaping; token revoke; scope of feed |
 

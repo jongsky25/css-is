@@ -1,0 +1,27 @@
+{# Full titles and participants, including items beyond the grid's three lanes. #}
+<div class="cal-weeks" hidden>
+  {% for w in tl.weeks %}
+  <details class="cal-week-block {{ 'current' if w.current }}" {% if w.current or (loop.first and not (start <= today <= end)) %}open{% endif %}>
+    <summary><strong>{{ w.label }}</strong><span data-week-count>{{ w.events|length }} {{ "item" if w.events|length == 1 else "items" }}</span></summary>
+    {% for d in w.days if d.holiday %}
+    <p class="cal-week-holiday">★ {{ d.date.strftime('%b') }} {{ d.num }} · {{ d.holiday }}</p>
+    {% endfor %}
+    {% for e in w.events %}{% set i = e.item %}
+    {% set tag = "a" if i.url else "div" %}
+    <{{ tag }} class="cal-week-event" {% if i.url %}href="{{ i.url }}"{% endif %}
+        data-roster-ids="{{ e.uids|join(' ') }}" data-status="{{ i.status }}" data-kind="{{ i.kind }}">
+      <span class="cal-week-date">
+        <b>{{ e.first.strftime('%a') }}</b>
+        {{ e.first.strftime('%b') }} {{ e.first.day }}{% if e.last != e.first %} – {% if e.last.month != e.first.month %}{{ e.last.strftime('%b') }} {% endif %}{{ e.last.day }}{% endif %}
+      </span>
+      <span>
+        <strong>{{ "On leave" if i.kind == "leave" and e.names else i.title }}</strong>
+        {% if i.status != "confirmed" %}<em>{{ i.status|capitalize }}</em>{% endif %}
+        <small>{% if i.start_time %}{{ i.start_time }} · {% endif %}{{ e.names|join(', ') or 'Shared event' }}</small>
+      </span>
+    </{{ tag }}>
+    {% endfor %}
+    <p class="cal-week-empty" {% if w.events %}hidden{% endif %}>No matching events this week.</p>
+  </details>
+  {% endfor %}
+</div>

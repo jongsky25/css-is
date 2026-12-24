@@ -1,48 +1,157 @@
 {% extends "dash_layout.html" %}
-{% from "_components.html" import page_header %}
 {% block title %}Calendar colours{% endblock %}
-{% block head %}<link rel="stylesheet" href="/static/css/calendar.css?v={{ APP_VERSION }}">{% endblock %}
+{% block head %}
+<link rel="stylesheet" href="/static/css/calendar.css?v={{ APP_VERSION }}">
+<link rel="stylesheet" href="/static/css/calendar-colours.css?v={{ APP_VERSION }}">
+<script defer src="/static/js/calendar-colours.js?v={{ APP_VERSION }}"></script>
+{% endblock %}
 {% block content %}
-{{ page_header("Calendar colours", "Every section and unit has its own colour on the calendar. Every colour on the list looks clearly different from the others, in light and dark.") }}
-<p class="cal-back"><a href="/calendar">← Back to the calendar</a></p>
-{% if error %}<div class="cal-flash err" role="alert">✕ {{ error }}</div>{% endif %}
-{% if ok %}<div class="cal-flash" role="status">✓ {{ ok }}</div>{% endif %}
+{% set free = palette|rejectattr('holder')|list %}
+{% set mine = units|selectattr('mine')|list if not is_admin else [] %}
+{% set directory = units|rejectattr('mine')|list if mine else units %}
 
-<h2 class="cal-h2">Colours</h2>
-<ul class="cal-units" aria-label="Colours and who has them">
-  {% for t in palette %}
-  <li class="cal-unit" data-tone="{{ t.key }}"><i aria-hidden="true"></i>{{ t.label }} — {{ t.holder or "free" }}{% if t.holder and not t.chosen_by %} <small>(default)</small>{% endif %}</li>
-  {% endfor %}
-</ul>
-<p class="cal-range">Mark your activities in the Word Calendar of Activities with the same colour: Word's
-  highlight for most colours (Navy is Word's Dark Blue, Olive is Dark Yellow, Purple is Violet and Maroon is Dark Red),
-  or shading for Orange, Lime and Pink. The calendar import reads it as your section's.</p>
+{# Word's highlight menu uses different names from the calendar. #}
+{% macro word_mark(t) -%}
+  {% if t.highlight %}
+    {{ {'green':'Bright Green', 'cyan':'Turquoise', 'magenta':'Pink', 'darkMagenta':'Violet',
+        'darkRed':'Dark Red', 'darkBlue':'Dark Blue', 'darkYellow':'Dark Yellow',
+        'darkCyan':'Teal'}.get(t.highlight, t.label) }} highlight
+  {% else %}Shading <code>#{{ t.ref|upper }}</code>{% endif %}
+{%- endmacro %}
 
-<h2 class="cal-h2">Sections and units</h2>
-<p class="cal-range">Each unit starts on the default scheme, so nothing needs choosing. A section head (or its acting OIC) may
-  swap to a colour that is free; an administrator can reassign any colour that was not chosen by a section.</p>
-<table class="cal-table">
-  <thead><tr><th scope="col">Unit</th><th scope="col">Colour</th><th scope="col"><span class="sr-only">Change</span></th></tr></thead>
-  <tbody>
-  {% for u in units %}
-  <tr>
-    <th scope="row">{{ u.name }}</th>
-    <td>{% if u.tone %}<span class="cal-unit" data-tone="{{ u.tone }}"><i aria-hidden="true"></i>{{ (palette|selectattr("key", "equalto", u.tone)|first).label }}</span>{% if not u.chosen %} <small>(default)</small>{% endif %}{% else %}None yet{% endif %}</td>
-    <td>
-      {% if u.mine %}
-      <form method="post" action="/calendar/colours" class="cal-inline">
-        <input type="hidden" name="unit_id" value="{{ u.id }}">
-        <label>Choose
-          <select name="tone" aria-label="Colour for {{ u.name }}">
-            {% for t in palette if not t.holder or t.key == u.tone or (is_admin and not t.chosen_by) %}<option value="{{ t.key }}" {{ "selected" if t.key == u.tone }}>{{ t.label }}</option>{% endfor %}
-            {% if u.chosen %}<option value="release">Back to the default colour</option>{% endif %}
-          </select></label>
-        <button class="cal-btn" type="submit">Save</button>
-      </form>
+{% macro choice(t, owner='') %}
+<label class="col-choice">
+  <input type="radio" name="tone" value="{{ t.key }}" data-name="{{ t.label }}" data-owner="{{ owner }}" required>
+  <span class="cal-unit" data-tone="{{ t.key }}"><i aria-hidden="true"></i>{{ t.label }}</span>
+  {% if owner %}<small>Currently {{ owner }}</small>{% endif %}
+</label>
+{% endmacro %}
+
+{% macro editor(u, current) %}
+  {% set movable = palette|selectattr('holder')|rejectattr('chosen_by')|rejectattr('key','equalto',u.tone)|list if is_admin else [] %}
+  {% if current or free or movable %}
+  <form method="post" action="/calendar/colours" class="col-editor">
+    <input type="hidden" name="unit_id" value="{{ u.id }}">
+    <fieldset>
+      <legend>{{ 'Choose a free colour' if free else 'Colour options' }}<span class="sr-only"> for {{ u.name }}</span></legend>
+      {% if free %}
+      <div class="col-options">{% for t in free %}{{ choice(t) }}{% endfor %}</div>
+      {% else %}<p>No colours are free.</p>{% endif %}
+      {% if current %}
+      <label class="col-choice col-reset">
+        {% if u.chosen %}
+        <input type="radio" name="tone" value="release" data-name="the default colour" required>
+        <span>Back to the default colour<small>Release {{ current.label }} and let the calendar assign a colour.</small></span>
+        {% else %}
+        <input type="radio" name="tone" value="{{ current.key }}" data-name="{{ current.label }}" required>
+        <span>Reserve {{ current.label }}<small>Keep the current colour even if the defaults change.</small></span>
+        {% endif %}
+      </label>
       {% endif %}
-    </td>
-  </tr>
-  {% endfor %}
-  </tbody>
-</table>
+      {% if movable %}
+      <details class="col-move" {{ 'open' if not current and not free }}>
+        <summary>Reassign a default colour</summary>
+        <p>The other unit will lose its current colour. The calendar will give it another if one is available.</p>
+        <div class="col-options">{% for t in movable %}{{ choice(t, t.holder) }}{% endfor %}</div>
+      </details>
+      {% endif %}
+    </fieldset>
+    <p class="col-preview" aria-live="polite" hidden></p>
+    <button type="submit" class="cal-btn primary">Save colour</button>
+  </form>
+  {% else %}<p class="col-empty">No colours are free. Ask a calendar administrator for help.</p>{% endif %}
+{% endmacro %}
+
+{% macro unit_row(u, featured=false) %}
+  {% set current = tones[u.tone] if u.tone else none %}
+  <li id="unit-{{ u.id }}" class="col-row">
+    {% if u.mine %}<details class="col-edit" {{ 'open' if featured or (error and edited == u) }}><summary class="col-line">
+    {% else %}<div class="col-line">{% endif %}
+      <span class="cal-unit" data-tone="{{ u.tone or 'grey' }}"><i aria-hidden="true"></i></span>
+      <span class="col-identity">
+        <strong>{{ u.name }}</strong>
+        <span>{% if current %}{{ current.label }} {{ '(chosen)' if u.chosen else '(default)' }}{% else %}No colour assigned{% endif %}</span>
+      </span>
+      {% if u.mine %}<span class="col-action"><span>Change</span><span>Close</span></span>
+    </summary>
+      {{ editor(u, current) }}
+    </details>
+    {% else %}</div>{% endif %}
+  </li>
+{% endmacro %}
+
+<div class="col-board">
+  <a class="col-back" href="/calendar">← Calendar</a>
+  <div class="col-heading">
+    <div>
+      <h1>Calendar colours</h1>
+      <p>Colours show which section or unit owns an activity.</p>
+    </div>
+    <svg width="94" height="68" viewBox="0 0 94 68" fill="none" aria-hidden="true">
+      {% for colour, angle in [('blue',-45),('teal',-15),('yellow',15),('magenta',45)] %}
+      <g transform="rotate({{ angle }} 47 54)" stroke="var(--cal-{{ colour }})" stroke-width="1.7">
+        <rect x="37" y="4" width="20" height="60" rx="5" fill="var(--surface)"/>
+        <rect x="41" y="8" width="12" height="16" rx="2" fill="var(--cal-{{ colour }})"/>
+        <rect x="41" y="29" width="12" height="12" rx="2" fill="var(--cal-{{ colour }})" opacity=".48"/>
+      </g>
+      {% endfor %}
+      <circle cx="47" cy="54" r="3" fill="var(--ink-soft)"/>
+    </svg>
+  </div>
+  {% if error %}<div class="cal-flash err" role="alert">{{ error }}{% if edited %} <a href="#unit-{{ edited.id }}">Review {{ edited.name }}</a>{% endif %}</div>
+  {% elif edited %}
+    <div class="cal-flash ok" role="status">
+      <strong>{{ edited.name }}</strong> now uses {{ tones[edited.tone].label if edited.tone else 'no colour' }}{{ ' (default)' if not edited.chosen and edited.tone }}.
+    </div>
+  {% endif %}
+
+  <div class="col-layout">
+    {% if mine %}
+    <section class="col-mine">
+      <h2>{{ 'Your section' if mine|length == 1 else 'Your sections' }}</h2>
+      <ul class="col-list">{% for u in mine %}{{ unit_row(u, mine|length == 1) }}{% endfor %}</ul>
+    </section>
+    {% endif %}
+    <aside class="col-reference" aria-label="Colour reference">
+      <div class="col-free">
+        {% if mine|length == 1 and mine[0].tone %}
+        {% set mark = tones[mine[0].tone] %}
+        <h2>Your section in Word</h2>
+        <p>For {{ mark.label }}, use {{ word_mark(mark)|trim }}.</p>
+        {% else %}
+        <h2>Free colours <span>{{ free|length }}</span></h2>
+        {% if free %}
+        <ul>{% for t in free %}
+          <li class="cal-unit" data-tone="{{ t.key }}"><i aria-hidden="true"></i>{{ t.label }}</li>
+        {% endfor %}</ul>
+        {% else %}<p>All {{ palette|length }} colours are in use.</p>{% endif %}
+        {% endif %}
+      </div>
+      <details id="word-guide">
+        <summary>Word colour guide</summary>
+        <p>Use these marks on the activity text in Word. Import reads the colour to identify the owning unit.</p>
+        <ul>{% for t in palette %}
+          <li><span class="cal-unit" data-tone="{{ t.key }}"><i aria-hidden="true"></i>{{ t.label }}</span>
+            <span>{{ word_mark(t) }}</span></li>
+        {% endfor %}</ul>
+      </details>
+    </aside>
+
+    {% if directory or not units %}
+    <section class="col-directory">
+      <h2>{{ 'Other sections and units' if mine else 'Sections and units' }} <span>{{ directory|length }}</span></h2>
+      {% if directory %}
+      <div class="col-search" hidden>
+        <label for="col-query" class="sr-only">Find a unit or colour</label>
+        <input id="col-query" type="search" placeholder="Find a unit or colour" autocomplete="off">
+        <button type="button" hidden>Clear</button>
+      </div>
+      <p class="col-results" role="status" hidden></p>
+      <ul class="col-list">{% for u in directory %}{{ unit_row(u) }}{% endfor %}</ul>
+      {% if not is_admin and not mine %}<p class="col-access">Section heads, acting OICs and administrators can change colours.</p>{% endif %}
+      {% else %}<p>No sections or units are listed yet.</p>{% endif %}
+    </section>
+    {% endif %}
+  </div>
+</div>
 {% endblock %}

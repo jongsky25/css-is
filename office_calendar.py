@@ -601,7 +601,7 @@ def _birthdays_layer(conn, ctx, start, end, scope):
                 "owner_label": p["unit"], "tone": "grey",
                 "people": [{"user_id": p["user_id"], "role": "celebrant", **p["card"]}],
                 "tags": [], "venue": None, "modality": None, "meeting_url": None,
-                "url": f"/calendar/birthdays?month={d.month}",
+                "url": f"/calendar/birthdays?month={d.month}&year={d.year}",
                 "css": None, "flags": [], "editable": False, "private": False,
                 "section_path": p["section_path"],
             })
@@ -1111,12 +1111,23 @@ def timeline(conn, user, start, items, today, weeks=TIMELINE_WEEKS):
     heads = []
     for w in range(weeks):
         a, b = start + timedelta(days=7 * w), start + timedelta(days=7 * w + 6)
-        heads.append({"label": f"{a:%b} {a.day} – {b:%b} {b.day}" if a.month != b.month else f"{a:%b} {a.day}–{b.day}"})
+        heads.append({
+            "label": f"{a:%b} {a.day} – {b:%b} {b.day}" if a.month != b.month else f"{a:%b} {a.day}–{b.day}",
+            "current": a <= today <= b, "days": days[7 * w:7 * w + 7], "events": [],
+        })
     work = [i for i in items if i["layer"] in ("entries", "activities", "leave")
             and i["start"] <= end.isoformat() and i["end"] >= start.isoformat()]
     per_person, band = {}, []
     for i in work:
         on = [p["user_id"] for p in i["people"] if p["user_id"] in team]
+        # One entry per overlapping week, before grid lane limits or duplication by person.
+        first = date.fromisoformat(i["start"])
+        last = date.fromisoformat(i["end"])
+        for w in range(max(0, (first - start).days // 7), min(weeks, (last - start).days // 7 + 1)):
+            heads[w]["events"].append({
+                "item": i, "first": first, "last": last,
+                "uids": on, "names": [team[uid] for uid in on],
+            })
         if on:
             for uid in on:
                 per_person.setdefault(uid, []).append(i)

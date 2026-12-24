@@ -4,18 +4,38 @@ function tappedOutside(dialog, e) {
 }
 /* Calendar toolbar (Phase 1 of docs/CALENDAR_UX_PLAN.md). Progressive enhancement: the form works
    without it (an Apply button submits it); with it, choosing a scope or a filter applies at once and
-   the two menus close when you click elsewhere, press Escape, or pick something. */
+   the menus close when you click elsewhere, press Escape, or pick something. */
 (function () {
   "use strict";
   document.documentElement.classList.add("cal-js");
   var form = document.getElementById("cal-f");
   if (form) {
+    var search = form.querySelector(".cal-q");
+    if (search && form.closest(".office-cal") && window.matchMedia("(max-width:760px)").matches) {
+      search.placeholder = "Search";
+    }
     Array.prototype.forEach.call(form.querySelectorAll(".cal-auto"), function (el) {
       el.addEventListener("change", function () {
         if (typeof form.requestSubmit === "function") form.requestSubmit(); else form.submit();
       });
     });
   }
+  // In-place date changes in Week and Month must also reach Add, filters and the return URL.
+  document.addEventListener('calendar:day', function (event) {
+    var date = event.detail;
+    var add = document.querySelector('.cal-add');
+    var quick = document.querySelector('.cal-quick-open');
+    var filterDay = document.querySelector('#cal-f input[name=day]');
+    var back = document.querySelector('#cal-quick input[name=next]');
+    if (add) add.href = '/calendar/new?day=' + date;
+    if (quick) quick.dataset.date = date;
+    if (filterDay) filterDay.value = date;
+    if (back) {
+      var url = new URL(back.value, location.href);
+      url.searchParams.set('day', date);
+      back.defaultValue = url.pathname + url.search;
+    }
+  });
   var key = document.querySelector("details[data-key]");
   if (key && window.matchMedia("(min-width:641px)").matches) key.open = true;
   // On a phone the layout switch scrolls sideways; keep the chosen one in sight.
@@ -25,6 +45,50 @@ function tappedOutside(dialog, e) {
   }
   // "Swipe sideways" only where the Week / Timeline box really is wider than the screen.
   var scrollers = Array.prototype.slice.call(document.querySelectorAll(".cal-people-week, .cal-timeline"));
+  // Keep shared entries visible when focusing on one member of the rendered team.
+  var person = document.querySelector("[data-roster-filter]");
+  if (person) {
+    function filterRoster() {
+      var uid = person.value;
+      document.querySelectorAll("[data-roster-ids]").forEach(function (row) {
+        var ids = row.dataset.rosterIds;
+        row.hidden = !!(uid && ids && ids.split(" ").indexOf(uid) === -1);
+      });
+      document.querySelectorAll("[data-roster-section]").forEach(function (group) {
+        group.hidden = !group.querySelector("[data-roster-ids]:not([hidden])");
+      });
+      document.querySelectorAll(".cal-week-block").forEach(function (week) {
+        var count = week.querySelectorAll(".cal-week-event:not([hidden])").length;
+        week.querySelector("[data-week-count]").textContent = count + (count === 1 ? " item" : " items");
+        week.querySelector(".cal-week-empty").hidden = count > 0;
+      });
+    }
+    person.hidden = false;
+    person.addEventListener("change", filterRoster);
+    filterRoster();
+  }
+  var modes = document.querySelector(".cal-roster-mode");
+  if (modes) {
+    var compact = window.matchMedia("(max-width: 960px)");
+    var chosenMode;
+    function showTimeline() {
+      var mode = chosenMode || (compact.matches ? "weeks" : "grid");
+      document.querySelector(".cal-weeks").hidden = mode !== "weeks";
+      document.querySelector("[data-roster-grid]").hidden = mode !== "grid";
+      modes.querySelectorAll("button").forEach(function (button) {
+        button.setAttribute("aria-pressed", String(mode === button.dataset.mode));
+      });
+      hints();
+    }
+    modes.hidden = false;
+    modes.addEventListener("click", function (ev) {
+      if (!ev.target.dataset.mode) return;
+      chosenMode = ev.target.dataset.mode;
+      showTimeline();
+    });
+    compact.addEventListener("change", showTimeline);
+    showTimeline();
+  }
   function hints() {
     scrollers.forEach(function (box) {
       var hint = box.previousElementSibling;
@@ -32,7 +96,7 @@ function tappedOutside(dialog, e) {
     });
   }
   if (scrollers.length) { hints(); window.addEventListener("resize", hints); }
-  var menus = function () { return Array.prototype.slice.call(document.querySelectorAll(".cal-more[open], .cal-fdrop[open]")); };
+  var menus = function () { return Array.prototype.slice.call(document.querySelectorAll(".cal-more[open], .cal-fdrop[open], .cal-jump[open]")); };
   document.addEventListener("click", function (ev) {
     menus().forEach(function (m) {
       if (!m.contains(ev.target) || (ev.target.closest && ev.target.closest(".cal-menu-item"))) m.removeAttribute("open");
@@ -217,6 +281,21 @@ function tappedOutside(dialog, e) {
   var who = form.querySelector("[data-who]");
   var audience = form.querySelector("[data-audience]");
   var hasOwner = !!form.querySelector("[data-owner]").value;
+  var more = form.querySelector("[data-more]");
+  var submit = form.querySelector("button[type=submit]");
+  var needsPeople = form.querySelector("[data-needs-people]");
+  var moreLabel = more.textContent;
+
+  // People can only be picked in the full form. Never widen the audience to make a draft valid.
+  function syncAudience() {
+    var missing = audience.value === "people" && !people.querySelector("input[name=people]");
+    needsPeople.hidden = !missing;
+    submit.disabled = submit.hidden = missing;
+    more.textContent = missing ? "Choose people" : moreLabel;
+    more.classList.toggle("cal-btn", missing);
+    more.classList.toggle("primary", missing);
+  }
+  audience.addEventListener("change", syncAudience);
   var returnFocus = null, releaseFocus = null;
   dlg.addEventListener("close", function () {
     if (releaseFocus) { releaseFocus(); releaseFocus = null; }
@@ -252,11 +331,11 @@ function tappedOutside(dialog, e) {
       el.dispatchEvent(new Event("change", { bubbles: true }));
     });
     setPeople(uid || "", name || "");
-    if (uid && audience) audience.value = "people";
-    var more = form.querySelector("[data-more]");
+    syncAudience();
     more.href = "/calendar/new" + (date ? "?day=" + encodeURIComponent(date) : "");
     returnFocus = document.activeElement;
     dlg.showModal();
+    form.querySelector(".cq-body").scrollTop = 0;
     var first = form.querySelector("[data-first]");
     if (window.OfficeA11y) releaseFocus = OfficeA11y.open(dlg, {initialFocus:first, returnFocus:returnFocus, onDismiss:function () { dlg.close(); }});
     else if (first) first.focus();
@@ -264,7 +343,7 @@ function tappedOutside(dialog, e) {
 
   // "More options…" carries what is already typed into the full form (on a phone the sheet is
   // typed into first, so a bare link would throw that away).
-  form.querySelector("[data-more]").addEventListener("click", function () {
+  more.addEventListener("click", function () {
     var p = [];
     function add(k, v) { if (v) p.push(encodeURIComponent(k) + "=" + encodeURIComponent(v)); }
     ["title", "kind", "audience", "owner_org_id", "start_date", "end_date", "start_time", "end_time", "venue"].forEach(function (n) {
@@ -302,7 +381,10 @@ function tappedOutside(dialog, e) {
 
   form.querySelector("[data-start]").addEventListener("change", function () {
     var end = form.querySelector("[data-end]");
-    if (end.value && end.value < this.value) end.value = "";
+    if (end.value && end.value < this.value) {
+      end.value = "";
+      end.dispatchEvent(new Event("change", { bubbles: true }));
+    }
   });
   if (window.CalendarTimes) CalendarTimes.wire(form, function () { return ""; });
 })();

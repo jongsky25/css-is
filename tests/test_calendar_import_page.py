@@ -357,6 +357,25 @@ def test_a_holiday_in_the_file_is_offered_unticked(admin, conn, units, no_holida
     assert "checked" not in box and f'name="holkind_{HOL_DAY}"' in html
 
 
+def test_review_error_keeps_holiday_type_and_links_to_the_row(admin, conn, units, no_holiday):
+    bid = batch_id(upload(admin))
+    form = form_for(conn, bid, end_0="2026-10-01", map_yellow=units["Section 1"],
+                    **{f"hol_{HOL_DAY}": "1", f"holkind_{HOL_DAY}": "suspension"})
+    response = post_import(admin, bid, form)
+    assert response.status_code == 400 and 'href="#wi-row-1"' in response.text
+    assert 'value="suspension" selected' in response.text
+    assert "Yellow (Section 1)" in response.text
+    assert st.get_holiday(conn, HOL_DAY) is None and titles(conn) == []
+
+
+def test_open_calendar_uses_first_saved_date_after_skips_and_edits(admin, conn, units):
+    bid = batch_id(upload(admin))
+    form = form_for(conn, bid, start_1="2026-11-07", end_1="")
+    del form["inc_0"]
+    assert post_import(admin, bid, form).status_code == 303
+    assert 'view=month&amp;month=2026-11' in admin.get(f"/calendar/import/{bid}").text
+
+
 def test_only_the_ticked_holidays_are_added_with_the_import(admin, conn, units, no_holiday):
     bid = batch_id(upload(admin))
     assert post_import(admin, bid, form_for(conn, bid)).status_code == 303

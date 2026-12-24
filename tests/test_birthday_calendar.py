@@ -221,3 +221,38 @@ def test_given_names_skip_titles_initials_surnames_and_suffixes():
     assert bd.given_names("Dr. Juan Alfonso R. Perez IV") == ["Juan", "Alfonso"]
     assert bd.given_names("Ronnel John Dela Cruz") == ["Ronnel", "John"]
     assert bd.given_names("Dela Cruz, Juan Miguel") == ["Juan", "Miguel"]
+
+
+def test_month_links_keep_the_chosen_year_and_order(viewer, acct):
+    c, uid = acct
+    st.set_birthday(c, uid, 2, 29, "none")
+    path = "/calendar/birthdays?month="
+    dec = viewer.get(path + "12&year=2026&order=date").text
+    assert 'href="/calendar/birthdays?month=1&amp;year=2027&amp;order=date"' in dec
+    jan = viewer.get(path + "1&year=2027").text
+    assert 'href="/calendar/birthdays?month=12&amp;year=2026"' in jan
+    assert 'datetime="2027-02-28">Sun 28' in viewer.get(path + "2&year=2027").text
+    assert 'datetime="2028-02-29">Tue 29' in viewer.get(path + "2&year=2028").text
+    items = oc.items_between(c, st.get_admin_user(c, "viewer@test.local"),
+                             "2028-02-01", "2028-02-29", layers=["birthdays"])
+    assert items[0]["url"] == path + "2&year=2028"
+    for year in ("0", "10000", "invalid"):
+        assert viewer.get(path + "1&year=" + year, follow_redirects=False).status_code == 303
+
+
+def test_month_highlight_and_both_orders_respect_sharing(viewer, acct, app_mod):
+    c, uid = acct
+    today = app_mod._today_local()
+    st.set_user_nickname(c, uid, "Zella")
+    st.set_birthday(c, uid, today.month, today.day, "none")
+    for name, sharing in (("Aria", "bureau"), ("Hiddenname", "none")):
+        other = st.create_admin_user(c, name.lower() + "@sample.test", "x", "y", "viewer")
+        st.set_user_nickname(c, other, name)
+        st.set_birthday(c, other, today.month, today.day, sharing)
+    for order in ("date", "section"):
+        html = viewer.get("/calendar/birthdays?order=" + order).text
+        assert "Celebrating today" in html and "Aria · Zella" in html
+        assert "Hiddenname" not in html and "2 celebrants" in html
+        assert html.count('class="bd-today"') == 2
+        rows = html.split('class="bd-card', 1)[1]
+        assert rows.index("Aria") < rows.index("Zella")

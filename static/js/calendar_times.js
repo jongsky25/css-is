@@ -15,9 +15,17 @@ window.CalendarTimes = (function () {
     var box = form.querySelector("[data-overlaps]");
     if (!start || !end || start.readOnly) return;
     var auto = !end.value, timer = null, asked = 0;
+    // The same quick-add form is reused. Discard the previous draft's override and pending checks.
+    form.addEventListener("reset", function () {
+      auto = !end.defaultValue;
+      clearTimeout(timer);
+      asked++;
+      if (box) box.hidden = true;
+    });
     end.addEventListener("input", function () { auto = !end.value; });
     function check() {
       if (!box) return;
+      var mine = ++asked;
       var ids = Array.prototype.map.call(form.querySelectorAll("input[name=people]"), function (el) {
         return (el.type === "checkbox" && !el.checked) ? "" : el.value;
       }).filter(Boolean);
@@ -25,7 +33,6 @@ window.CalendarTimes = (function () {
       var url = "/calendar/overlaps?date=" + encodeURIComponent(date.value) + "&start=" + encodeURIComponent(start.value) +
                 "&end=" + encodeURIComponent(end.value) + "&exclude=" + encodeURIComponent(exclude() || "") +
                 ids.slice(0, 60).map(function (id) { return "&people=" + encodeURIComponent(id); }).join("");
-      var mine = ++asked;
       fetch(url, { credentials: "same-origin", headers: { "Accept": "application/json" } })
         .then(function (r) { return r.ok ? r.json() : { overlaps: [] }; })
         .then(function (d) {
@@ -36,7 +43,7 @@ window.CalendarTimes = (function () {
             return o.names.join(", ") + " (" + o.title + ", " + o.when + ")";
           }).join("; ") + (d.more ? "; and " + d.more + " more" : "") + ". You can still save." : "";
         })
-        .catch(function () { box.hidden = true; });
+        .catch(function () { if (mine === asked) box.hidden = true; });
     }
     function soon() { clearTimeout(timer); timer = setTimeout(check, 350); }
     start.addEventListener("change", function () {

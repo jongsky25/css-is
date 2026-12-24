@@ -1,26 +1,117 @@
 {% extends "dash_layout.html" %}
-{% from "_components.html" import page_header %}
-{% block title %}Birthdays in {{ month_name }}{% endblock %}
-{% block head %}<link rel="stylesheet" href="/static/css/calendar.css?v={{ APP_VERSION }}">{% endblock %}
-{% block content %}
-{{ page_header("🎂 " ~ month_name ~ " celebrants", "Only birthdays people chose to share with you are listed. Printable.") }}
-<p class="cal-back no-print"><a href="/calendar">← Back to the calendar</a></p>
-<div class="cal-bd-nav no-print">
-  <a href="/calendar/birthdays?month={{ prev }}">← Previous</a>
-  <strong>{{ month_name }} {{ year }}</strong>
-  <a href="/calendar/birthdays?month={{ next }}">Next →</a>
-  <button class="cal-btn" type="button" onclick="window.print()">Print</button>
-</div>
-{% if groups %}
-<div class="cal-bd-groups">
-  {% for unit, people in groups %}
-  <section class="cal-bd-group"><h2>{{ unit }}</h2>
-    <ul>{% for p in people %}<li class="{{ 'today' if p.today }}"><span class="d">{{ p.weekday }} {{ p.day }}</span><span>{{ p.name }}</span></li>{% endfor %}</ul>
-  </section>
+{% block title %}Birthdays in {{ month_name }} {{ year }}{% endblock %}
+{% block head %}<link rel="stylesheet" href="/static/css/calendar-birthdays.css?v={{ APP_VERSION }}">{% endblock %}
+
+{% macro cake() %}
+<svg class="bd-cake" viewBox="0 0 132 90" fill="none" aria-hidden="true">
+  <ellipse cx="66" cy="79" rx="51" ry="6" fill="var(--accent)" opacity=".12"/>
+  <g stroke-width="3" stroke-linecap="round">
+    <path stroke="var(--green)" d="M17 53l-5 3m91-37 5-5M38 16l-3-5"/>
+    <path stroke="var(--red)" d="M9 23l4 4m103 30 5 3M86 13l3-5"/>
+    <path stroke="var(--accent)" d="M18 70l4-3m94-30 4-1M28 47l-3-3"/>
+  </g>
+  <path fill="var(--amber)" d="M27 19l2 7 6 2-6 2-2 7-2-7-6-2 6-2zm78 21 2 6 5 2-5 2-2 6-2-6-5-2 5-2z"/>
+  {% for x,y in [(50,21),(66,12),(82,21)] %}
+  <g transform="translate({{ x }} {{ y }})">
+    <path fill="var(--amber)" d="M0-9Q-8 2 0 2Q7 2 0-9"/>
+    <rect x="-3" y="4" width="6" height="20" rx="2" fill="var(--red)"/>
+    <path stroke="var(--surface)" stroke-width="2" d="M-3 11l6-3m-6 9 6-3"/>
+  </g>
   {% endfor %}
+  <rect x="33" y="39" width="66" height="35" rx="5" fill="var(--accent)"/>
+  <path stroke="var(--amber-ln)" stroke-width="5" d="M33 63h66"/>
+  <path fill="var(--surface)" stroke="var(--accent)" stroke-width="2" d="M32 49v-5q0-7 8-7h52q8 0 8 7v9a6 6 0 0 1-12 0v-3a5 5 0 0 0-10 0 6 6 0 0 1-12 0 5 5 0 0 0-10 0v4a6 6 0 0 1-12 0v-5a6 6 0 0 1-12 0Z"/>
+  <path stroke="var(--accent-ink)" stroke-linecap="round" stroke-width="5" d="M25 75h82"/>
+</svg>
+{% endmacro %}
+
+{% macro rows(entries) %}
+<ul>
+  {% for person in entries %}
+  <li>
+    <time datetime="{{ person.date }}">{{ person.date.strftime('%a') }} {{ person.date.day }}</time>
+    <div class="bd-person">
+      <strong>{{ person.name }}</strong>
+      {% if person.date == today %}<span class="bd-today">Today</span>{% endif %}
+      {% if by_date %}<span class="bd-unit">{{ person.unit }}</span>{% endif %}
+    </div>
+  </li>
+  {% endfor %}
+</ul>
+{% endmacro %}
+
+{% macro month_step(url, label, direction) %}
+  {% if url %}
+  <a href="{{ url }}" aria-label="{{ label }}">
+    <svg width="20" height="20" viewBox="-10 -10 20 20" aria-hidden="true"><path transform="scale({{ direction }} 1)" d="M-3 -6l6 6-6 6"/></svg>
+  </a>
+  {% else %}<span></span>{% endif %}
+{% endmacro %}
+
+{% block content %}
+<div class="birthdays">
+  <div class="bd-actions">
+    <a href="/calendar">← Calendar</a>
+    <button type="button" onclick="window.print()">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+        <path d="M6 9V3h12v6M6 17H3V9h18v8h-3M6 14h12v7H6z"/>
+      </svg>Print
+    </button>
+  </div>
+  <div class="bd-bar">
+    <div class="bd-heading">
+      <h1>Birthdays<span class="bd-paper"> · {{ month_name }} {{ year }}</span></h1>
+      {% if people %}<span>{{ people|length }} {{ "celebrant" if people|length == 1 else "celebrants" }}</span>{% endif %}
+    </div>
+    <div class="bd-controls">
+      <nav class="bd-month" aria-label="Birthday month">
+        {{ month_step(prev, "Previous month", -1) }}
+        <details>
+          <summary>{{ month_name }} {{ year }} <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 6l5 5 5-5"/></svg></summary>
+          <div class="bd-choices">
+            {% for name, url in months %}
+            <a href="{{ url }}" aria-label="{{ name }} {{ year }}"{% if loop.index == month %} aria-current="page"{% endif %}>{{ name[:3] }}</a>
+            {% endfor %}
+          </div>
+        </details>
+        {{ month_step(next, "Next month", 1) }}
+      </nav>
+      {% if not is_current and people %}<a href="{{ current_url }}">This month</a>{% endif %}
+      {% if people %}
+      <nav class="bd-order" aria-label="Birthday list order">
+        <a href="{{ section_url }}"{% if not by_date %} aria-current="page"{% endif %}>By section</a>
+        <a href="{{ date_url }}"{% if by_date %} aria-current="page"{% endif %}>By date</a>
+      </nav>
+      {% endif %}
+    </div>
+  </div>
+  {% if is_current and upcoming %}
+  <div class="bd-highlight">
+    <div>
+      {% if upcoming == today %}Celebrating today{% else %}Next up · {{ upcoming.strftime('%a') }} {{ upcoming.day }}{% endif %}
+      <strong>{{ people|selectattr('date', 'equalto', upcoming)|map(attribute='name')|join(' · ') }}</strong>
+    </div>
+    {{ cake() }}
+  </div>
+  {% endif %}
+  {% if not people %}
+  <div class="bd-empty">
+    {{ cake() }}
+    <h2>No shared birthdays in {{ month_name }}.</h2>
+    {% if not is_current %}<a href="{{ current_url }}">Back to this month</a>{% endif %}
+  </div>
+  {% elif by_date %}
+  <div class="bd-card bd-dates" role="region" aria-label="{{ month_name }} celebrants by date">{{ rows(people) }}</div>
+  {% else %}
+  <div class="bd-groups" role="region" aria-label="{{ month_name }} celebrants">
+    {% for unit, entries in groups %}
+    <section class="bd-card">
+      <h2>{{ unit }} <span>{{ entries|length }}</span></h2>
+      {{ rows(entries) }}
+    </section>
+    {% endfor %}
+  </div>
+  {% endif %}
+  <p class="bd-note">You can see your own birthday and those shared with you.</p>
 </div>
-<p class="cal-range">{{ n }} {{ "celebrant" if n == 1 else "celebrants" }}.</p>
-{% else %}
-<p class="cal-wk-empty">No shared birthdays in {{ month_name }}.</p>
-{% endif %}
 {% endblock %}

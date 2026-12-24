@@ -24,6 +24,7 @@
 <div class="season-decoration" aria-hidden="true"></div>
 <div class="season-landscape" aria-hidden="true"></div>
 {% from "_components.html" import notif_bell %}
+{% from "_nav_icon.html" import nav_icon %}
 {% macro display_settings() %}
 <div class="set-group">
   <div class="set-lab">Theme</div>
@@ -104,6 +105,24 @@
 {# Menus + search palette both render from nav_groups_for/search_index_for in
    app.py — one source of truth, so they can never drift apart. #}
 {% set nav_groups = nav_groups_for(u, request.state.is_chief) %}
+{% set nav_names = {"CSS": "Client Satisfaction Survey", "AWA": "Alternative Work Arrangement"} %}
+
+{# Desktop and mobile use the same permission-filtered links and current page. #}
+{% macro destinations(group, hints=false) %}
+  {% for sec in group['sections'] %}
+    {% if sec.more %}
+    <details class="msec-more" {{ 'open' if sec['items'] | selectattr('key', 'equalto', nav_cur) | list }}>
+      <summary class="msec">More tools</summary>
+    {% elif sec.name and (sec['items']|length > 1 or sec.name != sec['items'][0].label) %}
+    <div class="msec">{{ sec.name }}</div>
+    {% endif %}
+    {% for it in sec['items'] %}
+    <a href="{{ it.url }}" {% if nav_cur == it.key %}aria-current="page"{% endif %}>{{ it.label }}{% if hints %}
+      <span class="mhint">{{ it.hint }}</span>{% endif %}</a>
+    {% endfor %}
+    {% if sec.more %}</details>{% endif %}
+  {% endfor %}
+{% endmacro %}
 
 <nav class="topnav" aria-label="Main">
   <div class="inner">
@@ -112,29 +131,10 @@
     <div class="navgroups">
       {% for g in nav_groups %}
       {% set group_cur = g['items'] | selectattr('key', 'equalto', nav_cur) | list | length > 0 %}
-      <details class="navgroup {{ 'current' if group_cur }}" data-tour="nav-{{ g.name | lower }}">
+      <details class="navgroup {{ 'current' if group_cur }}" data-tour="nav-{{ g.name | lower }}"{% if g['items']|length >= 7 %} data-wide{% endif %}>
         <summary>{{ g.name }}</summary>
         <div class="menu">
-          {# Sections come precomputed and cap-filtered from nav_groups_for, so an
-             empty one can never leave a stray heading behind. A single unnamed
-             section (the common case) renders as a plain list, exactly as before. #}
-          {% for sec in g['sections'] %}
-          {% if sec.more %}
-          <details class="msec-more" {{ 'open' if sec['items'] | selectattr('key', 'equalto', nav_cur) | list }}>
-            <summary class="msec">More tools</summary>
-            {% for it in sec['items'] %}
-            <a href="{{ it.url }}" {% if nav_cur == it.key %}aria-current="page"{% endif %}>{{ it.label }}
-              <span class="mhint">{{ it.hint }}</span></a>
-            {% endfor %}
-          </details>
-          {% else %}
-          {% if sec.name %}<div class="msec">{{ sec.name }}</div>{% endif %}
-          {% for it in sec['items'] %}
-          <a href="{{ it.url }}" {% if nav_cur == it.key %}aria-current="page"{% endif %}>{{ it.label }}
-            <span class="mhint">{{ it.hint }}</span></a>
-          {% endfor %}
-          {% endif %}
-          {% endfor %}
+          <div class="nav-links">{{ destinations(g, hints=true) }}</div>
         </div>
       </details>
       {% endfor %}
@@ -143,53 +143,52 @@
     {# ---- mobile menu: right-side sheet. Header (close) + scrolling nav accordion
          + pinned footer so Log out is always on screen. Same links as the bar. ---- #}
     <details class="nav-toggle">
-      <summary aria-label="Menu">☰</summary>
+      <summary aria-label="Menu">{{ nav_icon("Menu") }}</summary>
       <div class="mm-backdrop" data-mm-close aria-hidden="true"></div>
       <div class="mobile-menu" role="dialog" aria-modal="true" aria-label="Menu">
         <div class="mm-head">
           <span class="mm-title">Menu</span>
-          <button type="button" class="mm-close" data-mm-close aria-label="Close menu">✕</button>
+          <button type="button" class="mm-close" data-mm-close aria-label="Close menu">{{ nav_icon("Close") }}</button>
         </div>
         <div class="mm-scroll">
+          <a class="mm-direct" href="/"{% if path == '/' %} aria-current="page"{% endif %}>{{ nav_icon("Home") }} Home</a>
           {% for g in nav_groups %}
           {% set group_cur = g['items'] | selectattr('key', 'equalto', nav_cur) | list | length > 0 %}
+          {% if g.name == "Calendar" and g['items']|length == 1 %}
+          <a class="mm-direct" href="{{ g['items'][0].url }}"{% if group_cur %} aria-current="page"{% endif %}>{{ nav_icon(g.name) }} {{ g.name }}</a>
+          {% else %}
           <details class="mm-grp" {{ 'open' if group_cur }}>
-            <summary>{{ g.name }}</summary>
-            {% for sec in g['sections'] %}
-            {% if sec.more %}
-            <details class="msec-more" {{ 'open' if sec['items'] | selectattr('key', 'equalto', nav_cur) | list }}>
-              <summary class="msec">More tools</summary>
-              {% for it in sec['items'] %}
-              <a href="{{ it.url }}" {% if nav_cur == it.key %}aria-current="page"{% endif %}>{{ it.label }}</a>
-              {% endfor %}
-            </details>
-            {% else %}
-            {% if sec.name %}<div class="msec">{{ sec.name }}</div>{% endif %}
-            {% for it in sec['items'] %}
-            <a href="{{ it.url }}" {% if nav_cur == it.key %}aria-current="page"{% endif %}>{{ it.label }}</a>
-            {% endfor %}
-            {% endif %}
-            {% endfor %}
+            <summary>{{ nav_icon(g.name) }}
+              <span>{{ g.name }}{% if g.name in nav_names %}<small>{{ nav_names[g.name] }}</small>{% endif %}</span>
+            </summary>
+            {{ destinations(g) }}
           </details>
+          {% endif %}
           {% endfor %}
+          {% if u %}
+          <div class="mm-tools">
+            <details class="mm-grp mm-disp">
+              <summary>{{ nav_icon("Display") }} Display settings</summary>
+              <div class="mm-set">{{ display_settings() }}</div>
+            </details>
+            <details class="mm-grp mm-help">
+              <summary>{{ nav_icon("Help") }} Help and tours</summary>
+              {% if tour_for(cur) %}<button type="button" class="mm-btn" data-tour-replay data-mm-close>Page tour</button>{% endif %}
+              {% for lang, url in videos_for(cur) %}<a href="{{ url }}">Video ({{ lang }})</a>{% endfor %}
+              <a href="/help">Help Center</a>
+              {% if help_lang(request) == 'fil' %}<a href="/help/language?to=en&amp;next={{ request.url.path | urlencode }}">Tours in English</a>{% else %}<a href="/help/language?to=fil&amp;next={{ request.url.path | urlencode }}" lang="fil">Mga tour sa Filipino</a>{% endif %}
+              <a href="/help/videos">Tutorial videos</a>
+              <a href="/?welcome=1">Welcome tour</a>
+              <a href="/?whatsnew=1">What's new</a>
+            </details>
+          </div>
+          {% endif %}
         </div>
         {% if u %}
         <div class="mm-foot">
-          <div class="mm-who">{{ u.username }} · {{ ROLE_LABELS.get(u.role, u.role) }}</div>
-          <div class="mm-chips">
-            <a href="/me">My profile</a>
-            {% if tour_for(cur) %}<button type="button" class="mm-btn" data-tour-replay data-mm-close>Page tour</button>{% endif %}
-            {% for lang, url in videos_for(cur) %}<a href="{{ url }}">Video ({{ lang }})</a>{% endfor %}
-            <a href="/help">Help Center</a>
-            {% if help_lang(request) == 'fil' %}<a href="/help/language?to=en&amp;next={{ request.url.path | urlencode }}">Tours in English</a>{% else %}<a href="/help/language?to=fil&amp;next={{ request.url.path | urlencode }}" lang="fil">Mga tour sa Filipino</a>{% endif %}
-            <a href="/help/videos">Tutorial videos</a>
-            <a href="/?welcome=1">Welcome tour</a>
-            <a href="/?whatsnew=1">What's new</a>
-            <details class="mm-disp">
-              <summary aria-label="Display settings" title="Display settings">⚙</summary>
-              <div class="mm-set">{{ display_settings() }}</div>
-            </details>
-          </div>
+          <a class="mm-profile" href="/me"{% if path == '/me' %} aria-current="page"{% endif %}>
+            {{ nav_icon("Profile") }}<span>My profile<small>{{ u.username }}</small><small>{{ ROLE_LABELS.get(u.role, u.role) }}</small></span>
+          </a>
           <form method="post" action="/logout"><button type="submit" class="mm-logout">Log out</button></form>
         </div>
         {% endif %}
@@ -228,7 +227,7 @@
       {% endif %}
       {% if u %}
       {{ notif_bell(request.state.notifications, request.state.notif_count) }}
-      <a class="whoami" href="/me" title="My profile — {{ ROLE_LABELS.get(u.role, u.role) }}">{{ u.username }} · {{ ROLE_LABELS.get(u.role, u.role) }}</a>
+      <a class="whoami" href="/me" title="My profile — {{ u.username }} · {{ ROLE_LABELS.get(u.role, u.role) }}" aria-label="My profile — {{ u.username }} · {{ ROLE_LABELS.get(u.role, u.role) }}">{{ nav_icon("Profile") }}<span>{{ u.username }} · {{ ROLE_LABELS.get(u.role, u.role) }}</span></a>
       <form method="post" action="/logout"><button type="submit" class="logout">Log out</button></form>{% endif %}
     </div>
   </div>
@@ -339,7 +338,7 @@
 {# Passive UX-behavior telemetry (docs/UX_TELEMETRY_HANDOFF_PLAN.md) — signed-in shell only. #}
 <script src="/static/js/telemetry.js?v={{ APP_VERSION }}" defer></script>
 {% endif %}
-<script src="/static/js/app.js?v=10.63" defer></script>
+<script src="/static/js/app.js?v={{ APP_VERSION }}" defer></script>
 <script src="/static/js/short_links.js?v=20261016c" defer></script>
 </body>
 </html>
