@@ -21,7 +21,7 @@ import logging
 import re
 import zipfile
 
-from fastapi import APIRouter, BackgroundTasks, Request
+from fastapi import APIRouter, BackgroundTasks, Form, Request
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
 from starlette.concurrency import run_in_threadpool
 
@@ -971,7 +971,7 @@ def make_router(templates, get_conn, today_local, *, can_manage_event=None, noti
             d = date.fromisoformat(on)
             if d in recurrence.occurrences(first, e["rrule"], e["exdates"], d, d, span):
                 occ = d
-        except ValueError:
+        except (ValueError, OverflowError):
             pass
         until = recurrence.until_of(e["rrule"])
         nxt = recurrence.occurrences(first, e["rrule"], e["exdates"], max(today_local(), first),
@@ -1700,32 +1700,60 @@ def make_router(templates, get_conn, today_local, *, can_manage_event=None, noti
             conn.close()
         return JSONResponse({"entries": found[:5]})
 
+    def _cancel_revision(conn, entry_id):
+        return conn.execute("SELECT COALESCE(MAX(id), 0) FROM calendar_entry_revision WHERE entry_id=?",
+                            (entry_id,)).fetchone()[0]
+
+    def _cancel_page(request, conn, e, *, changed=False):
+        series = _series_ctx(e, request.query_params.get("date", ""))
+        start = date.fromisoformat(e["start_date"])
+        shown = e
+        if series and series["occ"]:
+            span = date.fromisoformat(e["end_date"] or e["start_date"]) - start
+            start = series["occ"]
+            shown = {**e, "start_date": start.isoformat(), "end_date": (start + span).isoformat()}
+        room = _room_link(request, conn, e) or {}
+        return templates.TemplateResponse(request, "calendar_cancel.html", {
+            "nav_active": "calendar", "e": e, "series": series, "day": start,
+            "when_label": calendar_guidance.when_label(shown),
+            "kind_label": KIND_LABELS.get(e["kind"], e["kind"]),
+            "status_label": STATUS_LABELS.get(e["status"], e["status"]),
+            "room_state": room.get("state"), "standby": room.get("standby"),
+            "restore_days": st.CAL_RESTORE_DAYS,
+            "guidance": calendar_guidance.entry(e, now=tz.now_local(), restore_days=st.CAL_RESTORE_DAYS),
+            "revision": _cancel_revision(conn, e["id"]), "changed": changed,
+        }, status_code=409 if changed else 200)
+
     @router.get("/calendar/entries/{entry_id}/cancel", response_class=HTMLResponse)
     def calendar_cancel_review(request: Request, entry_id: int):
         conn = get_conn()
         try:
+            conn.execute("BEGIN")  # Read the item and its review revision from the same snapshot.
             e = oc.viewable_entry(conn, request.state.user, entry_id)
             if e is None:
                 return _not_found(request)
-            return templates.TemplateResponse(request, "calendar_cancel.html", {
-                "nav_active": "calendar", "e": e, "restore_days": st.CAL_RESTORE_DAYS})
+            return _cancel_page(request, conn, e)
         finally:
             conn.close()
 
     @router.post("/calendar/entries/{entry_id}/cancel")
-    def calendar_cancel(request: Request, entry_id: int):
+    def calendar_cancel(request: Request, entry_id: int, reviewed_revision: str | None = Form(None)):
         user = request.state.user
         conn = get_conn()
         try:
-            if oc.viewable_entry(conn, user, entry_id) is None:
-                return _not_found(request)
-            st.cal_cancel(conn, entry_id, by=user["username"])
+            with transaction(conn):
+                e = oc.viewable_entry(conn, user, entry_id)
+                if e is None:
+                    return _not_found(request)
+                # An item could become a whole series after the review opened.
+                if reviewed_revision is not None and reviewed_revision != str(_cancel_revision(conn, entry_id)):
+                    return _cancel_page(request, conn, e, changed=True)
+                st.cal_cancel(conn, entry_id, by=user["username"], commit=False)
             meet_relay.sync(conn, entry_id, by=user["username"])
         finally:
             conn.close()
-        return RedirectResponse(
-            f"/calendar/entries/{entry_id}?ok={quote('Cancelled. You can restore it for 30 days.')}",
-            status_code=303)
+        note = f"Cancelled. You can restore it for {st.CAL_RESTORE_DAYS} days."
+        return RedirectResponse(f"/calendar/entries/{entry_id}?ok={quote(note)}", status_code=303)
 
     @router.post("/calendar/entries/{entry_id}/restore")
     def calendar_restore(request: Request, entry_id: int):

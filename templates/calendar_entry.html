@@ -368,7 +368,7 @@
       {% if guidance.can_restore %}<form method="post" action="/calendar/entries/{{ e.id }}/restore"><button class="cal-btn primary" type="submit">Restore</button></form>{% endif %}
     {% else %}
       {% if filing and not filing.chip %}<a class="cal-btn" href="{{ filing.new_url }}">File travel claim</a>{% endif %}
-      <a class="cal-btn" href="/calendar/entries/{{ e.id }}/cancel">Cancel item — review first</a>
+      <a class="cal-btn" href="/calendar/entries/{{ e.id }}/cancel{% if series and series.occ %}?date={{ series.occ.isoformat() }}{% endif %}">Cancel item — review first</a>
     {% endif %}
   </div>
 
