@@ -17876,28 +17876,45 @@ def _wellness_link_approver(conn, claim_id, token):
     return approver if approver and approver.get("active") else None
 
 
+def _wellness_link_page(request, claim=None, *, background=None, **context):
+    """Only the pending review needs a token, activity and employee note."""
+    if claim:
+        start = datetime.fromisoformat(claim["break_date"] + "T" + claim["start_time"])
+        end = start + timedelta(hours=claim["hours"])
+        context.update(
+            employee=claim["person_name"], day=claim["break_date"],
+            date_label=start.strftime("%a %d %b %Y"),
+            time_range=(start.strftime("%I:%M %p").lstrip("0") + " – " +
+                        end.strftime("%I:%M %p").lstrip("0") +
+                        (" (+1 day)" if end.date() != start.date() else "")),
+            hours=claim["hours"],
+        )
+    return templates.TemplateResponse(
+        request, "wellness_decide_link.html", {"show_scope": False, **context},
+        status_code=200 if claim else 400, background=background,
+        headers={"Cache-Control": "private, no-store", "Referrer-Policy": "no-referrer",
+                 "X-Robots-Tag": "noindex, nofollow"})
+
+
 @app.get("/wellness/decide/{claim_id}", response_class=HTMLResponse)
 def wellness_decide_link_form(request: Request, claim_id: int, token: str = "", action: str = "approve"):
-    """The confirm page a decide-by-email link opens — a preview + a button
-    the approver must actually click, so a mail client or link-scanner
-    prefetching the GET can't silently approve/deny anything on its own."""
-    if action not in ("approve", "deny"):
-        action = "approve"
+    """A mail client prefetching this preview must never decide a request."""
     conn = get_conn()
     try:
         approver = _wellness_link_approver(conn, claim_id, token)
         claim = st.get_wellness_claim(conn, claim_id) if approver else None
-        decidable = bool(claim and claim["status"] == "pending"
-                         and st.is_approver_for(conn, approver, claim["user_id"]))
-        settled = _wellness_link_settled(conn, claim) if approver else ""
+        if not claim or not st.is_approver_for(conn, approver, claim["user_id"]):
+            return _wellness_link_page(request)
+        settled = _wellness_link_settled(conn, claim)
+        if settled:
+            return _wellness_link_page(request, claim, settled=settled)
+        return _wellness_link_page(
+            request, claim, pending=True, claim_id=claim_id, token=token, action=action,
+            approver_name=_person_name(conn, approver["id"]), section=claim["section"],
+            activity=claim["activity"], activity_label=claim["activity_label"],
+            note=claim["note"], filed_late=bool(claim["late_filed_by"]))
     finally:
         conn.close()
-    if settled:
-        return _wellness_link_settled_page(request, claim, settled)
-    return templates.TemplateResponse(request, "wellness_decide_link.html", {
-        "valid": decidable, "claim": claim, "token": token, "action": action,
-        "show_scope": False,
-    }, status_code=200 if decidable else 400)
 
 
 def _wellness_link_settled(conn, claim):
@@ -17915,12 +17932,6 @@ def _wellness_link_settled(conn, claim):
     return f"This request was already {verb}" + (f" by {who}." if who else ".")
 
 
-def _wellness_link_settled_page(request, claim, message):
-    """An already-settled request is information, not an error: 200, with the claim shown."""
-    return templates.TemplateResponse(request, "wellness_decide_link.html", {
-        "valid": False, "settled": True, "claim": claim, "err": message, "show_scope": False})
-
-
 @app.post("/wellness/decide/{claim_id}")
 async def wellness_decide_link_submit(request: Request, claim_id: int):
     p = await _posted(request)
@@ -17930,19 +17941,18 @@ async def wellness_decide_link_submit(request: Request, claim_id: int):
     try:
         approver = _wellness_link_approver(conn, claim_id, token)
         if not approver or action not in ("approve", "deny"):
-            return templates.TemplateResponse(request, "wellness_decide_link.html",
-                {"valid": False, "show_scope": False}, status_code=400)
+            return _wellness_link_page(request)
         try:
             claim, verb, mail = _decide_wellness_and_notify(conn, request, claim_id, approver, action, p.get("note"))
-        except (PermissionError, ValueError):
+        except PermissionError:
+            return _wellness_link_page(request)
+        except ValueError:
             current = st.get_wellness_claim(conn, claim_id)
-            settled = _wellness_link_settled(conn, current)
-            if settled:
-                return _wellness_link_settled_page(request, current, settled)
-            return templates.TemplateResponse(request, "wellness_decide_link.html", {
-                "valid": False, "show_scope": False,
-                "err": "That request has already been decided, or isn't yours to decide.",
-            }, status_code=400)
+            if current and st.is_approver_for(conn, approver, current["user_id"]):
+                settled = _wellness_link_settled(conn, current)
+                if settled:
+                    return _wellness_link_page(request, current, settled=settled)
+            return _wellness_link_page(request)
         st.audit(conn, approver["username"], f"wellness_{action}",
                  target_type="wellness_claim", target_id=claim_id,
                  ip=request.client.host if request.client else None,
@@ -17950,9 +17960,7 @@ async def wellness_decide_link_submit(request: Request, claim_id: int):
                          f"on {claim['break_date']} {claim['start_time']} (via email link)")
     finally:
         conn.close()
-    return templates.TemplateResponse(request, "wellness_decide_link.html", {
-        "valid": True, "done": True, "verb": verb, "claim": claim, "show_scope": False,
-    }, background=mail)
+    return _wellness_link_page(request, claim, verb=verb, background=mail)
 
 
 @app.get("/wellness/claims/{claim_id}/complete", response_class=HTMLResponse)

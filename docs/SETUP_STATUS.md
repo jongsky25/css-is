@@ -2060,6 +2060,36 @@ release note, lock inputs and whitespace. No physical phone acceptance,
 full release suite, shared preview update, merge or deployment. Next
 proposed feature is the wellness decision page opened from email at
 `/wellness/decide/{claim_id}`.
+## UX review 38 — Wellness decisions by email, December 23, 2026
+
+Branch `ux/wellness-email-decision` from `afe28eb9`, implementation
+`b9ad77ad`. The [six-page comparison](design/wellness-email-decision.pdf)
+uses synthetic employees and requests. Opening `/wellness/decide/{claim_id}`
+still only previews the decision. The page identifies the approver, shows
+the full break time and pairs the selected action with its confirmation
+button. The employee message is optional and supports line breaks.
+Confirmation works without JavaScript. The receipt confirms the saved
+decision without asserting that the follow-up email was delivered.
+
+A concurrent decision or withdrawal prevents the update. Expired links
+and former approvers see no claim details. The signed page opts out of
+caching, indexing, referrer sharing and installation as a start URL.
+The manifest block matches room email decisions. The conditional update
+matches the Wellness approvals branch.
+
+208 targeted tests passed on the original base `39774c94`. A temporary
+checkout combining 35 earlier UX branches passed 42 checks. Application
+changes combined cleanly. Nine overlapping status entries were retained
+locally. After rebasing on the latest pickleball merge, 30 tests passed
+covering the email page and notifications. Starlette still reports a
+test client deprecation warning.
+
+Checked 30 before-and-after pairs in Chromium across 320, 390, 768 and
+1366 pixels. Verified the comparison controls at five widths, PDF page
+count, workspace doctor, Python compilation, release note, lock inputs
+and whitespace. No physical phone acceptance, live email delivery test,
+full release suite, shared preview update, merge or deployment. Next
+proposed feature is Work arrangements at `/approvals#awa`.
 
 ## Garden office through phase 10 — December 18, 2026
 
