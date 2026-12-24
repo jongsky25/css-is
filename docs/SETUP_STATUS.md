@@ -1068,6 +1068,33 @@ and unlocking, switching apps and changing audio outputs. Tests cannot
 verify the physical speaker or identify the phone's actual cause. The owner authorized merging #927. The integration with #926 retains
 the indoor echo and clears it on preview restart or dismissal.
 
+## UX review 9 — Calendar documents and meeting notices, December 22, 2026
+
+Review branch `ux/calendar-documents` from `079ba9d4`, implementation
+`3ba23a66`. The [before and after comparison](design/calendar-documents.pdf)
+uses synthetic meetings. The shortcut goes to the meeting email when the
+notice is needed and the viewer can send. Unused document suggestions fold
+under Other documents. Explicit choices and registered records stay visible.
+Review excludes extra addresses already listed as participants and blocks
+empty recipient lists. Editing an address or agenda invalidates the review.
+The server routes, permissions and final send action are unchanged.
+
+The first isolated suite passed 227 of 228 checks. The missing Suggested
+label was restored and its test passed in a 12-check follow-up, including
+the notice and calendar workspace browser tests. The review and expanded
+forms passed Chromium layout probes at 23 widths in two text sizes. The
+390 px sample Documents section went from 3,143 to 1,752 px tall with
+unused suggestions folded. Release note, dependency lock, JavaScript
+syntax and whitespace checks passed.
+
+Four browser checks passed with all six pending UX branches combined
+locally, including the missing organizer name check. The suites reported
+a Starlette TestClient deprecation warning. No live notices, physical
+phone test, shared preview change, merge or deployment. The Event Details
+PR passed all Python groups and WebKit on GitHub but failed the dependency
+audit. Review this draft before merging. The next proposed feature is the
+standalone Office calendar toolbar, date navigation and list view.
+
 ## Indoor pickleball sound
 
 Branch `feature/pickleball-indoor-pop` adds the hollow paddle pop and
