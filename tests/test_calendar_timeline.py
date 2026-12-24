@@ -184,3 +184,18 @@ def test_the_script_is_served_and_builds_the_page_without_innerhtml(app_mod, cli
     r = client.get("/static/js/calendar.js")
     assert r.status_code == 200 and "showModal" in r.text and "data-quick" in r.text
     assert "innerHTML" not in r.text and "eval(" not in r.text and "document.write" not in r.text
+
+
+def test_weekly_list_keeps_overflow_and_counts_a_shared_trip_once_per_week(world):
+    c = world["conn"]
+    ids = [world[k]["id"] for k in ("s1", "s1b")]
+    st.cal_create(c, "Across Sunday", "2026-10-17", end_date="2026-10-20",
+                  audience="bureau", people=[(uid, "attending") for uid in ids])
+    for i in range(5):
+        st.cal_create(c, f"Overlap {i}", "2026-10-14", audience="bureau", people=[ids[0]])
+    weeks = tl_for(world)["weeks"]
+    assert [len(w["events"]) for w in weeks] == [6, 1, 0, 0]
+    assert weeks[0]["current"] and not weeks[1]["current"]
+    trip = weeks[1]["events"][0]
+    assert trip["item"]["title"] == "Across Sunday" and set(trip["uids"]) == set(ids)
+    assert trip["first"] == date(2026, 10, 17) and trip["last"] == date(2026, 10, 20)

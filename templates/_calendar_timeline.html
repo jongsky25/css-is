@@ -3,14 +3,18 @@
    row opens the quick-add sheet for that person and date. #}
 {% macro tbars(row_bars, row_more, n_rows) %}
   {% for b in row_bars %}{% set i = b.item %}
-  <a class="cal-bar-item {{ 'cut-l' if b.left_cut }} {{ 'cut-r' if b.right_cut }}" href="{{ i.url or '#' }}"
+  {% set tag = "a" if i.url else "span" %}
+  <{{ tag }} class="cal-bar-item {{ 'one-day' if b.span == 1 }} {{ 'cut-l' if b.left_cut }} {{ 'cut-r' if b.right_cut }}" {% if i.url %}href="{{ i.url }}"{% endif %}
      data-tone="{{ i.tone }}" data-status="{{ i.status }}" data-kind="{{ i.kind }}"
      style="grid-column:{{ b.col + 1 }} / span {{ b.span }}; grid-row:{{ b.lane }}"
-     title="{{ i.title }}{% if i.venue %} · {{ i.venue }}{% endif %}{% if i.status != 'confirmed' %} · {{ i.status|capitalize }}{% endif %}">{{ i.title }}</a>
+     title="{{ i.title }}{% if i.venue %} · {{ i.venue }}{% endif %}{% if i.status != 'confirmed' %} · {{ i.status|capitalize }}{% endif %}">
+    {% if b.span == 1 %}<i aria-hidden="true">{{ kind_icon.get(i.kind, "📅") }}</i>{% endif %}
+    <span>{{ i.title }}{% if i.status != "confirmed" %} · {{ i.status|capitalize }}{% endif %}</span>
+  </{{ tag }}>
   {% endfor %}
-  {% for n in row_more if n %}
-  <span class="cal-more" style="grid-column:{{ loop.index0 + 2 }}; grid-row:{{ n_rows }}" title="{{ n }} more">+{{ n }}</span>
-  {% endfor %}
+  {% for n in row_more %}{% if n %}
+  <a class="cal-more" href="{{ qs(layout='', scope='bureau', day=tl.days[loop.index0].iso) }}" style="grid-column:{{ loop.index0 + 2 }}; grid-row:{{ n_rows }}" aria-label="{{ n }} more on {{ tl.days[loop.index0].iso }}">+{{ n }}</a>
+  {% endif %}{% endfor %}
 {% endmacro %}
 
 {% if tl.kind == "none" %}
@@ -18,7 +22,10 @@
 {% elif not tl.n_people %}
   <p class="cal-wk-empty">There is nobody in your team to show.</p>
 {% else %}
-<p class="cal-range">Showing {{ tl.team_label }} · {{ tl.n_people }} {{ "person" if tl.n_people == 1 else "people" }}. Bars are trips, trainings, activities and days on leave (no reason is shown). Click an empty day to add something for that person.</p>
+{% with roster=tl %}{% include "_calendar_roster.html" %}{% endwith %}
+{% include "_calendar_timeline_weeks.html" %}
+<div data-roster-grid>
+<p class="cal-roster-note">Select an empty cell to add an event for that person. Choose “By week” for full titles.</p>
 <p class="cal-scrollhint" aria-hidden="true">← Swipe sideways to see more days →</p>
 <div class="cal-timeline" role="table" aria-label="Team timeline, {{ tl.label }}" style="--ncols:{{ tl.ncols }}">
   <div class="cal-tl-head cal-tl-weeks" role="row">
@@ -36,16 +43,16 @@
 
   {% if tl.has_band %}
   <div class="cal-tl-row cal-tl-band" role="row" style="--rows:{{ tl.band.rows }}">
-    <div class="cal-tl-name" role="rowheader" style="grid-row:1 / span {{ tl.band.rows }}"><span>The whole team<small>or nobody in particular</small></span></div>
+    <div class="cal-tl-name" role="rowheader" style="grid-row:1 / span {{ tl.band.rows }}"><span>Shared events</span></div>
     {% for d in tl.days %}<div class="cal-tl-cell {{ 'weekend' if d.weekend }} {{ 'today' if d.is_today }} {{ 'hol' if d.holiday }}" role="cell" style="grid-column:{{ loop.index + 1 }}; grid-row:1 / span {{ tl.band.rows }}"></div>{% endfor %}
     <div class="cal-layer" role="cell">{{ tbars(tl.band.bars, tl.band.more, tl.band.rows) }}</div>
   </div>
   {% endif %}
 
   {% for sec in tl.sections %}
-  <div class="cal-tl-sec" role="rowgroup"><div class="cal-tl-sechead">{{ sec.section }}</div>
+  <div class="cal-tl-sec" role="rowgroup" data-roster-section><div class="cal-tl-sechead">{{ sec.section }}</div>
     {% for p in sec.people %}
-    <div class="cal-tl-row" role="row" style="--rows:{{ p.rows }}" data-uid="{{ p.user_id }}" data-person="{{ p.name }}">
+    <div class="cal-tl-row" role="row" data-roster-ids="{{ p.user_id }}" style="--rows:{{ p.rows }}" data-uid="{{ p.user_id }}" data-person="{{ p.name }}">
       <div class="cal-tl-name" role="rowheader" style="grid-row:1 / span {{ p.rows }}"><span>{{ p.name }}</span>
         <button type="button" class="cal-tl-plus" data-quick data-uid="{{ p.user_id }}" data-person="{{ p.name }}" data-date="{{ add_day }}" aria-label="Add something for {{ p.name }}" hidden>+</button></div>
       {% for d in tl.days %}<div class="cal-tl-cell {{ 'weekend' if d.weekend }} {{ 'today' if d.is_today }} {{ 'hol' if d.holiday }}" role="cell" data-date="{{ d.iso }}"
@@ -57,4 +64,5 @@
   {% endfor %}
 </div>
 <p class="cal-legend"><span>▨ Weekend</span><span>★ Holiday (tinted)</span><span>Today is outlined</span></p>
+</div>
 {% endif %}

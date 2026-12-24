@@ -1165,6 +1165,25 @@ The full suite was not run locally for this change.
 Next, review draft CI and listen on phone speakers and headphones.
 The crowd change remains separate from the live release.
 
+## UX review 11 — Calendar People and Timeline, December 22, 2026
+
+Branch `ux/calendar-people` from `079ba9d4`. Implementation `95135240`.
+The [before and after comparison](design/calendar-people.pdf) shows synthetic
+accounts and events at phone and desktop sizes. The Home tab and Office calendar
+use the same person selector. Shared items stay visible. People gives locations
+a separate line above events and labels planned locations. Timeline defaults to
+By week through 960 pixels and Grid on wider screens. The choice and person
+filter apply to the current page. Grid keeps per-person Quick Add and remains
+available without JavaScript. Both layouts place overflow on the correct date.
+
+179 targeted calendar checks and two Chromium journeys passed with isolated data.
+Screenshots cover 320, 390, 768 and 1366 pixels, including dark mode, high contrast
+and large text. Release note, lock inputs, JavaScript syntax and whitespace passed.
+The earlier UX branches from Team through Office calendar combined cleanly in
+a temporary checkout. All three combined browser checks passed.
+No physical phone test or hosted preview. No merge or deployment for this feature.
+Next, review the comparison. The next proposed feature is Calendar Week and Month.
+
 ## Adaptive pickleball music — December 20, 2026
 
 [Pickleball sound and impact #919](https://github.com/jongsky25/css-is/pull/919)
