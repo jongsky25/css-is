@@ -1,29 +1,84 @@
 {% extends "dash_layout.html" %}
-{% from "_components.html" import page_header, flash %}
+{% from "_components.html" import flash %}
 {% block title %}Conference room door display{% endblock %}
-{% block head %}<link rel="stylesheet" href="/static/css/rooms.css?v=7.86">{% endblock %}
+{% block head %}
+<link rel="stylesheet" href="/static/css/rooms.css?v=7.86">
+<link rel="stylesheet" href="/static/css/room-display-setup.css?v={{ APP_VERSION }}">
+<script defer src="/static/js/room-display-setup.js?v={{ APP_VERSION }}"></script>
+{% endblock %}
 {% block content %}
-{{ page_header("Conference room", "A screen for the door or a TV: who has the room now, what is next, and today's schedule.") }}
-{% include "_rooms_tabs.html" %}
-{{ flash(msg=msg) }}
-<section class="card rm-setup">
-  <h2>The TV's address</h2>
-  <p>Open this address in the TV's browser (or a tablet by the door). It needs no sign-in, refreshes itself every minute and shows today only.</p>
-  <p class="rm-url"><a href="{{ url }}" target="_blank" rel="noopener">{{ url }}</a></p>
-  {% if qr %}<p><img src="{{ qr }}" alt="QR code for the TV's address" width="170" height="170" style="background:#fff;padding:6px;border-radius:8px">
-    <br><span class="rm-hint">Scan it with the TV or tablet's camera if typing is awkward.</span></p>{% endif %}
-  <p><a class="btn ghost" href="/rooms/display" target="_blank" rel="noopener">Preview it</a></p>
-  <p class="rm-hint">Anyone with this address can see the screen, so treat it like a key. If it gets out, make a new one: the old address stops working at once.</p>
-  <form method="post" action="/rooms/display-setup" onsubmit="return confirm('Make a new address? The TV will stop working until you change its address.')">
-    <input type="hidden" name="action" value="reset"><button class="btn danger small" type="submit">Make a new address</button></form>
-</section>
-<section class="card rm-setup">
-  <h2>What the screen shows</h2>
-  <form method="post" action="/rooms/display-setup">
-    <input type="hidden" name="action" value="titles">
-    <label class="rm-chk"><input type="checkbox" name="show_titles" value="1" {{ 'checked' if titles }}> Show meeting titles and who booked</label>
-    <p class="rm-hint">Untick it if the screen faces a corridor and some meetings shouldn't be read by passers-by: it then says only "Reserved" and the hours.</p>
-    <button class="btn small" type="submit">Save</button>
-  </form>
-</section>
+<div class="ds-page">
+  <header class="ds-header">
+    <h1 class="page">Door display setup</h1>
+    <a href="/rooms/display" target="_blank" rel="noopener">Preview saved display
+      <svg aria-hidden="true" width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M12 3h5v5M17 3L8 12M8 4H4a1 1 0 0 0-1 1v11a1 1 0 0 0 1 1h11a1 1 0 0 0 1-1v-4"/>
+      </svg>
+      <span class="sr-only"> (opens in a new tab)</span>
+    </a>
+    <details class="ds-links">
+      <summary>Room links</summary>
+      {% include "_rooms_tabs.html" %}
+    </details>
+  </header>
+  {% if error %}{{ flash(err=error) }}
+  {% elif saved == 'privacy' %}
+    {{ flash(msg='Privacy saved. Screens update within a minute.') }}
+  {% elif saved == 'address' %}
+    <div class="flash ok" role="status">New address ready. <a href="#ds-connect">Reconnect each screen</a> using the new address.</div>
+  {% endif %}
+  <div class="ds-grid">
+    <form method="post" action="/rooms/display-setup" class="ds-panel ds-privacy">
+      <input type="hidden" name="action" value="titles">
+      <fieldset>
+        <legend>Meeting privacy</legend>
+        <div class="ds-screen" aria-live="polite" aria-atomic="true">
+          <div class="ds-screen-top">Conference room <span>Example</span></div>
+          <div class="ds-now">
+            <span>In use now</span>
+            <div class="ds-titled"><strong>Planning session</strong>9 AM – 10 AM · Operations</div>
+            <div class="ds-reserved"><strong>Reserved</strong>9 AM – 10 AM</div>
+          </div>
+        </div>
+        <label class="ds-choice">
+          <input type="radio" name="show_titles" value="1" {% if titles %}checked{% endif %}>
+          <span><strong>Show meeting titles</strong>Include the team or guest organization.</span>
+        </label>
+        <label class="ds-choice">
+          <input type="radio" name="show_titles" id="ds-private" value="0" {% if not titles %}checked{% endif %}>
+          <span><strong>Show “Reserved”</strong>Show hours only. Hide titles and groups.</span>
+        </label>
+      </fieldset>
+      <button type="submit" class="btn block">Save privacy</button>
+      <p class="ds-unsaved" role="status">Save to update connected screens.</p>
+    </form>
+    <section class="ds-panel ds-connect" id="ds-connect" aria-labelledby="ds-connect-title">
+      <h2 id="ds-connect-title">Connect a TV or tablet</h2>
+      <p>Today’s schedule refreshes every minute. Anyone with the private address can view it without signing in.</p>
+      <details class="ds-address">
+        <summary>Private address{% if qr %} and QR code{% endif %}</summary>
+        <label for="ds-url">Open this address in the screen’s browser.</label>
+        <textarea id="ds-url" rows="3" readonly spellcheck="false">{{ url }}</textarea>
+        <button class="btn ghost block" id="ds-copy" type="button" hidden>Copy address</button>
+        <p id="ds-result" role="status"></p>
+        {% if qr %}
+        <figure>
+          <img src="{{ qr }}" alt="QR code for the private display address" width="192" height="192">
+          <figcaption>Or scan with the tablet’s camera.</figcaption>
+        </figure>
+        {% endif %}
+      </details>
+      <details class="ds-reset">
+        <summary>Replace private address</summary>
+        <form method="post" action="/rooms/display-setup">
+          <input type="hidden" name="action" value="reset">
+          <input type="hidden" name="current" value="{{ token }}">
+          <strong>The old address and QR code will stop working immediately.</strong>
+          <p>Use this if the address was shared by mistake. You’ll need to reconnect every screen.</p>
+          <button class="btn block danger" type="submit">Make a new address</button>
+        </form>
+      </details>
+    </section>
+  </div>
+</div>
 {% endblock %}

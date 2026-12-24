@@ -1,54 +1,120 @@
 {% extends "dash_layout.html" %}
-{% from "_components.html" import page_header, flash %}
-{% block title %}Close the conference room{% endblock %}
-{% block head %}<link rel="stylesheet" href="/static/css/rooms.css?v=7.86">{% endblock %}
+{% from "_components.html" import flash %}
+{% block title %}Conference room closures{% endblock %}
+{% block head %}
+<link rel="stylesheet" href="/static/css/rooms.css?v=7.86">
+<link rel="stylesheet" href="/static/css/room-closures.css?v={{ APP_VERSION }}">
+{% endblock %}
 {% block content %}
-{{ page_header("Conference room", "Close the room for repairs, a holiday event or anything else. Closed hours can't be requested.") }}
-{% include "_rooms_tabs.html" %}
-{{ flash(msg=msg, err=error) }}
-
-{% if confirm %}
-<div class="rm-bump" role="alert">
-  <strong>These approved bookings are in the way and will be cancelled:</strong>
-  <ul>
-    {% for a in confirm %}
-    <li><b>{{ a.title }}</b> · {{ a.who }}{% if a.unit %} ({{ a.unit }}){% endif %} · {{ a.when }}, {{ a.hours }}
-      <small>{% if a.suggestions %}They will be offered: {% for s in a.suggestions %}{{ s.label }}{{ '; ' if not loop.last }}{% endfor %}{% else %}No free alternative found nearby.{% endif %}</small></li>
-    {% endfor %}
-  </ul>
-</div>
-{% endif %}
-
-<form method="post" action="/rooms/blocks" class="card">
-  <h2 style="margin-top:0">Close the room</h2>
-  <div class="rm-blockform">
-    <div class="field"><label for="b-day">Date</label>
-      <input type="date" id="b-day" name="day" value="{{ f.day }}" min="{{ min_day.isoformat() }}" required></div>
-    <div class="field"><label for="b-from">From</label>
-      <select id="b-from" name="from_slot">{% for s in slots %}<option value="{{ s.id }}" {{ 'selected' if f.from_slot|string == s.id|string }}>{{ room_hour(s.start_time) }}</option>{% endfor %}</select></div>
-    <div class="field"><label for="b-to">Until</label>
-      <select id="b-to" name="to_slot">{% for s in slots %}<option value="{{ s.id }}" {{ 'selected' if (f.to_slot|string == s.id|string) or (not f.to_slot and loop.last) }}>{{ room_hour(s.end_time) }}</option>{% endfor %}</select></div>
-    <label class="field"><input type="checkbox" name="whole_day" value="1" {{ 'checked' if f.whole_day or not f }}> Whole day</label>
-    <div class="field" style="grid-column:1 / -1"><label for="b-reason">Reason</label>
-      <input id="b-reason" name="reason" value="{{ f.reason }}" maxlength="200" required></div>
+{% macro invalid(name) %}{% if field == name %} aria-invalid="true" aria-describedby="cl-error" autofocus{% endif %}{% endmacro %}
+<div class="cl-page">
+  <header class="cl-header">
+    <h1 class="page">Conference room closures</h1>
+    <a href="/rooms">Check availability</a>
+    <details class="cl-links">
+      <summary>Room links</summary>
+      {% include "_rooms_tabs.html" %}
+    </details>
+  </header>
+  {{ flash(msg=msg) }}
+  {% if error and not field %}{{ flash(err=error) }}{% endif %}
+  {% if confirm %}
+    {% set n = confirm.bookings|length %}
+    <section class="cl-panel cl-review" aria-labelledby="cl-review-title">
+      <h2 id="cl-review-title">Review closure</h2>
+      <p class="cl-date">{{ confirm.when }} · {{ confirm.hours }}</p>
+      <p>{{ f.reason }}</p>
+      <div class="cl-warning" role="alert">
+        {% if confirm.changed %}<strong>The bookings changed. Review the updated list.</strong>{% endif %}
+        <p><strong>{{ n }} approved booking{{ 's' if n != 1 }} will be cancelled</strong> in full, even if only part of the booking overlaps. Nothing has changed yet.</p>
+      </div>
+      {% for a in confirm.bookings %}
+        <article class="cl-booking">
+          <div class="cl-row"><strong>{{ a.hours }}</strong><code>{{ a.ref }}</code></div>
+          <h3>{{ a.title }}</h3>
+          <p>{{ a.who }}{% if a.unit %} ({{ a.unit }}){% endif %}</p>
+          {% if a.suggestions %}
+          <details>
+            <summary>Alternative times<span class="sr-only"> for {{ a.title }}</span></summary>
+            <ul>{% for s in a.suggestions %}<li>{{ s.label }}</li>{% endfor %}</ul>
+          </details>
+          {% else %}<p class="cl-help">No free alternative found nearby.</p>{% endif %}
+        </article>
+      {% endfor %}
+      <form class="cl-actions" method="post" action="/rooms/blocks">
+        {% for name in ('day', 'whole_day', 'from_slot', 'to_slot', 'reason') %}
+          <input type="hidden" name="{{ name }}" value="{{ f.get(name, '') }}">
+        {% endfor %}
+        <input type="hidden" name="reviewed" value="{{ confirm.bookings|map(attribute='id')|join(',') }}">
+        <button class="btn ghost" type="submit" name="edit" value="1">Edit closure</button>
+        <button class="btn danger" type="submit" name="confirm" value="1">Cancel {{ n }} booking{{ 's' if n != 1 }} and close room</button>
+        <a href="/rooms/blocks">Discard</a>
+      </form>
+    </section>
+  {% else %}
+  <div class="cl-grid">
+    <form method="post" action="/rooms/blocks" class="cl-panel cl-form" aria-labelledby="cl-create">
+      <h2 id="cl-create">New closure</h2>
+      <p class="cl-help">Closed hours are unavailable for new requests.</p>
+      {% if field %}<div id="cl-error" class="flash err" role="alert">{{ error }}</div>{% endif %}
+      <label for="b-day">Date</label>
+      <input type="date" id="b-day" name="day" value="{{ f.day }}" min="{{ min_day.isoformat() }}" required{{ invalid('day') }}>
+      <fieldset>
+        <legend>Duration</legend>
+        <div class="cl-duration">
+          <label><input type="radio" name="whole_day" value="1"{% if not f or f.whole_day %} checked{% endif %}>Whole day</label>
+          <label><input type="radio" id="b-hours" name="whole_day" value=""{% if f and not f.whole_day %} checked{% endif %}>Specific hours</label>
+        </div>
+        <div class="cl-hours">
+          <div>
+            <label for="b-from">From</label>
+            <select id="b-from" name="from_slot"{{ invalid('from') }}>
+              <option value="">Start</option>
+              {% for s in slots %}<option value="{{ s.id }}"{% if f.from_slot|string == s.id|string %} selected{% endif %}>{{ room_hour(s.start_time) }}</option>{% endfor %}
+            </select>
+          </div>
+          <div>
+            <label for="b-to">Until</label>
+            <select id="b-to" name="to_slot"{{ invalid('to') }}>
+              <option value="">End</option>
+              {% for s in slots %}<option value="{{ s.id }}"{% if f.to_slot|string == s.id|string %} selected{% endif %}>{{ room_hour(s.end_time) }}</option>{% endfor %}
+            </select>
+          </div>
+        </div>
+      </fieldset>
+      <label for="b-reason">Reason</label>
+      <input id="b-reason" name="reason" value="{{ f.reason }}" maxlength="200" required placeholder="e.g. Equipment servicing"{{ invalid('reason') }}>
+      <p class="cl-help">The reason appears on the availability board.</p>
+      <button class="btn" type="submit">Close the room</button>
+      <p class="cl-help">If approved bookings overlap, you’ll review them before anything is cancelled.</p>
+    </form>
+    <section class="cl-panel cl-list" aria-labelledby="cl-upcoming">
+      <h2 id="cl-upcoming">Upcoming closures <span class="badge grey">{{ blocks|length }}</span></h2>
+      {% for b in blocks %}
+        <article class="cl-item">
+          <div class="cl-row">
+            <h3><time datetime="{{ b.day }}">{{ b.when }}</time></h3>
+            <strong class="cl-period">{{ b.hours }}</strong>
+          </div>
+          <p>{{ b.reason }}</p>
+          <details class="cl-reopen">
+            <summary>Reopen<span class="sr-only"> {{ b.when }} · {{ b.hours }}</span></summary>
+            <form method="post" action="/rooms/blocks/reopen">
+              <input type="hidden" name="ids" value="{{ b.ids|join(',') }}">
+              <input type="hidden" name="day" value="{{ b.day }}">
+              <input type="hidden" name="hours" value="{{ b.hours }}">
+              <input type="hidden" name="reason" value="{{ b.reason }}">
+              <strong>{{ b.when }} · {{ b.hours }}</strong>
+              <p>Reopening removes this closure only. Cancelled bookings stay cancelled.</p>
+              <button class="btn" type="submit">Confirm reopening</button>
+            </form>
+          </details>
+        </article>
+      {% else %}
+        <p class="cl-help">No closures coming up.</p>
+      {% endfor %}
+    </section>
   </div>
-  {% if confirm %}<input type="hidden" name="confirm" value="1">
-  <button class="btn danger" type="submit">Cancel those bookings and close the room</button>
-  {% else %}<button class="btn" type="submit">Close the room</button>{% endif %}
-</form>
-
-<section class="rm-mine-sec">
-  <h2>Upcoming closures</h2>
-  {% if blocks %}
-  <div class="table-wrap"><table class="list resp-table">
-    <thead><tr><th>When</th><th>Hours</th><th>Reason</th><th></th></tr></thead>
-    <tbody>
-    {% for b in blocks %}
-    <tr><td data-label="When">{{ b.when }}</td><td data-label="Hours">{{ b.hours }}</td><td data-label="Reason">{{ b.reason }}</td>
-      <td class="actions" data-label=""><form method="post" action="/rooms/blocks/reopen">
-        <input type="hidden" name="ids" value="{{ b.ids|join(',') }}"><button class="btn ghost small" type="submit">Reopen</button></form></td></tr>
-    {% endfor %}
-    </tbody></table></div>
-  {% else %}<div class="card"><p>No closures coming up.</p></div>{% endif %}
-</section>
+  {% endif %}
+</div>
 {% endblock %}

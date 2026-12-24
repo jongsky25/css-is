@@ -60,18 +60,23 @@ def make_router(templates, get_conn, today_local):
         return f.get("pax"), f.get("special"), wanted, {m: f.get(f"time_{m}", "") for m, _l in rm.MEALS}
 
     # ==================================================================== the form ===
-    def _form_page(request, conn, rid, *, base, user=None, token=None, err="", ok="", status_code=200):
+    def _form_page(request, conn, rid, *, base, user=None, token=None, err="", ok="", status_code=200, draft=None):
         res = rooms.get_reservation(conn, rid)
         form = rm.get_form(conn, rid)
         guest = token is not None
         admin = bool(user) and rooms.is_room_admin(conn, user)
         meal_cutoff = rooms.meal_request_reason(res["day"], today_local()) if res else None
         live = bool(res) and res["status"] in ("requested", "approved")
+        can_edit = live and not meal_cutoff and (admin or not (form and form["locked"]))
+        deadline = date.fromisoformat(res["day"]) - timedelta(days=rooms.MEAL_LEAD_DAYS)
+        # Keep failed edits local to this response. Progress and the PDF refer to the saved form.
+        draft = draft if can_edit and form else None
         return templates.TemplateResponse(request, "rooms_meal_form.html", {
             "layout": "public_layout.html" if guest else "dash_layout.html", "nav_active": "rooms", "tab": "meals_form",
             "res": res, "when": rooms.queue_when(res), "hours": rooms.hours_text(conn, res), "f": form, "base": base, "guest": guest,
             "admin": admin, "live": live, "todo": rm.todo(form) if form else [], "err": err, "ok": ok, "show_scope": False, "meals": rm.MEALS,
-            "meal_cutoff": meal_cutoff, "can_edit": live and not meal_cutoff and (admin or not (form and form["locked"])), "room_pending": None, "mine_open": 0,
+            "meal_cutoff": meal_cutoff, "deadline": deadline, "can_edit": can_edit, "draft": draft,
+            "earliest": rm.EARLIEST, "latest": rm.LATEST, "room_pending": None, "mine_open": 0,
         }, status_code=status_code)
 
     @router.get("/rooms/meals/{rid}", response_class=HTMLResponse)
@@ -118,8 +123,7 @@ def make_router(templates, get_conn, today_local):
                 out = rm.save_form(conn, rid, user["username"], pax=pax, special_request=special, wanted=wanted, times=times,
                                    is_admin=rooms.is_room_admin(conn, user), today=today_local())
             except rm.MealError as e:
-                page = _form_page(request, conn, rid, base=f"/rooms/meals/{rid}", user=user, err=str(e), status_code=400)
-                return page
+                return _form_page(request, conn, rid, base=f"/rooms/meals/{rid}", user=user, err=str(e), status_code=400, draft=f)
         finally:
             conn.close()
         return RedirectResponse(f"/rooms/meals/{rid}?saved=1", status_code=303)
@@ -189,7 +193,7 @@ def make_router(templates, get_conn, today_local):
             try:
                 rm.save_form(conn, res["id"], f"guest:{res['ref_code']}", pax=pax, special_request=special, wanted=wanted, times=times, today=today_local())
             except rm.MealError as e:
-                return _form_page(request, conn, res["id"], base=f"/room/t/{quote(token)}/meals", token=token, err=str(e), status_code=400)
+                return _form_page(request, conn, res["id"], base=f"/room/t/{quote(token)}/meals", token=token, err=str(e), status_code=400, draft=f)
         finally:
             conn.close()
         return RedirectResponse(f"/room/t/{quote(token)}/meals?saved=1", status_code=303)

@@ -181,7 +181,9 @@ def test_a_standby_card_offers_confirm_and_the_route_releases_the_held_booking(a
     # a reason is required, and nothing changes without one
     resp = admin.post(f"/rooms/{sb['id']}/decide", data={"action": "confirm_standby", "note": ""}, follow_redirects=True)
     assert "reason" in resp.text and rooms.get_reservation(conn, sb["id"])["status"] == "requested"
-    resp = admin.post(f"/rooms/{sb['id']}/decide", data={"action": "confirm_standby", "note": "Emergency briefing"},
+    assert f'name="reviewed" value="{held["id"]}"' in page
+    resp = admin.post(f"/rooms/{sb['id']}/decide",
+                      data={"action": "confirm_standby", "note": "Emergency briefing", "reviewed": held["id"]},
                       follow_redirects=True)
     assert "Confirmed" in resp.text
     assert rooms.get_reservation(conn, sb["id"])["status"] == "approved"

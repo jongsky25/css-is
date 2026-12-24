@@ -3,6 +3,7 @@
   <summary>How do I know my request went through?</summary>
   <p>Meal requests are not approved. The Administrative Section orders the meals and records delivery, so the status of each
     meal is the answer:</p>
+  {% if include_room_help %}<p>For conference room bookings, the room must be approved before meals can be ordered. The room form calls an ordered meal “Requested”.</p>{% endif %}
   <ul>
     <li><strong>Awaiting order</strong> — your request was received and has not been ordered yet.</li>
     <li><strong>Ordered</strong> — the Administrative Section has placed the order with the supplier. This is your confirmation.</li>

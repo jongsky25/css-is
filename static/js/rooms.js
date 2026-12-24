@@ -10,7 +10,7 @@
       toEl = document.getElementById('rm-to'), summary = document.getElementById('rm-summary'),
       clash = document.getElementById('rm-clash');
   var cells = Array.prototype.slice.call(wrap.querySelectorAll('button.rm-cell'));
-  var anchor = null, dragging = false, moved = false, sel = null;   // sel = {day, a, b} row indexes
+  var anchor = null, dragDay = '', dragging = false, moved = false, sel = null;   // sel = {day, a, b} row indexes
 
   var panel = document.getElementById('rm-panel'), openButton = document.getElementById('rm-open');
   var panelOpen = false, opener = null, releaseFocus = null;
@@ -18,6 +18,15 @@
   var availability = null, checkedDay = '', checkSequence = 0, checking = false;
   var checkController = null, checkFailed = false;
   var standby = form.querySelector('input[name="standby"]');
+
+  var alternative = document.getElementById('rm-alternative');
+  var repeat = document.getElementById('rm-repeat');
+  var mealHint = document.getElementById('rm-meal-hint'), defaultMealHint = mealHint.textContent;
+  function syncRepeat() {
+    form.querySelector('.rm-repeat').classList.toggle('repeating', !!repeat.value);
+  }
+  repeat.addEventListener('change', syncRepeat);
+  syncRepeat();
 
   function syncPanel(active) {
     var modal = sheet.matches && panelOpen;
@@ -45,9 +54,21 @@
   function open(on, trigger) {
     if (on && !panelOpen) opener = trigger || document.activeElement;
     panelOpen = on; syncPanel();
-    if (on) { initialControl().focus({preventScroll:true}); checkDay(false); }
+    if (on) panel.scrollTop = 0;
+    if (on && (sheet.matches || document.getElementById('rm-form-error'))) {
+      initialControl().focus({preventScroll:true});
+      checkDay(false);
+    }
   }
-  openButton.addEventListener('click', function () { open(true, openButton); });
+  openButton.addEventListener('click', function () {
+    var active = wrap.querySelector('.rm-daystrip [aria-current]');
+    open(true, openButton);
+    if (active && active.offsetWidth && !dayEl.value && active.dataset.day >= dayEl.min) {
+      dayEl.value = active.dataset.day;
+      dayEl.dispatchEvent(new Event('input', {bubbles:true}));
+      fromForm();
+    }
+  });
   document.getElementById('rm-close').addEventListener('click', function () { open(false); });
   document.getElementById('rm-check').addEventListener('click', function () { checkDay(true); });
   document.addEventListener('keydown', function (event) {
@@ -104,12 +125,45 @@
     var x = new Date(d + 'T00:00:00');
     return x.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' });
   }
+  // Only suggest consecutive free slots on the checked day. Prefer the later
+  // start in a tie and never treat a pending request as an empty slot.
+  function offerFreeTime(lo, hi) {
+    var free = new Set(availability.hours.filter(function (h) { return h.state === 'free'; })
+      .map(function (h) { return String(h.id); }));
+    var best = -1, span = hi - lo;
+    for (var start = 0; start + span < fromEl.length; start++) {
+      var end = start + span;
+      if (best >= 0 && Math.abs(start - lo) > Math.abs(best - lo)) continue;
+      var i = start;
+      while (i <= end && free.has(fromEl.options[i].value) &&
+             (i === start || toEl.options[i - 1].dataset.time === fromEl.options[i].dataset.time)) i++;
+      if (i > end) best = start;
+    }
+    if (best < 0) return;
+    alternative.textContent = 'Try ' + fromEl.options[best].textContent + ' – ' + toEl.options[best + span].textContent;
+    alternative.hidden = false;
+    alternative.onclick = function () {
+      fromEl.selectedIndex = best;
+      toEl.selectedIndex = best + span;
+      fromForm();
+      fromEl.focus();
+    };
+  }
+
   function describe() {
     var lo = Math.min(fromEl.selectedIndex, toEl.selectedIndex);
     var hi = Math.max(fromEl.selectedIndex, toEl.selectedIndex);
     var first = fromEl.options[lo], last = toEl.options[hi];
+    alternative.hidden = true;
+    alternative.onclick = null;
+    var cutoff = new Date(dayEl.value + 'T00:00:00');
+    cutoff.setDate(cutoff.getDate() - Number(wrap.dataset.mealLead));
+    var late = cutoff < new Date(dayEl.min + 'T00:00:00');
+    mealHint.textContent = !dayEl.value ? defaultMealHint : late ? 'Too late for meals on this date. Choose a later date or leave meals off.' :
+      'Request by ' + cutoff.toLocaleDateString(undefined, {weekday:'short', month:'short', day:'numeric'}) + '.';
+    mealHint.classList.toggle('late', late);
     summary.textContent = dayEl.value && first && last ? label(dayEl.value) + ' · ' +
-      first.textContent + ' – ' + last.textContent : 'Pick a date and hours. Sending a request does not reserve them.';
+      first.textContent + ' – ' + last.textContent : 'Pick a start time on the board or enter a date below.';
     clash.className = 'rm-clash';
     if (!dayEl.value) {clash.textContent = ''; return;}
     if (checking) {clash.textContent = 'Checking availability for this date…'; return;}
@@ -128,18 +182,24 @@
     }
     var taken = hours.some(function (h) {return h.state === 'booked' || h.state === 'closed';});
     var others = hours.some(function (h) {return h.state === 'requested';});
-    if (standby && standby.checked) {
+    if (taken && standby && standby.checked) {
       clash.textContent = 'Standby only — no hours are reserved. The Administrative Section must confirm it; any room closure must be reopened first.'; return;
     }
     if (taken) {
       clash.className = 'rm-clash bad';
-      clash.textContent = 'Some selected hours are booked or unavailable. Choose other hours, or select standby to ask the Administrative Section.';
+      clash.textContent = 'Some hours are booked or unavailable. Change the time or choose standby.';
+      offerFreeTime(lo, hi);
       var encode = document.querySelector('.rm-encode');
       if (encode) encode.open = true;
       return;
     }
-    clash.textContent = others ? 'Requests are waiting for some of these hours. You can still request; the room is not reserved until approval.' :
-      'Free to request — not reserved. The Administrative Section must approve your request.';
+    if (others) {
+      clash.textContent = 'A request is pending for these hours. You can still apply.';
+      offerFreeTime(lo, hi);
+    } else {
+      clash.className = 'rm-clash available';
+      clash.textContent = 'Free to request · Approval required';
+    }
   }
   function apply(day, a, b, openPanel) {
     sel = { day: day, a: a, b: b };
@@ -156,23 +216,33 @@
     else sel = null;
     paint(); describe(); checkDay(false);
   }
-  [dayEl, fromEl, toEl].forEach(function (el) { el.addEventListener('change', fromForm); });
+  dayEl.addEventListener('change', fromForm);
+  // Moving either end past the other selects a single hour, rather than
+  // displaying a reversed range that would be expanded at submission.
+  fromEl.addEventListener('change', function () {
+    if (fromEl.selectedIndex > toEl.selectedIndex) toEl.selectedIndex = fromEl.selectedIndex;
+    fromForm();
+  });
+  toEl.addEventListener('change', function () {
+    if (toEl.selectedIndex < fromEl.selectedIndex) fromEl.selectedIndex = toEl.selectedIndex;
+    fromForm();
+  });
 
   cells.forEach(function (c) {
     c.addEventListener('pointerdown', function (e) {
       if (e.pointerType === 'touch') return;
-      dragging = true; moved = false; anchor = +c.dataset.row;
+      dragging = true; moved = false; anchor = +c.dataset.row; dragDay = c.dataset.day;
     });
     c.addEventListener('pointerenter', function () {
-      if (!dragging || !sel && anchor === null) return;
+      if (!dragging) return;
       var row = +c.dataset.row, day = c.dataset.day;
-      if (day !== (sel ? sel.day : day) || row === anchor && !moved) return;
+      if (day !== dragDay || row === anchor && !moved) return;
       if (rangeFree(day, anchor, row)) { moved = true; apply(day, anchor, row, false); }
     });
     c.addEventListener('click', function (e) {
       var day = c.dataset.day, row = +c.dataset.row;
       if (moved) { moved = false; open(true, c); return; }
-      if (sel && sel.day === day && sel.a === sel.b && sel.a !== row && rangeFree(day, sel.a, row)) apply(day, sel.a, row, true);
+      if (!sheet.matches && sel && sel.day === day && sel.a === sel.b && sel.a !== row && rangeFree(day, sel.a, row)) apply(day, sel.a, row, true);
       else if (e.shiftKey && sel && sel.day === day && rangeFree(day, sel.a, row)) apply(day, sel.a, row, true);
       else apply(day, row, row, true);
     });
@@ -183,10 +253,18 @@
       var di = days.indexOf(c.dataset.day) + d[1], row = +c.dataset.row + d[0], next;
       if (di < 0 || di >= days.length) return;
       next = byRow(days[di], row); if (!next) return;
+      if (!next.offsetWidth) return;
       e.preventDefault(); next.focus();
     });
   });
-  document.addEventListener('pointerup', function () { dragging = false; });
+  document.addEventListener('pointerup', function () {
+    if (dragging && moved) {
+      open(true, byRow(dragDay, anchor));
+      setTimeout(function () { moved = false; }, 0);
+    }
+    dragging = false;
+  });
+  document.addEventListener('pointercancel', function () { dragging = moved = false; });
 
   // Quick picks: Morning / Afternoon / Whole day set From and Until by time.
   Array.prototype.forEach.call(wrap.querySelectorAll('.rm-quick button'), function (b) {
@@ -204,7 +282,7 @@
     a.addEventListener('click', function (e) {
       e.preventDefault();
       var day = a.dataset.day;
-      Array.prototype.forEach.call(wrap.querySelectorAll('th[data-day], td[data-day], .rm-daystrip a'), function (el) {
+      Array.prototype.forEach.call(wrap.querySelectorAll('th[data-day], td[data-day], .rm-daystrip a, .rm-closed-note'), function (el) {
         if (el.closest('.rm-week2')) return;
         el.classList.toggle('is-active-day', el.dataset.day === day);
         if (el.matches('.rm-daystrip a')) {
