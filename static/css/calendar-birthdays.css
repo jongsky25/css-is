@@ -1,0 +1,79 @@
+/* Monthly birthday list */
+.birthdays { max-width:80rem; margin:auto; overflow-wrap:anywhere; }
+.birthdays a, .bd-actions button, .bd-month summary {
+  display:inline-flex; align-items:center; justify-content:center; gap:.4rem; min-height:44px;
+  font-weight:650; text-decoration:none; cursor:pointer; border-radius:var(--r2);
+}
+.birthdays a:hover { text-decoration:underline; }
+.bd-actions, .bd-heading, .bd-controls, .bd-highlight {
+  display:flex; align-items:center; justify-content:space-between; gap:var(--s3);
+}
+.bd-actions button, .bd-month > a, .bd-month summary, .bd-order {
+  border:1px solid var(--line-strong); background:var(--surface); color:var(--ink);
+}
+.bd-actions button { padding:0 var(--s4); }
+.bd-actions button:hover, .bd-month > a:hover, .bd-month summary:hover { background:var(--accent-bg); }
+.bd-heading { margin:var(--s3) 0; flex-wrap:wrap; justify-content:start; color:var(--soft); }
+.bd-heading h1 { margin:0; font-size:1.65rem; color:var(--ink); }
+.bd-paper { display:none; }
+.bd-controls { flex-wrap:wrap; align-items:flex-start; margin-bottom:var(--s4); }
+.bd-month { display:grid; grid-template-columns:44px minmax(0,1fr) 44px; gap:var(--s2); width:min(100%,20rem); }
+.bd-month summary { display:flex; text-align:center; list-style:none; }
+.bd-month summary::-webkit-details-marker { display:none; }
+.bd-month svg { fill:none; stroke:currentColor; stroke-width:2; flex:none; }
+.bd-month details[open] svg { transform:rotate(180deg); }
+.bd-choices {
+  margin:var(--s2) calc(-44px - var(--s2)) 0; display:grid; grid-template-columns:repeat(4,1fr);
+  padding:var(--s1); border-radius:var(--r2); background:var(--surface); border:1px solid var(--line);
+}
+.bd-order { display:flex; border-radius:var(--r2); padding:3px; margin-left:auto; }
+.bd-order a { flex:1 0 auto; padding:0 var(--s4); color:var(--ink-soft); border-radius:var(--r1); }
+.birthdays [aria-current] { background:var(--accent); color:var(--on-accent); }
+.bd-highlight {
+  padding:var(--s2) var(--s4); margin-bottom:var(--s4); border-radius:var(--r3);
+  color:var(--accent-ink); background:var(--accent-bg); font-size:.9rem; font-weight:600;
+}
+.bd-highlight strong { display:block; font-size:1.35rem; }
+.bd-cake { width:min(33%,7rem); flex:none; }
+.bd-groups { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,16rem),1fr)); align-items:start; gap:var(--s4); }
+.bd-card, .bd-empty { border:1px solid var(--line); border-radius:var(--r3); background:var(--surface); box-shadow:var(--shadow); }
+.bd-card { padding:0 var(--s4); }
+.bd-card h2 {
+  display:flex; align-items:center; justify-content:space-between; gap:var(--s2); border-bottom:1px solid var(--line);
+  margin:0; padding:var(--s3) 0; font-size:1rem;
+}
+.bd-card h2 span, .bd-today { padding:.12rem .5rem; border-radius:var(--rpill); font-weight:700; font-size:var(--fs-sm); }
+.bd-card h2 span { background:var(--surface-3); color:var(--ink-soft); }
+.bd-card ul { padding:0; list-style:none; margin:0; }
+.bd-card li { display:flex; align-items:baseline; gap:var(--s2); padding:calc(.6rem * var(--dsf)) 0; }
+.bd-card li + li { border-top:1px solid var(--line); }
+.bd-card time { flex:0 0 4rem; color:var(--soft); font-size:.9rem; font-variant-numeric:tabular-nums; }
+.bd-person { display:flex; align-items:center; gap:.25rem .5rem; flex-wrap:wrap; flex:1; }
+.bd-today { background:var(--accent-bg); color:var(--accent-ink); }
+.bd-unit { margin-left:auto; flex-basis:48%; color:var(--soft); font-size:.9rem; }
+.bd-empty { text-align:center; padding:var(--s6) var(--s4); }
+.bd-empty h2 { margin:var(--s3) 0; }
+.bd-note { color:var(--soft); font-size:.88rem; margin:var(--s4) 0 var(--s6); }
+@media screen and (min-width:62rem) {
+  .bd-bar { display:flex; align-items:baseline; gap:var(--s6); margin:var(--s3) 0 var(--s4); }
+  .bd-heading, .bd-controls { margin:0; }
+  .bd-controls { flex:1; justify-content:start; align-items:baseline; }
+  .bd-month { align-items:start; }
+}
+@media screen and (max-width:44rem) {
+  .bd-month, .bd-order { width:100%; }
+  .bd-order a { flex:1; padding:0 var(--s1); }
+  .bd-unit { flex-basis:100%; }
+}
+@media print {
+  body > :not(main), main > :not(.birthdays), .bd-actions, .bd-controls, .bd-highlight, .bd-cake, .bd-empty a { display:none !important; }
+  .bd-paper { display:inline; }
+  .birthdays, .birthdays * { background:white !important; color:black !important; box-shadow:none; border-color:#aaa; }
+  .bd-heading { justify-content:space-between; }
+  .bd-heading h1 { font-size:16pt; }
+  .bd-groups { display:block; columns:2; }
+  .bd-card { margin-bottom:1rem; break-inside:avoid; }
+  .bd-card li { break-inside:avoid; padding:4pt 0; }
+  .bd-card h2 { break-after:avoid; padding:6pt 0; }
+  .bd-today { border:1px solid; }
+}
