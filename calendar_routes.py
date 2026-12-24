@@ -749,7 +749,7 @@ def make_router(templates, get_conn, today_local, *, can_manage_event=None, noti
 
     def _back_to_me(msg="", err=""):
         q = (f"msg={quote(msg)}" if msg else f"err={quote(err)}")
-        return RedirectResponse(f"/me?{q}#calendar-feed", status_code=303)
+        return RedirectResponse(f"/me?{q}&panel=calendar-feed#calendar-feed", status_code=303)
 
     @router.post("/me/calendar-feed/reset")
     def me_feed_reset(request: Request):
@@ -761,7 +761,8 @@ def make_router(templates, get_conn, today_local, *, can_manage_event=None, noti
                      target_id=request.state.user["id"], summary="created a new calendar feed link" if had else "created a calendar feed link")
         finally:
             conn.close()
-        return _back_to_me("Your calendar link is ready. Any older link no longer works.")
+        return _back_to_me("Link replaced. Subscribe again with the new link." if had else
+                           "Link created. Add it to your calendar app to subscribe.")
 
     @router.post("/me/calendar-feed/off")
     def me_feed_off(request: Request):
@@ -788,7 +789,7 @@ def make_router(templates, get_conn, today_local, *, can_manage_event=None, noti
                 return _back_to_me(err=str(ex))
         finally:
             conn.close()
-        return _back_to_me("Saved. Your calendar app picks the change up the next time it refreshes.")
+        return _back_to_me("Settings saved. Your calendar app will use them on its next refresh.")
 
     @router.get("/calendar/updates", response_class=HTMLResponse)
     def calendar_updates(request: Request):
