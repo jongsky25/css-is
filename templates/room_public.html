@@ -1,103 +1,180 @@
 {% extends "public_layout.html" %}
 {% block title %}Request the conference room — Office Connect{% endblock %}
-{% block head %}<link rel="stylesheet" href="/static/css/rooms.css?v=7.86">{% endblock %}
-
+{% block head %}
+<link rel="stylesheet" href="/static/css/room-public.css?v={{ APP_VERSION }}">
+<script src="/static/js/room_public.js?v={{ APP_VERSION }}" defer></script>
+{% endblock %}
+{% block public_brand %}
+<div class="gr-brand"><span class="equity-mark sm" aria-hidden="true"></span> Office·Connect</div>
+{% endblock %}
 {% block content %}
-<div class="pub-card rp-card">
-  <div class="rp-brand">CSS<span>·</span>IS</div>
-  <h1>Request the conference room</h1>
-  <p class="muted">Pick a day, choose your hours and tell us about your meeting. The Administrative Section will decide and
-    email you. Same-day room requests are welcome when available. Meals require at least 2 calendar days’ notice. Earliest room request: <strong>{{ earliest.strftime('%a') }} {{ earliest.day }} {{ earliest.strftime('%b') }}</strong>.</p>
-
-  {% if sent %}<div class="flash ok" role="status">✓ Request received. We'll be in touch.</div>{% endif %}
-  {% if error %}<div class="flash err" role="alert">✕ {{ error }}</div>{% endif %}
-
-  <h2 class="rp-step"><span>1</span> Pick a day</h2>
+{% set choosing = not picked or not picked.open %}
+{% set posting = not choosing or carry %}
+{% macro day_choices(group) %}
+  <div class="gr-days">
+    {% for d in group %}
+      {% set label %}
+        <strong>{{ d.label }}</strong>
+        <span>{% if d.day == today %}Today · {% endif %}{% if d.open %}{{ d.open }} hour{{ 's' if d.open != 1 }} open{% else %}No hours open{% endif %}</span>
+      {% endset %}
+      {% if not d.open or d == picked %}
+        <div class="gr-day gr-off"{% if d == picked %} aria-current="date"{% endif %}>{{ label }}</div>
+      {% elif posting %}
+        <button type="submit" class="gr-day" name="change_day" value="{{ d.day }}" formnovalidate>{{ label }}</button>
+      {% else %}
+        <a class="gr-day" href="/room?date={{ d.day }}">{{ label }}</a>
+      {% endif %}
+    {% endfor %}
+  </div>
+{% endmacro %}
+{% macro calendar() %}
   {% if days %}
-  <nav class="rp-days" aria-label="Days you can request">
-    {% for d in soon %}
-    <a href="/room?date={{ d.day }}" class="{{ 'on' if picked and picked.day == d.day }} {{ 'full' if not d.open }}"
-       {% if picked and picked.day == d.day %}aria-current="date"{% endif %}>
-      <strong>{{ d.label }}</strong><small>{{ d.open ~ ' of ' ~ d.of ~ ' hours open' if d.open else 'fully booked' }}</small></a>
-    {% endfor %}
-  </nav>
-  {% if later %}
-  <details class="rp-more"><summary>Later days</summary>
-    <nav class="rp-days" aria-label="Later days">
-      {% for d in later %}
-      <a href="/room?date={{ d.day }}" class="{{ 'on' if picked and picked.day == d.day }} {{ 'full' if not d.open }}"><strong>{{ d.label }}</strong><small>{{ d.open ~ ' open' if d.open else 'full' }}</small></a>
+    {{ day_choices(soon) }}
+    {% if later %}
+      <details class="gr-later">
+        <summary>Later dates</summary>
+        {% for month, group in later.items() %}
+          <h3>{{ month }}</h3>
+          {{ day_choices(group) }}
+        {% endfor %}
+      </details>
+    {% endif %}
+  {% else %}<p>No days are open right now. Contact the Administrative Section.</p>{% endif %}
+{% endmacro %}
+{% macro invalid(name) %}{% if field == name %} aria-invalid="true" aria-describedby="gr-error" autofocus{% endif %}{% endmacro %}
+{% macro problem(name) %}
+  {% if error and field == name %}<p class="gr-error" role="alert" id="gr-error">{{ error }}</p>{% endif %}
+{% endmacro %}
+<div class="gr-page">
+  <h1>Request the conference room</h1>
+  {% if sent %}<div class="flash ok" role="status">Request received. We’ll be in touch.</div>{% endif %}
+  {% if error and (not field or choosing) %}<div class="flash err" role="alert">{{ error }}</div>{% endif %}
+  {% if posting %}<form method="post" action="/room" id="rp-form">
+    {# Enter in a text field should submit the request, never the first change-day button. #}
+    {% if not choosing %}<input type="submit" hidden>{% endif %}
+    <div class="gr-trap" aria-hidden="true"><label>Leave this empty <input name="website" tabindex="-1" autocomplete="off"></label></div>
+  {% endif %}
+  {% if choosing %}
+    {% if carry %}
+      {% for key in ('name','org','email','phone','title','purpose','modality','attendees','meals','consent') %}
+        {% if f.get(key) %}<input type="hidden" name="{{ key }}" value="{{ f[key] }}">{% endif %}
       {% endfor %}
-    </nav>
-  </details>
-  {% endif %}
-  {% else %}<p class="muted">No days are open for requests right now. Please call the Administrative Section.</p>{% endif %}
-
-  {% if picked %}
-  <h2 class="rp-step"><span>2</span> {{ avail.label }}</h2>
-  <ul class="rp-hours" aria-label="Hours that day">
-    {% for h in avail.hours %}
-    <li class="st-{{ h.state }}"><b>{{ h.start }}</b>
-      <span>{% if h.state == 'free' %}✓ Free{% elif h.state == 'requested' %}○ Others asked (you can still ask){% elif h.state == 'booked' %}● Booked{% else %}✕ Closed{% endif %}</span></li>
-    {% endfor %}
-  </ul>
-
-  <form method="post" action="/room" id="rp-form" class="rp-form">
+    {% endif %}
+    {% if picked %}
+      <div class="gr-unavailable" role="status"><strong>{{ avail.label }}</strong>
+        <p>No hours are open on this day. Choose another date below.</p>
+      </div>
+    {% else %}
+      <p class="gr-intro">No sign-in needed. The Administrative Section reviews each request.</p>
+    {% endif %}
+    <section class="gr-card">
+      <h2>Pick a day</h2>
+      <p class="gr-help">Check today’s availability or plan up to {{ horizon }} days ahead.</p>
+      {{ calendar() }}
+    </section>
+    <p class="gr-note">Need meals? Request them at least {{ meal_days }} calendar days ahead.</p>
+  {% else %}
     <input type="hidden" name="day" value="{{ picked.day }}">
-    <div class="rm-times">
-      <div class="field"><label for="rp-from">From</label>
-        <select id="rp-from" name="from_slot" required>
-          {% for s in slots %}<option value="{{ s.id }}" data-time="{{ s.start_time }}" {{ 'selected' if f.from_slot|string == s.id|string }}>{{ room_hour(s.start_time) }}</option>{% endfor %}
-        </select></div>
-      <div class="field"><label for="rp-to">Until</label>
-        <select id="rp-to" name="to_slot" required>
-          {% for s in slots %}<option value="{{ s.id }}" data-time="{{ s.end_time }}" {{ 'selected' if f.to_slot|string == s.id|string }}>{{ room_hour(s.end_time) }}</option>{% endfor %}
-        </select></div>
+    <div class="gr-layout">
+      <section class="gr-card gr-time">
+        <h2>{{ avail.label }}</h2>
+        <details class="gr-change">
+          <summary>Change day</summary>
+          <p class="gr-help">Pick new hours after switching. Your meeting and contact details stay here.</p>
+          {{ calendar() }}
+        </details>
+        {% if changed %}<p class="gr-help" role="status">Day changed. Choose your hours below.{% if meal_notice and f.meals %} Meals were removed because this date is too soon.{% endif %}</p>{% endif %}
+        <ul class="gr-periods" aria-label="Room availability">
+          {% for p in periods %}
+          <li><strong>{{ room_hour(p.start) }} – {{ room_hour(p.end) }}</strong>
+            <span class="gr-{{ p.state }}">{{ {'free':'Free','requested':'Requested','booked':'Booked','closed':'Closed'}[p.state] }}</span>
+          </li>
+          {% endfor %}
+        </ul>
+        {% if periods|selectattr('state','equalto','requested')|list %}
+          <p class="gr-help">You can still ask for hours marked “Requested”.</p>
+        {% endif %}
+        <div class="gr-times">
+          {% for name, label, key, clock in [('from','From','from_slot','start_time'), ('to','Until','to_slot','end_time')] %}
+          <div>
+            <label for="rp-{{ name }}">{{ label }}</label>
+            <select id="rp-{{ name }}" name="{{ key }}" required{{ invalid(name) }}>
+              <option value="">{{ 'Start' if name == 'from' else 'End' }}</option>
+              {% for s in slots %}
+              <option value="{{ s.id }}" data-time="{{ s[clock] }}" data-state="{{ s.state }}"
+                {% if s.state in ('booked','closed') %}disabled{% elif f.get(key)|string == s.id|string %}selected{% endif %}>{{ room_hour(s[clock]) }}{% if s.state in ('booked','closed') %} · {{ s.state|capitalize }}{% endif %}</option>
+              {% endfor %}
+            </select>
+          </div>
+          {% endfor %}
+        </div>
+        {{ problem('from') }}{{ problem('to') }}
+        <div class="gr-quick" hidden>
+          <button type="button" data-from="07:00" data-to="12:00">Morning</button>
+          <button type="button" data-from="13:00" data-to="17:00">Afternoon</button>
+          <button type="button" data-from="07:00" data-to="19:00">Whole day</button>
+        </div>
+        <p class="gr-selection" role="status"></p>
+      </section>
+      <div class="gr-details">
+        <section class="gr-card">
+          <h2>Meeting details</h2>
+          <label for="rp-title">Meeting title</label>
+          <input id="rp-title" name="title" type="text" value="{{ f.title }}" maxlength="200" required{{ invalid('title') }}>
+          {{ problem('title') }}
+          <label for="rp-purpose">Purpose <span>(optional)</span></label>
+          <textarea id="rp-purpose" name="purpose" rows="2" maxlength="600">{{ f.purpose }}</textarea>
+          <label for="rp-att">Number of people <span>(optional)</span></label>
+          <input id="rp-att" name="attendees" type="number" min="1" max="500" inputmode="numeric" value="{{ f.attendees }}"{{ invalid('attendees') }}>
+          {{ problem('attendees') }}
+          <fieldset>
+            <legend>Meeting format</legend>
+            <div class="gr-modes">
+              {% for k, lab in room_modalities.items() %}
+                <label><input type="radio" name="modality" value="{{ k }}" {% if f.modality == k %}checked{% endif %}>{{ lab }}</label>
+              {% endfor %}
+            </div>
+          </fieldset>
+          {% if meal_notice %}
+            <p class="gr-note">Meals are unavailable for this date. Request them at least {{ meal_days }} calendar days ahead.</p>
+          {% else %}
+            <label class="gr-check"><input type="checkbox" name="meals" value="1" {% if f.meals %}checked{% endif %}>Request meals</label>
+            <p class="gr-help">The meal form will be available after approval.</p>
+          {% endif %}
+        </section>
+        <section class="gr-card">
+          <h2>Contact details</h2>
+          <label for="rp-name">Your name</label>
+          <input id="rp-name" name="name" type="text" value="{{ f.name }}" maxlength="120" autocomplete="name" required{{ invalid('name') }}>
+          {{ problem('name') }}
+          <label for="rp-org">Organization <span>(optional)</span></label>
+          <input id="rp-org" name="org" type="text" value="{{ f.org }}" maxlength="120" autocomplete="organization">
+          <fieldset>
+            <legend>Email or phone</legend>
+            <p class="gr-help">Provide at least one. Add an email to receive a tracking link.</p>
+            <label for="rp-email">Email</label>
+            <input id="rp-email" name="email" type="email" value="{{ f.email }}" maxlength="160" autocomplete="email"{{ invalid('email') }}>
+            {{ problem('email') }}
+            <label for="rp-phone">Phone</label>
+            <input id="rp-phone" name="phone" type="tel" value="{{ f.phone }}" maxlength="40" autocomplete="tel"{{ invalid('phone') }}>
+            {{ problem('phone') }}
+          </fieldset>
+          <label class="gr-check"><input type="checkbox" name="consent" value="1" required {% if f.consent %}checked{% endif %}{{ invalid('consent') }}>
+            I agree that the Administrative Section may keep these details to handle this request.</label>
+          {{ problem('consent') }}
+          <p class="gr-help">Under the Data Privacy Act (RA 10173), your name, email and phone are removed 12 months after the meeting date.</p>
+        </section>
+        <div class="gr-card gr-send">
+          <strong>{{ avail.label }}</strong>
+          <a href="#rp-from" class="gr-review">Check hours</a>
+          <p class="gr-help">The room is reserved only after the Administrative Section approves your request.</p>
+          <button class="btn block" type="submit">Send my request</button>
+        </div>
+      </div>
     </div>
-    <div class="rm-quick" aria-label="Quick picks">
-      <button type="button" class="btn ghost small" data-from="07:00" data-to="12:00">Morning</button>
-      <button type="button" class="btn ghost small" data-from="13:00" data-to="17:00">Afternoon</button>
-      <button type="button" class="btn ghost small" data-from="07:00" data-to="19:00">Whole day</button>
-    </div>
-
-    <h2 class="rp-step"><span>3</span> About your meeting</h2>
-    <div class="field"><label for="rp-title">Meeting title</label>
-      <input id="rp-title" name="title" value="{{ f.title }}" maxlength="200" required></div>
-    <div class="field"><label for="rp-purpose">Purpose <span class="opt">(optional)</span></label>
-      <textarea id="rp-purpose" name="purpose" rows="2" maxlength="600">{{ f.purpose }}</textarea></div>
-    <div class="field"><label for="rp-att">How many people? <span class="opt">(optional)</span></label>
-      <input id="rp-att" name="attendees" type="number" min="1" max="500" inputmode="numeric" value="{{ f.attendees }}"></div>
-    <fieldset class="field rm-modality"><legend>How will it be held?</legend>
-      {% for k, lab in room_modalities.items() %}<label><input type="radio" name="modality" value="{{ k }}" {{ 'checked' if (f.modality or 'f2f') == k }}> {{ lab }}</label>{% endfor %}
-    </fieldset>
-    <label class="rm-meals"><input type="checkbox" name="meals" value="1" {{ 'checked' if f.meals }}> Will meals be requested? (At least 2 calendar days before the activity.)
-      <small>We prepare the meal form for you once the request is approved.</small></label>
-
-    <h2 class="rp-step"><span>4</span> Who are you?</h2>
-    <div class="field"><label for="rp-name">Your name</label>
-      <input id="rp-name" name="name" value="{{ f.name }}" maxlength="120" autocomplete="name" required></div>
-    <div class="field"><label for="rp-org">Organization <span class="opt">(optional)</span></label>
-      <input id="rp-org" name="org" value="{{ f.org }}" maxlength="120" autocomplete="organization"></div>
-    <div class="field"><label for="rp-email">Email</label>
-      <input id="rp-email" name="email" type="email" value="{{ f.email }}" maxlength="160" autocomplete="email" inputmode="email">
-      <div class="help">We email your reference and a link to track or withdraw your request.</div></div>
-    <div class="field"><label for="rp-phone">Phone <span class="opt">(optional if you gave an email)</span></label>
-      <input id="rp-phone" name="phone" type="tel" value="{{ f.phone }}" maxlength="40" autocomplete="tel" inputmode="tel"></div>
-
-    {# A field only a script fills in. Hidden from people and screen readers; if it has text, the request is dropped. #}
-    <div class="rp-hp" aria-hidden="true"><label>Leave this empty <input name="website" tabindex="-1" autocomplete="off"></label></div>
-
-    <label class="rm-meals"><input type="checkbox" name="consent" value="1" required {{ 'checked' if f.consent }}>
-      I agree that the Administrative Section may keep these details to handle this request.
-      <small>Under the Data Privacy Act (RA 10173). Your name, email and phone are removed 12 months after the meeting date.</small></label>
-
-    <button class="btn block" type="submit">Send my request</button>
-  </form>
-  {% elif days %}
-  <p class="muted rp-prompt">Choose a day above to see its hours and send your request.</p>
   {% endif %}
-
-  <p class="rp-foot muted">Already sent a request? Open the link in the email we sent you to see its status or withdraw it.</p>
+  {% if posting %}</form>{% endif %}
+  <p class="gr-note">Already sent a request? Use the tracking page you saved or the link in your email.</p>
 </div>
-<script src="/static/js/room_public.js?v=20261009a" defer></script>
 {% endblock %}
 {% block foot %}{% endblock %}

@@ -1,4 +1,5 @@
 from contextlib import closing
+import re
 
 from playwright.sync_api import expect, sync_playwright
 import pytest
@@ -82,6 +83,10 @@ def test_painted_turtle_owner(baseline_server, app_mod):
             cap = pet.locator('[data-anchor=head]:has([data-equipment=small_cap])')
             collar = pet.locator('[data-anchor=neck]:has([data-equipment=scarf])')
             play = pet.locator(".av-play-btn")
+            # The turn lasts under a second, so on a slow runner it can end before its art has loaded.
+            # The first press loads the art, and the first drawing sets the transform.
+            play.press("ArrowLeft")
+            expect(pet.locator(".turtle-mature")).to_have_attribute("transform", re.compile("translate"))
             play.press("ArrowLeft")
             expect(art).to_be_visible()
             expect(pet.locator(".turtle-mature")).to_have_attribute("transform", "translate(120 0) scale(-1 1)")

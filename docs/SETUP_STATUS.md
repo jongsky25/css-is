@@ -118,6 +118,79 @@ Next, try one automatic and one called rally with four people on phones.
 Check whether everyone understands the switch before the opponent hits.
 No physical-device acceptance, shared preview or production release yet.
 
+## Office Search wording and preview bundle — December 23, 2026
+
+[PR #990](https://github.com/jongsky25/css-is/pull/990) on
+`feat/search-review-recovery` recognizes more English, Filipino and
+Taglish requests. Unknown words still prevent a shortcut. The runtime
+bundle now includes `search_lookups.py`, which was missing in preview
+and import checks. All 18 setup and preview checks and four bundle tests
+passed locally.
+
+In the [known-query retest](../evaluations/search/README.md#retest-of-49-navigation-misses)
+all 49 selected searches ranked first on mobile, desktop and Full results.
+Both 300-query sets scored 293 on each interface. After the targeted
+replays, the latest set reached 295. The older set stayed at 293.
+The initial search suite passed 99 checks. A later deadline change failed
+an ambiguity check. After narrowing it, all 59 checks in the final
+focused run passed, including the replays and restricted records.
+
+Next, check PR validation and use an independent set to measure the
+98% goal. These results used isolated synthetic fixtures and Chromium.
+No physical phone acceptance, merge or deployment in this round.
+
+## Office Search independent evaluation — December 23, 2026
+
+[PR #990](https://github.com/jongsky25/css-is/pull/990) remains open on
+`feat/search-review-recovery`. The [independent comparison](../evaluations/search/README.md#independent-comparison)
+used 300 new synthetic phrases, separate from a 300-case retest. First
+links improved from 79 to 196 on both mobile and desktop and from 81 to 198
+on Full results. The target remains 294. The retest scored 293/300.
+No staff data or AI answer service was used.
+
+Implementation `1230d241` added conversational matching, scoped record
+lookups, spelling suggestions and personal claim deadlines. A follow-up
+at `a895f0bb` restored a supplies shortcut. All 49 follow-up checks
+passed, including permissions, ambiguous requests and calendar boundaries.
+The targeted replay scored 23/24 per interface. The first-run scores
+above include the original regression.
+
+Next, review the remaining wording gaps. Consider labeled suggestions
+for near matches that preserve ownership, date and other qualifiers.
+Use another independent set for the next first-run estimate. Check CI
+before merging. No production release or physical phone test in this round.
+
+## Office Search review and recovery — December 23, 2026
+
+[PR #985](https://github.com/jongsky25/css-is/pull/985) merged as `b15ce301`
+and [deployed 13.16](https://github.com/jongsky25/css-is/actions/runs/51243746800).
+[PR #990](https://github.com/jongsky25/css-is/pull/990) on
+`feat/search-review-recovery` adds dated personal document
+steps, a weekday schedule, spelling tie handling, empty search recovery and
+a category-only download in Admin → UX Insights. The three known misses
+now rank first, including the newly filtered destination for review today.
+
+The [300-query comparison](../evaluations/search/README.md#round-12-with-300-new-queries)
+scored 250/300 on mobile and 251/300 in Full results before the follow-up
+in `36730bc7`. Neither met the 98% goal. This was a seeded synthetic sample.
+Preserve the first attempts separately from regression results. Local
+checks covered phone navigation, permissions, date boundaries, individual
+step deadlines, the half-month schedule boundary and the admin download. The 300 familiar
+requests scored 298/300 after fixes on both interfaces. A desktop Chromium
+Control+K retest matched every mobile first link and target rank. Two
+Linux WebKit checks passed. The old overdue browser journey now uses the
+deadline menu and still checks the legacy return URL and keyboard path.
+
+Closed 16 superseded search drafts while retaining the branches. [PR #934](https://github.com/jongsky25/css-is/pull/934)
+explicitly replaced #929–933. The commits for #938, #940, #942, #944, #946,
+#948, #950, #952, #954, #957 and #958 are in main through
+[PR #963](https://github.com/jongsky25/css-is/pull/963).
+
+Next, verify CI on the current branch and review before any release.
+An independently authored staff sample, a physical phone check and the
+aggregate staff results are outstanding. No staff export was available.
+Use the category counts for a dated version window to prioritize common
+empty searches. Keep individual queries and identifiers out of Git.
 ## Live pickleball phase 3 — December 22, 2026
 
 Branch `review/pickleball-partner-history` at implementation `94b84e07`
@@ -1731,6 +1804,31 @@ Next, review draft CI and try the switch, smash and block on physical
 phones. The shared preview is unchanged. Merging Kitchen Battles
 requires separate authorization.
 
+## UX review 20 — Calendar conference room bookings, December 22, 2026
+
+Review branch `ux/calendar-room-booking` from `079ba9d4`. Implementation
+`69355d1a`. The [phone and desktop comparison](design/calendar-room-booking.pdf)
+uses synthetic bookings and accounts. The page puts the reservation status,
+reference, date and hours together. Members of the Administrative Section
+can follow a pending request to its highlighted row in Approvals. The meal
+deadline uses the existing room service rule. Existing meal forms remain
+available after the deadline. Bookers can expand the withdrawal review
+before confirming. The native form works with JavaScript disabled.
+
+Access rules and redirects to existing calendar items and CSS activities
+are unchanged. Opening your own unlinked booking still creates the meeting
+and takes you to it. The room board opens on the booking week.
+
+157 focused checks passed, including two Chromium journeys. The initial
+deadline assertions also matched the global meal link. The final run checks
+the booking-specific link. A temporary combination with all 17 pending UX
+branches passed 21 booking checks.
+Reviewed 320, 390, 768 and 1366 pixel layouts with light, dark and
+high contrast themes, including larger text. Checked the six-page PDF,
+comparison controls, release note, dependency lock inputs and whitespace.
+No physical phone test, hosted preview, merge or deployment. Next proposed
+feature is the conference room availability board and request panel.
+
 ## Live Clutch — December 19, 2026
 
 [Live Rivalries #911](https://github.com/jongsky25/css-is/pull/911)
@@ -1763,6 +1861,28 @@ and diff checks passed.
 Next, review draft CI and try the 4–4 serve and rematch on physical
 phones. The shared preview is unchanged. Live Clutch awaits separate
 merge authorization.
+
+## UX review 21 — Conference room availability and requests, December 22, 2026
+
+Review branch `ux/room-board` from `079ba9d4`. Implementation `8a04eec2`.
+The [phone and desktop comparison](design/room-board.pdf) uses synthetic
+bookings and accounts. The board counts free hours separately from pending
+requests. The phone view keeps the linked day in view. The request panel
+shows the selected hours, availability and meal deadline. For conflicts
+and pending hours, staff can try a free range of the same length on the
+same day. Only the existing submit actions send a request or booking.
+Approval rules, standby, access to staff booking tools and the visibility
+of meeting titles are unchanged.
+
+118 isolated room and tour checks passed, plus 14 Chromium checks covering
+the narrow grid, suggestions, repeat and meal guidance, conflicts, focus,
+desktop dragging and submission without JavaScript. A temporary local
+combination with the 18 pending UX branches passed 20 checks.
+Reviewed phone, tablet and desktop layouts from 320 to 1680 pixels in
+Chromium, including dark mode and larger high contrast text. Checked the
+six-page PDF, interactive comparison, release note, dependency lock inputs,
+JavaScript syntax and whitespace. No physical phone test, hosted preview,
+merge or deployment. Next proposed feature is Conference room → My reservations.
 
 ## Live Rivalries — December 19, 2026
 
@@ -1981,6 +2101,29 @@ Next, review draft CI and check timing and trail visibility on
 physical phones. The shared preview is unchanged. Team Chemistry
 awaits separate merge authorization.
 
+## UX review 22 — Conference room → My reservations, December 22, 2026
+
+Review branch `ux/room-reservations` from `079ba9d4`. Implementation
+`a99dca45`. The [before and after comparison](design/room-reservations.pdf)
+uses synthetic bookings. Cards group meetings that need a new time, upcoming
+reservations and earlier records. Search appears at four records. History and
+withdrawal reviews open on demand. A series review lists every affected date
+and status. Replacement buttons distinguish immediate booking after displacement
+from a new request for approval. The existing submission routes and rules apply.
+
+The list checks calendar visibility before showing a linked title. It respects
+activity creation permissions and the deadline for starting a meal request,
+while keeping existing meal forms accessible.
+
+123 room and calendar tests and 14 Chromium tests passed. A temporary local
+combination with the other 19 pending UX branches passed 21 checks. The test
+client emitted a Starlette deprecation warning.
+Chromium showed no horizontal overflow in 25 captures at widths from
+320 to 1366 pixels, including dark mode and larger high contrast text. Checked
+the interactive comparison, six-page PDF, release note, dependency lock inputs,
+JavaScript syntax and whitespace. No physical phone test, hosted preview, merge
+or deployment. Next proposed feature is Conference room → Meal request form.
+
 ## Live Doubles — December 19, 2026
 
 [Live Tournaments #901](https://github.com/jongsky25/css-is/pull/901)
@@ -2009,6 +2152,31 @@ contract, JavaScript syntax, ten screenshot links and diff checks passed.
 Next, review draft CI and verify the ready check, shot cues and
 reconnects on physical phones. The shared preview is unchanged.
 Live Doubles awaits separate merge authorization.
+
+## UX review 23 — Conference room → Meal request form, December 22, 2026
+
+Review branch `ux/room-meal-form` from `079ba9d4`. Implementation `349bfaff`.
+The [before and after comparison](design/room-meal-form.pdf) uses synthetic
+bookings and accounts. The staff and guest pages show the meeting, room status
+and meal deadline before the fields. With JavaScript, selected meals reveal
+their delivery times and update the summary by Save. Without JavaScript the
+form shows all times and the server checks the selected ones.
+
+On a validation error, editable forms show the submitted values in that
+response. The PDF and progress checklist still use the saved form. Locked
+requests show the saved quantities, dietary notes, times and meal statuses.
+Access rules, booking approval, supplier ordering and PDF generation are
+unchanged.
+
+91 meal tests and three Chromium tests passed, including keyboard selection,
+error recovery and submission without JavaScript. A local combination with
+the 20 pending UX branches passed 29 checks. The test client emitted a
+Starlette deprecation warning.
+Chromium covered 30 layouts from 320 to 1366 pixels, including dark
+mode and larger high contrast text. Checked the six-page PDF, interactive
+comparison, release note, dependency lock inputs, JavaScript syntax and
+whitespace. No physical phone test, hosted preview, merge or deployment.
+Next proposed feature is Meals → My meal requests, including room bookings.
 
 ## Live Tournaments — December 19, 2026
 
@@ -2044,6 +2212,31 @@ screenshot links and diff checks.
 Next, review draft CI and verify the ready clock, live scores
 and final on physical phones. The shared preview is unchanged.
 Live Tournaments awaits separate merge authorization.
+
+## UX review 24 — Meals → My meal requests, December 22, 2026
+
+Review branch `ux/my-meal-requests` from `73403bc1`. Implementation `cb6f351f`.
+The [phone and desktop comparison](design/my-meal-requests.pdf) uses
+synthetic requests. The personal list combines standalone and room-linked
+meals. Upcoming activities appear first, with each meal’s delivery time,
+order status and date of the last update. Filters work without JavaScript.
+
+Completed requires every selected meal to have a recorded delivery.
+Withdrawn reflects the request or room withdrawal. Other keeps cancelled,
+missed and overdue unresolved requests visible. Upcoming standalone requests
+have a separate withdrawal confirmation. Room forms respect the existing
+edit deadline and ordering lock. The Administrative Section’s queue and all
+write routes stay unchanged.
+
+91 meal checks passed. After refinement, 20 focused checks passed including
+two Chromium journeys. 13 checks passed with the 21 pending UX branches.
+Starlette reported a test client deprecation warning. The local combination retained both sets of setup notes where
+the search release and Team review overlapped. No source conflicts.
+Reviewed 35 Chromium layouts from 320 to 1366 pixels in light, dark and
+high contrast themes. Checked the interactive comparison, six-page PDF,
+release note, dependency lock inputs and whitespace. No physical phone test,
+hosted preview, merge or deployment. Next proposed feature is Meals →
+New meal request (`/meals/new`).
 
 ## Best-of-Three Showdowns — December 19, 2026
 
@@ -2376,6 +2569,355 @@ workspace doctor, Python compilation, JavaScript syntax, release
 note, lock inputs and whitespace. No physical phone acceptance, full
 release suite, shared preview change, merge or deployment.
 Next proposed feature is the weekly roster at `/work-arrangement/roster`.
+## UX review 29 — Conference room closures, December 23, 2026
+
+Branch `ux/room-closures` from `ca35dbb1`. Implementation `60f7366c`.
+The [six-page comparison](design/room-closures.pdf) uses synthetic data.
+At `/rooms/blocks`, administrators choose a whole day or specific hours.
+A reversed range keeps the entries for correction. The separate review
+shows full meeting times, alternative slots and how many approved bookings
+will be cancelled. Confirmation rechecks the booking IDs under a write lock.
+Staff can edit or discard the closure without cancelling anything.
+
+Separate intervals with the same reason keep their own Reopen actions.
+Confirmation checks that the selected closure still matches the list.
+Removing a closure leaves other closures and earlier cancellations in place.
+
+142 tests passed, including keyboard recovery at 320 pixels and the full
+review with JavaScript disabled. A width assertion originally measured
+before styles loaded. It now checks after load with large text and high
+contrast retained across redirects. One Starlette test client deprecation
+warning remains. Before the rebase onto the search and pypdf update,
+45 tests passed in a temporary copy with the 26 earlier UX branches.
+The local copy retained both sets of notes where the Team branch overlapped
+with existing status updates. Application code combined cleanly.
+
+Checked 30 Chromium layouts from 320 to 1366 pixels including dark mode
+and high contrast. Verified the interactive comparison at five widths,
+PDF page count, release note, dependency locks and whitespace.
+No physical phone test, shared preview change, merge or deployment.
+Next proposed feature is Conference room → Door display setup
+(`/rooms/display-setup`).
+## UX review 30 — Conference room door display setup, December 23, 2026
+
+Branch `ux/room-display-setup` from `ca35dbb1`. Implementation
+`0a3ccbe9`. The [six-page comparison](design/room-display-setup.pdf)
+uses fictional meetings and inactive addresses. At `/rooms/display-setup`
+a sample shows what passers-by will read before staff save the privacy
+setting. The signed-in preview still shows the saved display. This change
+leaves the TV layout and one-minute refresh interval in place.
+
+The address and QR code start collapsed on the section-only setup page.
+The authorized page still contains both and sends a no-store header.
+Copying falls back to selecting the text. Replacing an address requires
+opening the warning and confirming. The server checks the original
+address in the update so an older page cannot replace a newer address.
+
+105 room tests passed. The first browser run used a different origin
+for its synthetic address and the app rejected the save. The revised test
+uses the isolated server origin and simulates both clipboard outcomes.
+A second journey saves privacy and replaces the address with JavaScript
+disabled. A Starlette test client deprecation warning remains.
+44 tests passed in a local checkout with the 27 preceding UX branches.
+Application code combined cleanly. The local copy retained both sets of
+notes where the Team branch overlapped with existing status updates.
+
+Verified 30 Chromium layouts from 320 to 1366 pixels, dark mode and
+large text in high contrast. Checked the interactive comparison at five
+widths, PDF page count, JavaScript syntax, release note, dependency lock
+inputs and whitespace. No physical TV, camera or phone test, shared
+preview change, merge or deployment. Next proposed feature is
+Conference room → QR poster (`/rooms/poster`).
+## UX review 31 — Conference room QR poster, December 23, 2026
+
+Branch `ux/room-qr-poster` from `5c9d4f7d`. Implementation `abe9af19`.
+The [six-page comparison](design/room-qr-poster.pdf) uses inactive sample
+addresses. Section members can print or save the A4 sheet from
+`/rooms/poster`, open the public guest form or copy its permanent `/room`
+address. The QR and visible address use the same URL. Guests see the
+approval step and the meal deadline from the room rules.
+
+The original poster ran to a second sheet with large text. All 15 revised
+Chromium PDFs fit A4 and their rasterized codes decoded to the expected
+guest addresses in ZBar. Checked three address lengths across five layouts
+from 320 to 1366 pixels including dark mode and high contrast. The browser
+test also exercises seasonal decorations and a long host name. Manual print
+instructions now appear by default after the no-script test missed them.
+
+76 tests passed. Another 48 passed with the 28 earlier UX branches in
+a local checkout. Application code combined cleanly. The local copy kept
+both sets of notes during overlaps with Team and Door display setup.
+One Starlette test client deprecation warning remains. Verified the
+interactive comparison at five widths, PDF page count, JavaScript syntax,
+release note, lock inputs and whitespace. No physical printer, camera or
+phone check, shared preview change, merge or deployment. Next proposed
+feature is the public conference room request form (`/room`).
+## UX review 32 — Guest conference room requests, December 23, 2026
+
+Branch `ux/room-guest-request` from `b15ce301`. Implementation
+`4e0aeac4`. The [six-page comparison](design/room-guest-request.pdf)
+uses synthetic bookings and contact details. Guests at the permanent
+`/room` address can see six upcoming workdays, expand later dates by
+month and choose a continuous time. Pending hours remain requestable.
+The page shows availability without meeting titles or closure reasons.
+
+Changing dates sends form entries in the POST body, resets the hours
+and uses the view limit without filing a request. The server rejects
+reversed or unavailable ranges. Contact corrections focus the relevant
+field. The form accepts a phone number without an email. The existing
+consent, retention, request limits and tracking redirect remain in place.
+
+100 tests passed including phone-only error recovery, a no-script date
+change and submission, and stale availability. A Starlette test client
+deprecation warning remains. Another 68 checks passed with 29 prior UX
+branches in a temporary checkout. Application code combined cleanly.
+The local checkout retained both sets of overlapping status notes for
+Team, Door display setup and QR poster.
+
+Reviewed 30 Chromium layouts at 320 to 1366 pixels, including dark mode
+and high contrast with large text. Verified the comparison at five widths,
+the PDF page count, JavaScript syntax, workspace doctor, release note,
+lock inputs and whitespace. No physical phone test, shared preview change,
+merge or deployment. Next proposed feature is guest request tracking
+and withdrawal at `/room/t/{token}`.
+## UX review 33 — Guest room request tracking, December 23, 2026
+
+Branch `ux/room-guest-tracking` from `b15ce301`. Implementation
+`70ee4a11`. The [six-page comparison](design/room-guest-tracking.pdf)
+uses synthetic bookings and contacts. The private guest link now shows
+the decision, hours and reference together. Guests can copy the code
+without sharing the link. Tracking pages omit the survey install shortcut
+to keep the private address out of the app launch settings.
+
+Guests review alternative hours before sending another request or
+immediately rebooking a displaced reservation. The withdrawal form explains
+the impact on hours and meals. The server checks status, date, slots and
+whether meals are included under the same write lock as the withdrawal.
+History separates an earlier approval from the guest's withdrawal.
+
+190 targeted tests passed, including keyboard controls, clipboard fallback,
+a no-script alternative request, stale withdrawals, meal cancellation and
+survey shortcuts. 42 checks passed with the 30 earlier UX branches
+in a temporary checkout. Application code combined cleanly. The temporary
+checkout kept both sets of overlapping status notes for Team, Door display
+setup, QR poster and Guest room requests. A Starlette test client
+deprecation warning remains.
+
+Checked 35 Chromium layouts at 320 to 1366 pixels, including dark mode
+and high contrast with larger text. Verified the comparison at five widths,
+PDF page count, Python compilation, JavaScript syntax, workspace doctor,
+release note, lock inputs and whitespace. No physical phone test, full
+release suite, shared preview change, merge or deployment. Next proposed
+feature is the conference room approval queue at `/approvals#rooms`.
+## UX review 34 — Conference room approval queue, December 23, 2026
+
+Branch `ux/room-approval-queue` from `7304ee7d`. Implementation
+`170c07be`. The [six-page comparison](design/room-approval-queue.pdf)
+uses synthetic requests. At `/approvals#rooms`, staff can filter by
+readiness, find a meeting by title, requester or reference, and follow
+competing requests. Each decision opens for review. Feedback returns
+to the room section. Decisions still work without JavaScript.
+
+The option to decline competitors starts clear. Series approval leaves
+other requests open. Staff can review all waiting dates before a series
+decision. The standby review lists every booking it would cancel. The
+server compares affected IDs inside the write transaction for standby
+confirmation and approval with competing declines. An outdated list
+requires a fresh review. Ordinary requests cannot displace bookings.
+
+229 targeted tests passed. 67 checks also passed with 31 earlier UX
+branches in a temporary checkout. Application code combined cleanly.
+The checkout kept both sets of overlapping status notes for Team,
+Door display setup, QR poster, Guest room requests and Guest tracking.
+A Starlette test client deprecation warning remains.
+
+Checked 30 Chromium layouts at 320 to 1366 pixels, including dark mode
+and high contrast with larger text. Verified keyboard controls, no-script
+decline, the comparison at five widths, six PDF pages, Python compilation,
+JavaScript syntax, workspace doctor, release note, lock inputs and
+whitespace. No physical phone test, full release suite, shared preview
+change, merge or deployment. Next proposed feature is the conference
+room decision page opened from email at `/rooms/decide/{rid}`.
+## UX review 35 — Conference room decisions by email, December 23, 2026
+
+Branch `ux/room-email-decision` from `7304ee7d`. Implementation
+`a4d27e5c`. The [six-page comparison](design/room-email-decision.pdf)
+uses synthetic meetings and accounts. The page at `/rooms/decide/{rid}`
+shows the reference, meeting, hours, approver and what the choice will do.
+It flags overlapping requests, decisions for a single date in a series and
+moves that would release the original booking. Approval is unavailable for
+past, closed or booked hours. An approver can still decline with a reason.
+
+Opening an email link never makes a decision. The POST rechecks the
+signed link and approver and compares the reviewed request under a write
+lock before saving. A changed meeting requires a fresh choice. Conflicts
+omit the other booking's title and reference. Private decision pages
+opt out of caching, indexing, referrer sharing and the survey app's
+launch settings.
+
+159 targeted tests passed including keyboard and no-script use, stale
+decisions, moves, privacy, notifications and survey install settings.
+61 checks also passed with 32 prior UX branches in a temporary checkout.
+Application code combined cleanly. The checkout retained both versions
+of overlapping status notes for Team, Door display setup, QR poster,
+Guest requests, Guest tracking and the Conference room approval queue.
+A Starlette test client deprecation warning remains.
+
+Checked 40 Chromium layouts at 320 to 1366 pixels including dark mode
+and high contrast with larger text. Verified comparison controls at five
+widths, PDF page count, Python compilation, JavaScript syntax, workspace
+doctor, release note, lock inputs and whitespace. No physical phone test,
+real email delivery, full release suite, shared preview change, merge or
+deployment. Next proposed feature is the live conference room door display
+at `/rooms/display` and `/rooms/display/{token}`.
+## UX review 36 — Live conference room door display, December 23, 2026
+
+Branch `ux/room-door-display` from `7304ee7d`. Implementation
+`b5ad6716`. The [six-page comparison](design/room-door-display.pdf)
+uses synthetic meetings and a local test QR code. Both `/rooms/display`
+and the private TV address now show office time, availability, the next
+change, a chronological agenda and the public request code. The display
+keeps its dark background and respects the title privacy setting.
+
+Contiguous hourly closures now form one interval. They stop free time
+and appear as closed while in effect. The live page refreshes at the
+office minute boundary. It hides stale information on a failed refresh,
+retries and clears the schedule when access ends. Without JavaScript,
+the page retains its 60-second refresh.
+
+82 targeted tests passed including a 12-slot day with long titles, a
+network failure, recovery, privacy changes and address replacement.
+48 checks passed with 33 previous UX branches in a temporary checkout.
+Application code combined cleanly. The checkout kept both sets of status
+notes for Team, Door display setup, QR poster, Guest requests, Guest
+tracking, Room approvals and Room decisions by email. A Starlette test
+client deprecation warning remains.
+
+Checked 48 Chromium views at six sizes from 320 to 1920 pixels. All 32
+landscape TV and portrait tablet views fit without scrolling, compared
+with 13 before. Dense schedules shorten long titles and omit secondary
+unit labels. Phones can scroll through the full schedule. Verified the
+comparison controls, PDF page count, workspace doctor, Python compilation,
+JavaScript syntax, release note, lock inputs and whitespace. No physical
+TV or QR scan test, full release suite, shared preview change, merge or
+deployment. Next proposed feature is the Wellness breaks approval queue
+at `/approvals#wellness`.
+## UX review 37 — Wellness break approvals, December 23, 2026
+
+Branch `ux/wellness-approval-queue` from `39774c94`, implementation
+`fde92b71`. The [six-page comparison](design/wellness-approval-queue.pdf)
+uses synthetic requests. At `/approvals#wellness`, chiefs can search by
+employee or section, filter today's breaks and late filings, and check
+the full time range and weekly total including pending requests. Both
+decisions have a review step with an optional message to the employee.
+The server checks that the request is still pending when it writes the
+decision. Confirmation and error messages appear in the wellness queue.
+
+110 targeted tests passed on the original base `7304ee7d`. In a temporary
+checkout with 34 earlier UX branches, 68 tests passed. Application changes
+combined cleanly. Eight overlapping status updates were retained locally.
+All four new tests passed again after rebasing onto the latest pickleball
+merge. The test client still reports a Starlette deprecation warning.
+
+Checked 30 pairs of Chromium captures across 320, 390, 768 and 1366 pixels,
+including dark mode and larger high-contrast text. The feedback shortcut
+moves below the content while confirming. Verified the comparison controls,
+PDF page count, workspace doctor, Python compilation, JavaScript syntax,
+release note, lock inputs and whitespace. No physical phone acceptance,
+full release suite, shared preview update, merge or deployment. Next
+proposed feature is the wellness decision page opened from email at
+`/wellness/decide/{claim_id}`.
+## UX review 38 — Wellness decisions by email, December 23, 2026
+
+Branch `ux/wellness-email-decision` from `afe28eb9`, implementation
+`b9ad77ad`. The [six-page comparison](design/wellness-email-decision.pdf)
+uses synthetic employees and requests. Opening `/wellness/decide/{claim_id}`
+still only previews the decision. The page identifies the approver, shows
+the full break time and pairs the selected action with its confirmation
+button. The employee message is optional and supports line breaks.
+Confirmation works without JavaScript. The receipt confirms the saved
+decision without asserting that the follow-up email was delivered.
+
+A concurrent decision or withdrawal prevents the update. Expired links
+and former approvers see no claim details. The signed page opts out of
+caching, indexing, referrer sharing and installation as a start URL.
+The manifest block matches room email decisions. The conditional update
+matches the Wellness approvals branch.
+
+208 targeted tests passed on the original base `39774c94`. A temporary
+checkout combining 35 earlier UX branches passed 42 checks. Application
+changes combined cleanly. Nine overlapping status entries were retained
+locally. After rebasing on the latest pickleball merge, 30 tests passed
+covering the email page and notifications. Starlette still reports a
+test client deprecation warning.
+
+Checked 30 before-and-after pairs in Chromium across 320, 390, 768 and
+1366 pixels. Verified the comparison controls at five widths, PDF page
+count, workspace doctor, Python compilation, release note, lock inputs
+and whitespace. No physical phone acceptance, live email delivery test,
+full release suite, shared preview update, merge or deployment. Next
+proposed feature is Work arrangements at `/approvals#awa`.
+## UX review 39 — Work arrangement approvals, December 23, 2026
+
+Branch `ux/work-arrangement-approvals` from `afe28eb9`, implementation
+`71598c76`. The [six-page comparison](design/work-arrangement-approvals.pdf)
+uses synthetic requests. At `/approvals#awa`, chiefs can search for an
+employee or section and filter by period, changes or staffing warnings.
+The queue compares the approved and requested schedules, shows the
+employee’s note once and links to each period. Coverage warnings remain
+advisory. The review explains whether the decision keeps or replaces a
+schedule and accepts an optional message to the employee. Confirming a
+decision works without JavaScript. Schedule and Annex C links follow
+the receipt for the period just decided.
+
+Both decisions and withdrawals now check that the request is still
+pending when saving. A failed approval rolls back any attempt to retire
+the existing schedule. The English and Filipino tours cover the new
+controls.
+
+265 targeted tests passed. In a temporary checkout with 36 earlier UX
+branches, 188 tests passed. Application changes combined cleanly.
+Ten overlapping status entries were retained locally. The Starlette
+test client deprecation warning remains.
+
+Checked 30 Chromium capture pairs at 320, 390, 768 and 1366 pixels,
+including dark mode and high contrast with larger text. Verified
+the comparison controls at five widths, PDF page count, workspace
+doctor, Python compilation, JavaScript syntax, release note, lock
+inputs and whitespace. No physical phone acceptance, full release
+suite, shared preview change, merge or deployment. Next proposed
+feature is the period schedule and Annex C downloads at
+`/work-arrangement/schedule`.
+## UX review 40 — Period schedule and Annex C, December 23, 2026
+
+Branch `ux/work-arrangement-schedule` from `afe28eb9`, implementation
+`f1e6dbf4`. The [six-page comparison](design/work-arrangement-schedule.pdf)
+uses synthetic staff and filings. At `/work-arrangement/schedule`, the
+selected period leads. The page groups PDF and Excel downloads by date
+and explains the bureau-wide scope of Annex C. The files use the existing
+exporters. Coverage estimates include pending changes. Search and filing
+status filters affect only the roster. The English and Filipino tours
+explain the new controls.
+
+Admin No AWA forms show the effective period and the reason printed on
+Annex C. Historical rosters link to the current period. Success and
+validation feedback return to the selected roster. The approvals link
+follows the same eligibility check as the queue.
+
+214 targeted tests passed, including checks of the exported workbook
+and PDF. Another 199 passed in a temporary checkout with 37 prior UX
+branches. Application changes combined cleanly. Eleven overlapping
+status entries were retained locally. The Starlette test client
+deprecation warning remains. All five schedule tests passed again
+after refining the narrow chart.
+
+Checked 30 Chromium capture pairs at 320, 390, 768 and 1366 pixels,
+including dark mode and high contrast with large text. Verified the
+comparison controls at five widths, PDF page count, workspace doctor,
+Python compilation, JavaScript syntax, release note, lock inputs and
+whitespace. No physical phone acceptance, full release suite, shared
+preview change, merge or deployment. Next proposed feature is
+Who’s in the office today at `/work-arrangement/day`.
 
 ## Garden office through phase 10 — December 18, 2026
 

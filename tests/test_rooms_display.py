@@ -163,9 +163,9 @@ def test_only_the_section_sets_it_up(viewer, admin, conn):
 
 def test_a_section_member_can_set_it_up_and_make_a_new_address(app_mod, viewer, client, conn):
     with in_the_directory(app_mod, "viewer@test.local", path=ADMIN_UNIT):
-        old = viewer.get("/rooms/display-setup").text.split("/rooms/display/")[1].split('"')[0].split("<")[0]
+        old = viewer.get("/rooms/display-setup").context["token"]
         assert client.get(f"/rooms/display/{old}").status_code == 200
-        viewer.post("/rooms/display-setup", data={"action": "reset"})
+        viewer.post("/rooms/display-setup", data={"action": "reset", "current": old})
         assert client.get(f"/rooms/display/{old}").status_code == 404
 
 
@@ -175,3 +175,29 @@ def test_the_titles_switch_is_saved(admin, conn):
     admin.post("/rooms/display-setup", data={"action": "titles", "show_titles": "1"})
     assert rooms.display_titles_on(conn)
     assert "Show meeting titles" in admin.get("/rooms/display-setup").text
+
+
+def test_stale_setup_cannot_disconnect_a_new_display(admin, client, conn):
+    setup = admin.get("/rooms/display-setup")
+    assert "no-store" in setup.headers["cache-control"]
+    first = setup.context["token"]
+    current = rooms.reset_display_token(conn)
+    for fields in ({"action": "reset", "current": first}, {"action": "reset"}):
+        response = admin.post("/rooms/display-setup", data=fields)
+        assert response.status_code == 409 and "The display address changed" in response.text
+        assert response.context["token"] == current and first not in response.text
+        assert rooms.display_token_ok(conn, current)
+    assert client.get("/rooms/display/" + current).status_code == 200
+
+
+def test_saving_privacy_keeps_the_address_and_applies_to_both_views(admin, client, conn, monkeypatch):
+    monkeypatch.setattr(tz, "now_local", lambda: at(10, 15))
+    book(conn, "Board planning", (9, 10))
+    token = rooms.display_token(conn)
+    for show in ("0", "1"):
+        response = admin.post("/rooms/display-setup", data={"action": "titles", "show_titles": show})
+        assert response.context["token"] == token and "Privacy saved" in response.text
+        assert "Board planning" not in response.text
+        for screen in (admin.get("/rooms/display"), client.get("/rooms/display/" + token)):
+            assert ("Board planning" in screen.text) == (show == "1")
+            assert ("Reserved" in screen.text) == (show == "0")

@@ -385,14 +385,25 @@ def _must_be_open(res, want):
             res["decided_by"], res["decided_at"], res["status"])
 
 
-def approve(conn, rid, by, note=None, today=None, decline_rivals=False, notify=True):
+def _check_reviewed(ids, reviewed):
+    """A queue action must not affect a different set of bookings after review."""
+    if reviewed is not None and (not ids or reviewed != ",".join(map(str, sorted(ids)))):
+        raise RoomError("The overlapping requests changed. Review the current list before deciding again.")
+
+
+def approve(conn, rid, by, note=None, today=None, decline_rivals=False, notify=True, *, reviewed=None):
     """First to act wins; normal rival/move/meal notices run after commit."""
     from documents_storage import transaction
     with transaction(conn):
-        out,res,rivals=approve_in_transaction(conn,rid,by,note,today,decline_rivals)
+        out,res,rivals=approve_in_transaction(conn,rid,by,note,today,decline_rivals, reviewed=reviewed)
     for o in rivals:
         _meals_over(conn, o["id"], "The room request was declined.")
         _emit("decided", conn, get_reservation(conn, o["id"]), by)
+    return _finish_approval(conn, res, out, by, notify)
+
+
+def _finish_approval(conn, res, out, by, notify):
+    """Release meals on the original booking and notify only after commit."""
     if res["source"] == "move" and res["moves_reservation_id"]:
         _meals_over(conn, res["moves_reservation_id"], f"The booking moved to {res['ref_code']} ({res['day']}); the new form needs ordering.")
     if notify:
@@ -400,7 +411,7 @@ def approve(conn, rid, by, note=None, today=None, decline_rivals=False, notify=T
     return out
 
 
-def approve_in_transaction(conn,rid,by,note=None,today=None,decline_rivals=False):
+def approve_in_transaction(conn,rid,by,note=None,today=None,decline_rivals=False, *, reviewed=None):
     """Caller owns booking/audits; callers arrange post-commit normal notices."""
     if not conn.in_transaction:raise RuntimeError('Room approval requires a caller-owned transaction.')
     res = get_reservation(conn, rid)
@@ -413,6 +424,8 @@ def approve_in_transaction(conn,rid,by,note=None,today=None,decline_rivals=False
     if blocked:
         raise SlotTaken(f"The room is unavailable for those hours ({blocked[0]}).")
     rivals = competing(conn, rid) if decline_rivals else []
+    if decline_rivals:
+        _check_reviewed([other["id"] for other in rivals], reviewed)
     try:
         conn.execute("UPDATE room_reservation_slot SET is_approved=1 WHERE reservation_id=?", (rid,))
         conn.execute(
@@ -450,6 +463,38 @@ def approve_in_transaction(conn,rid,by,note=None,today=None,decline_rivals=False
     return get_reservation(conn,rid),res,rivals
 
 
+class ReviewChanged(RoomError):
+    """The open email form no longer reflects the meeting."""
+
+
+def email_review(res):
+    """Fields an approver saw that can change on a pending request."""
+    return "|".join((res["day"], ",".join(map(str, res["slot_ids"])),
+                     str(res["meals_requested"]), str(res["attendees"] or ""), res["updated_at"] or ""))
+
+
+def decide_by_email(conn, rid, by, action, note, reviewed, today):
+    """Recheck the emailed form under the same writer lock as the decision."""
+    conn.execute("BEGIN IMMEDIATE")
+    try:
+        res = get_reservation(conn, rid)
+        _must_be_open(res, ("requested",))
+        if email_review(res) != reviewed:
+            raise ReviewChanged("The request changed. Nothing was saved. Check the details and choose again.")
+        if len(note) > 300:
+            raise RoomError("Use 300 characters or fewer.")
+        if action == "decline":
+            return decline(conn, rid, by, note)  # Commits before sending notices.
+        if action != "approve":
+            raise RoomError("Choose Approve or Decline.")
+        out, original, _ = approve_in_transaction(conn, rid, by, note, today)
+        conn.commit()
+    except BaseException:
+        conn.rollback()
+        raise
+    return _finish_approval(conn, original, out, by, notify=True)
+
+
 def decline(conn, rid, by, note, notify=True):
     """Decline an open request. A reason is required: the requester is told it."""
     if not (note or "").strip():
@@ -469,7 +514,7 @@ def decline(conn, rid, by, note, notify=True):
     return out
 
 
-def confirm_standby(conn, rid, by, reason, today=None, notify=True):
+def confirm_standby(conn, rid, by, reason, today=None, notify=True, *, reviewed=None):
     """The Administrative Section confirms a provisional (standby) request for hours that an approved
     booking still holds, e.g. an emergency. The held booking(s) are cancelled and this one is approved in
     ONE transaction, like "Book anyway"; a reason is required and goes to the people bumped. Hours that are
@@ -477,26 +522,26 @@ def confirm_standby(conn, rid, by, reason, today=None, notify=True):
     it is simply approved."""
     if not (reason or "").strip():
         raise RoomError("Please give a short reason: the people whose booking is released are told it.")
-    res = get_reservation(conn, rid)
-    _must_be_open(res, ("requested",))
-    if _d(res["day"]) < (today or tz.today_local()):
-        raise RoomError("That date has already passed.")
-    day_iso = res["day"]
-    block = _blocked_reason(conn, day_iso, res["slot_ids"])
-    if block:
-        raise SlotTaken(f"The room is closed for those hours ({block}). Reopen it first under Room closures.")
-    held = [h for h in _approved_overlapping(conn, day_iso, res["slot_ids"]) if h != rid]
-    try:
+    from documents_storage import transaction
+    with transaction(conn):
+        res = get_reservation(conn, rid)
+        _must_be_open(res, ("requested",))
+        if _d(res["day"]) < (today or tz.today_local()):
+            raise RoomError("That date has already passed.")
+        if not res["standby"]:
+            raise RoomError("Only a standby request can release an existing booking.")
+        day_iso = res["day"]
+        block = _blocked_reason(conn, day_iso, res["slot_ids"])
+        if block:
+            raise SlotTaken(f"The room is closed for those hours ({block}). Reopen it first under Room closures.")
+        held = [h for h in _approved_overlapping(conn, day_iso, res["slot_ids"]) if h != rid]
+        _check_reviewed(held, reviewed)
         for old in held:
             _cancel_in_txn(conn, old, by, reason.strip(), bumped_by=rid)
         conn.execute("UPDATE room_reservation_slot SET is_approved=1 WHERE reservation_id=?", (rid,))
         conn.execute(
             "UPDATE room_reservation SET status='approved', decided_by=?, decided_at=?, decide_note=?, "
             "updated_at=? WHERE id=? AND status='requested'", (by, _stamp(), reason.strip(), _stamp(), rid))
-        conn.commit()
-    except Exception:
-        conn.rollback()
-        raise
     st.audit(conn, by, "room_approve", target_type="room_reservation", target_id=rid,
              summary=f"{res['title']} on {day_iso}: standby confirmed. {reason.strip()}", before="requested", after="approved")
     for old in held:
@@ -680,11 +725,15 @@ def timeline(conn, res, names=True):
             return ""
     bits = [f"Requested {md(res['created_at'])}".strip()]
     word = {"approved": "Approved", "declined": "Declined", "cancelled": "Cancelled",
-            "withdrawn": "Withdrawn", "expired": "Expired"}.get(res["status"])
+            "expired": "Expired"}.get(res["status"])
+    if res["status"] == "withdrawn" and res["decided_at"]:
+        word = "Approved"  # An earlier approval still belongs to the decision maker.
     if word:
         when = md(res["decided_at"] or res["updated_at"])
         who = (person_label(conn, res["decided_by"]) if names else "the Administrative Section") if res["decided_by"] else None
         bits.append(f"{word} {when}".strip() + (f" by {who}" if who else ""))
+    if res["status"] == "withdrawn":
+        bits.append(f"Withdrawn {md(res['updated_at'])}".strip())
     return " → ".join(bits)
 
 
@@ -749,13 +798,17 @@ def queue(conn):
     what a decider needs on one card: who, when, what, the other requests wanting the same
     hours, and whether something already holds them (then Approve is withheld)."""
     out = []
+    series = {}
     for res in list_pending(conn):
+        if res["series_id"] and res["series_id"] not in series:
+            series[res["series_id"]] = series_summary(conn, res)
         name, unit, ext = requester_label(conn, res)
-        held = conn.execute(
-            "SELECT DISTINCT r.id, r.ref_code, r.title FROM room_reservation_slot mine "
-            "JOIN room_reservation_slot o ON o.day=mine.day AND o.slot_id=mine.slot_id AND o.is_approved=1 "
-            "JOIN room_reservation r ON r.id=o.reservation_id WHERE mine.reservation_id=? LIMIT 1",
-            (res["id"],)).fetchone()
+        held = []
+        for booking_id in _approved_overlapping(conn, res["day"], res["slot_ids"]):
+            booking = get_reservation(conn, booking_id)
+            held.append({"id": booking_id, "ref": booking["ref_code"], "title": booking["title"],
+                         "hours": hours_text(conn, booking), "who": requester_label(conn, booking)[0],
+                         "meals": booking["meals_requested"]})
         block = conn.execute(
             "SELECT b.reason FROM room_block b JOIN room_reservation_slot rs ON rs.day=b.day "
             "AND (b.slot_id IS NULL OR b.slot_id=rs.slot_id) WHERE rs.reservation_id=? LIMIT 1",
@@ -767,15 +820,20 @@ def queue(conn):
                            "hours": hours_text(conn, o)})
         moved = get_reservation(conn, res["moves_reservation_id"]) if res["source"] == "move" and res["moves_reservation_id"] else None
         past = _d(res['day']) < tz.today_local()
-        out.append({**res, "past": past, "linked": linked_to(conn, res), "requester_name": name, "requester_unit": unit, "is_external": ext, "series": series_summary(conn, res),
+        out.append({**res, "past": past, "linked": linked_to(conn, res), "requester_name": name, "requester_unit": unit, "is_external": ext, "series": series.get(res["series_id"]),
                     "move_of": ({"ref": moved["ref_code"], "when": queue_when(moved), "status": moved["status"]} if moved else None),
                     "email_unconfirmed": bool(ext and res["ext_email"] and not res["ext_email_verified_at"]),
                     "hours": hours_text(conn, res), "rivals": rivals,
                     "when": f"{_d(res['day']):%a} {_d(res['day']).day} {_d(res['day']):%b %Y}",
-                    "held_by": ({"id": held[0], "ref": held[1], "title": held[2]} if held else None),
+                    "held_by": held[0] if held else None, "bookings": held,
                     "blocked": block[0] if block else None,
                     "can_approve": not held and not block and not past,
                     "can_confirm_standby": bool(res["standby"] and held and not block and not past)})
+        row = out[-1]
+        row["ready"] = bool(row["can_approve"] and not rivals and not moved and not res["standby"])
+        if row["series"]:
+            row["series"].setdefault("dates", []).append({
+                "when": row["when"], "available": row["can_approve"], "competing": len(rivals)})
     return out
 
 
@@ -1044,7 +1102,7 @@ def suggestions_for(conn, res, n=4, today=None):
 
 # ---- blocks ---------------------------------------------------------------
 
-def add_block(conn, by, day, slot_ids, reason, confirm=False, today=None):
+def add_block(conn, by, day, slot_ids, reason, confirm=False, today=None, *, reviewed=None):
     """Close the room for a whole day (slot_ids None/empty) or some hours. Approved bookings
     in the way are cancelled, but only once `confirm` is true; until then NeedsBump lists them."""
     reason = (reason or "").strip()
@@ -1055,11 +1113,16 @@ def add_block(conn, by, day, slot_ids, reason, confirm=False, today=None):
         raise RoomError("That date has already passed.")
     day_iso = _d(day).isoformat()
     order = _validate_slots(conn, slot_ids) if slot_ids else [s["id"] for s in list_slots(conn)]
-    held = _approved_overlapping(conn, day_iso, order)
-    if held and not confirm:
-        raise NeedsBump("Approved bookings are in the way.", _affected_info(
-            conn, held, extra_taken={(day_iso, s) for s in order}, today=today))
     try:
+        # Check the reviewed booking IDs under the same write lock as the cancellation.
+        if not conn.in_transaction:
+            conn.execute("BEGIN IMMEDIATE")
+        held = _approved_overlapping(conn, day_iso, order)
+        if held and (not confirm or (reviewed is not None and held != reviewed)):
+            raise NeedsBump("Approved bookings overlap the closure.", _affected_info(
+                conn, held, extra_taken={(day_iso, s) for s in order}, today=today))
+        if confirm and reviewed and not held:
+            raise RoomError("The bookings changed. Check the closure and submit it again.")
         ids = []
         rows = [None] if not slot_ids else order
         for s in rows:
@@ -1082,32 +1145,47 @@ def add_block(conn, by, day, slot_ids, reason, confirm=False, today=None):
 
 
 def list_blocks(conn, today=None):
-    """Upcoming blocks, grouped (same day and reason) with a readable hour range."""
+    """Keep disjoint periods separate even when staff entered the same reason."""
     today = (today or tz.today_local()).isoformat()
-    slots = {s["id"]: s for s in list_slots(conn, active_only=False)}
-    groups = {}
-    for bid, day, sid, reason in conn.execute(
-            "SELECT id, day, slot_id, reason FROM room_block WHERE day>=? ORDER BY day, slot_id", (today,)):
-        g = groups.setdefault((day, reason), {"day": day, "reason": reason, "ids": [], "slots": []})
-        g["ids"].append(bid)
-        g["slots"].append(sid)
-    out = []
-    for g in groups.values():
-        whole = None in g["slots"]
-        ss = [slots[i] for i in g["slots"] if i in slots]
-        g["whole_day"] = whole
-        g["hours"] = "Whole day" if whole or not ss else f"{hour_label(ss[0]['start_time'])} – {hour_label(ss[-1]['end_time'])}"
-        g["when"] = f"{_d(g['day']):%a} {_d(g['day']).day} {_d(g['day']):%b %Y}"
-        out.append(g)
-    return out
+    rows = conn.execute(
+        "SELECT b.id, b.day, b.reason, b.slot_id, s.start_time, s.end_time "
+        "FROM room_block b LEFT JOIN room_slot s ON s.id=b.slot_id WHERE b.day>=? "
+        "ORDER BY b.day, s.start_time, b.reason, b.id", (today,))
+    latest, groups = {}, []
+    for bid, day, reason, sid, start, end in rows:
+        key = (day, reason, sid is None)
+        group = latest.get(key)
+        if group is None or (sid is not None and start != group["end"] and sid != group["slots"][-1]):
+            group = {"day": day, "reason": reason, "ids": [], "slots": [], "whole_day": sid is None,
+                     "start": start, "when": queue_when({"day": day})}
+            latest[key] = group
+            groups.append(group)
+        group["end"] = end
+        group["ids"].append(bid)
+        group["slots"].append(sid)
+        group["hours"] = "Whole day" if sid is None else f"{hour_label(group['start'])} – {hour_label(end)}"
+    return groups
 
 
-def remove_block(conn, by, ids):
+def remove_block(conn, by, ids, *, reviewed=None, today=None):
     ids = [int(i) for i in ids]
     if not ids:
         raise RoomError("Nothing to reopen.")
     qs = ",".join("?" * len(ids))
-    conn.execute(f"DELETE FROM room_block WHERE id IN ({qs})", ids)
+    try:
+        if not conn.in_transaction:
+            conn.execute("BEGIN IMMEDIATE")
+        if reviewed is not None:
+            # SQLite may reuse row IDs after an earlier closure has been removed.
+            if not any(b["ids"] == ids and (b["day"], b["hours"], b["reason"]) == reviewed
+                       for b in list_blocks(conn, today)):
+                raise RoomError("This closure changed. Review the current hours before reopening.")
+        deleted = conn.execute(f"DELETE FROM room_block WHERE id IN ({qs})", ids)
+        if deleted.rowcount != len(ids):
+            raise RoomError("The closure has already changed. Check the current list.")
+    except Exception:
+        conn.rollback()
+        raise
     conn.commit()
     st.audit(conn, by, "room_unblock", target_type="room_block", target_id=ids[0], summary=f"{len(ids)} block row(s) removed")
 
@@ -1130,6 +1208,13 @@ def queue_when(res):
 _EMAIL_OK = __import__("re").compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 
 
+class GuestFieldError(RoomError):
+    """Give the guest form the field to focus without parsing validation messages."""
+    def __init__(self, field, message):
+        super().__init__(message)
+        self.field = field
+
+
 def request_external(conn, *, name, org, email, phone, title, day, slot_ids, consent, purpose=None,
                      attendees=None, modality="f2f", meals_requested=False, today=None):
     """A request from the public QR page. Same rules as a signed-in one (same-day room requests,
@@ -1137,15 +1222,15 @@ def request_external(conn, *, name, org, email, phone, title, day, slot_ids, con
     and at most three open requests per email address."""
     name, org, email, phone = (name or "").strip(), (org or "").strip(), (email or "").strip(), (phone or "").strip()
     if not consent:
-        raise RoomError("Please tick the box to agree to how your details are kept.")
+        raise GuestFieldError("consent", "Please tick the box to agree to how your details are kept.")
     if not name:
-        raise RoomError("Please tell us your name.")
+        raise GuestFieldError("name", "Please tell us your name.")
     if not email and not phone:
-        raise RoomError("Please give an email address or a phone number so we can reach you.")
+        raise GuestFieldError("email", "Please give an email address or a phone number so we can reach you.")
     if email and not _EMAIL_OK.match(email):
-        raise RoomError("That email address doesn't look right.")
+        raise GuestFieldError("email", "That email address doesn't look right.")
     if phone and sum(c.isdigit() for c in phone) < 7:
-        raise RoomError("That phone number doesn't look right.")
+        raise GuestFieldError("phone", "That phone number doesn't look right. Enter at least 7 digits.")
     if max(len(name), len(org), len(email), len(phone)) > 160 or len((title or "")) > 200 or len(purpose or "") > 600:
         raise RoomError("Something you typed is too long.")
     today = today or tz.today_local()
@@ -1430,14 +1515,28 @@ def display_token(conn, create=True):
     import secrets
     tok = st.get_setting(conn, DISPLAY_TOKEN_KEY)
     if not tok and create:
-        tok = secrets.token_urlsafe(24)
-        st.set_setting(conn, DISPLAY_TOKEN_KEY, tok)
+        # Two administrators opening setup for the first time should see the same address.
+        conn.execute("INSERT INTO app_setting(key, value) VALUES (?, ?) "
+                     "ON CONFLICT(key) DO UPDATE SET value=excluded.value "
+                     "WHERE COALESCE(app_setting.value, '')=''", (DISPLAY_TOKEN_KEY, secrets.token_urlsafe(24)))
+        conn.commit()
+        tok = st.get_setting(conn, DISPLAY_TOKEN_KEY)
     return tok
 
 
-def reset_display_token(conn):
-    st.set_setting(conn, DISPLAY_TOKEN_KEY, "")
-    return display_token(conn)
+def reset_display_token(conn, *, expected=None):
+    """Replace the address in one write. A stale confirmation must not disconnect a new screen."""
+    import secrets
+    new = secrets.token_urlsafe(24)
+    if expected is None:
+        st.set_setting(conn, DISPLAY_TOKEN_KEY, new)
+    else:
+        updated = conn.execute("UPDATE app_setting SET value=? WHERE key=? AND value=? AND value<>''",
+                               (new, DISPLAY_TOKEN_KEY, expected))
+        conn.commit()
+        if not updated.rowcount:
+            raise RoomError("The display address changed. Check the current address before replacing it.")
+    return new
 
 
 def display_token_ok(conn, token):
@@ -1466,9 +1565,14 @@ def display_data(conn, now=None, show_titles=None):
         h = st.get_holiday(conn, day)
         if h:
             closed = f"Closed today: {h['name']}."
-    blocks = [r for r in conn.execute("SELECT slot_id, reason FROM room_block WHERE day=?", (day.isoformat(),))]
-    if any(b[0] is None for b in blocks):
-        closed = closed or f"Closed today: {blocks[0][1]}."
+    blocks = conn.execute(
+        "SELECT b.slot_id, b.reason, s.start_time, s.end_time FROM room_block b "
+        "LEFT JOIN room_slot s ON s.id=b.slot_id WHERE b.day=? ORDER BY s.start_time", (day.isoformat(),)).fetchall()
+    if not closed:
+        for slot_id, reason, _, _ in blocks:
+            if slot_id is None:
+                closed = f"Closed today: {reason}." if show_titles else "Closed for the day."
+                break
     rows = conn.execute(
         "SELECT r.id, r.title, r.ext_org, r.requester_user_id, MIN(s.start_time), MAX(s.end_time), ou.id "
         "FROM room_reservation r JOIN room_reservation_slot rs ON rs.reservation_id=r.id JOIN room_slot s ON s.id=rs.slot_id "
@@ -1479,19 +1583,40 @@ def display_data(conn, now=None, show_titles=None):
     schedule = []
     for rid, title, ext_org, req, t0, t1, unit_id in rows:
         who = unit_labels.get(unit_id, "") if req is not None else (f"Guest · {ext_org}" if ext_org else "Guest")
-        schedule.append({"id": rid, "title": title if show_titles else "Reserved", "who": who if show_titles else "", "start": t0, "end": t1,
-                         "label": f"{hour_label(t0)} – {hour_label(t1)}", "state": "now" if t0 <= hhmm < t1 else ("done" if t1 <= hhmm else "next")})
+        schedule.append({"id": rid, "kind": "booking", "title": title if show_titles else "Reserved",
+                         "who": who if show_titles else "", "start": t0, "end": t1})
+
+    # Hourly closures affect availability just like bookings. Merge adjacent hours
+    # and keep internal closure notes off the door screen.
+    closures = []
+    for _, _, start, end in blocks:
+        if not start or not end or closed:
+            continue
+        if closures and start <= closures[-1]["end"]:
+            closures[-1]["end"] = max(closures[-1]["end"], end)
+        else:
+            closures.append({"kind": "closure", "title": "Room closed", "who": "", "start": start, "end": end})
+    schedule.extend(closures)
+    schedule.sort(key=lambda item: item["start"])
+    for item in schedule:
+        start, end = item["start"], item["end"]
+        item["label"] = f"{hour_label(start)} – {hour_label(end)}"
+        item["end_label"] = hour_label(end)
+        item["state"] = "done" if end <= hhmm else "now" if start <= hhmm else "next"
     current = next((s for s in schedule if s["state"] == "now"), None)
     upcoming = [s for s in schedule if s["state"] == "next"]
     nxt = upcoming[0] if upcoming else None
     close = f"{CLOSE_HOUR:02d}:00"
     free_until = None
-    if not closed and not current:
-        free_until = nxt["start"] if nxt else (close if hhmm < close else None)
+    opening = f"{OPEN_HOUR:02d}:00"
+    if not closed and not current and opening <= hhmm < close:
+        free_until = nxt["start"] if nxt else close
     return {"now": now, "date_label": f"{day:%A} {day.day} {day:%B %Y}", "time": now.strftime("%H:%M:%S"), "closed": closed,
             "current": current, "next": nxt, "free_until": free_until, "free_until_label": hour_label(free_until) if free_until else None,
-            "after_hours": bool(not closed and hhmm >= close), "before_hours": bool(not closed and hhmm < f"{OPEN_HOUR:02d}:00"),
-            "schedule": schedule, "blocks": [b[1] for b in blocks], "titles": show_titles}
+            "after_hours": bool(not closed and hhmm >= close), "before_hours": bool(not closed and hhmm < opening),
+            "opening": hour_label(opening), "closing": hour_label(close),
+            "clock": f"{now.hour % 12 or 12}:{now:%M}", "period": "AM" if now.hour < 12 else "PM",
+            "schedule": schedule, "blocks": [b[1] for b in blocks] if show_titles else [], "titles": show_titles}
 
 
 # --------------------------------------------- repeat weekly (R10) ---

@@ -32,8 +32,9 @@
   // Let the server resolve dates, permissions and matches. Recognize just
   // the complete phrases here so Enter never starts Ask during the debounce.
   function isFilter(raw) {
-    return raw.length <= 120 && phrases.has(raw.toLowerCase().replace(/’/g, "'")
-      .replace(/\s+/g, " ").replace(/ *\?$/, ""));
+    if (raw.length > 120) return false;
+    var phrase = raw.toLowerCase().replace(/’/g, "'").replace(/\s+/g, " ").replace(/ *\?$/, "");
+    return phrases.has(phrase) || matchesIntent(window.SEARCH_CLAIM_RULES, intentConcepts(phrase, true));
   }
   var openPalette = function () {};      // set by initPalette once the overlay exists
 
@@ -50,9 +51,9 @@
   // Mirror search_intents.concepts. Read only the server's vocabulary.
   // A date, person, reference or other unknown qualifier stops the shortcut.
   var vocabulary = new Map(Object.entries(window.SEARCH_VOCABULARY || {}));
-  function intentConcepts(query) {
+  function intentConcepts(query, deadline) {
     if (!query || query.length > 120) return null;
-    var words = query.replace(/’/g, "'").replace(/ ?\?$/, "").split(" ");
+    var words = query.replace(/’/g, "'").replace(/ ?\?$/, "").replace(/, /g, " ").split(" ");
     if (words.length > 16) return null;
     var terms = new Set();
     for (var i = 0; i < words.length;) {
@@ -64,7 +65,7 @@
         if (label !== undefined) break;
       }
       if (end === i || (label === "view" && terms.size)) return null;
-      if (label) terms.add(label);
+      if (label && (deadline || label !== "obligation")) terms.add(label);
       i = end;
     }
     terms.delete("view");
@@ -96,6 +97,7 @@
 
   function score(item, terms, raw, concepts) {
     if (exactPage(item, raw, concepts)) return 1000;
+    if (item.exact_only) return -1;
     var title = item.title.toLowerCase();
     var hint = (item.hint || "").toLowerCase();
     var kw = (item.kw || "").toLowerCase();
@@ -145,7 +147,7 @@
   function strength(item, query, concepts) {
     if (!query || item.ask || item.match === "close") return 0;
     var reference = item.reference || (item.section === "Documents" ? item.hint : "");
-    if ((reference || "").toLowerCase() === query) return 3;
+    if (item.exact_lookup || (reference || "").toLowerCase() === query) return 3;
     var title = item.title.toLowerCase();
     if (title === query || exactPage(item, query, concepts)) return 2;
     return query.length >= 2 && title.indexOf(query) === 0 ? 1 : 0;
@@ -303,10 +305,13 @@
             render();
           });
         }
-        var words = raw.split(/\s+/);
+        var words = raw.replace(/\?$/, "").trim().split(/\s+/);
+        var choices = [];
         if (indexes) indexes.split(" ").slice(0, 2).forEach(function (index) {
-          if (!/^[0-7]$/.test(index) || !words[index]) return;
-          var word = words[index];
+          if (/^[0-7]$/.test(index) && words[index]) choices.push(words[index]);
+        });
+        if (words.length > 2 && choices.length === 2) choices.unshift(choices.join(" "));
+        choices.forEach(function (word) {
           add("Try “" + word + "”", function () {
             input.value = word;
             render();
@@ -430,8 +435,10 @@
             } else if (real === 0) {
               if (!current.some(function (it) { return it.ask; })) {
                 _status("No matches. Check the spelling or try fewer words.");
-                recover(raw, indexes, false);
               }
+              // A question can still benefit from a shorter search. Keep
+              // these controls outside the listbox and leave Ask explicit.
+              recover(raw, indexes, false);
             }
             // Long titles are common. Offer Ask after the results, with no
             // automatic selection, unless the user wrote an explicit question.
@@ -586,8 +593,8 @@
         current.splice(current[0] && current[0].ask ? 1 : 0, 0, ...choices);
       }
       if (best) {
-        // Preserve the question shortcut unless Enter has an exact page.
-        var askFirst = current[0].ask && !(best.mod && highest === 2);
+        // A confirmed exact lookup, like an exact page, takes priority over Ask.
+        var askFirst = current[0].ask && !best.exact_lookup && !(best.mod && highest === 2);
         current.splice(current.indexOf(best), 1);
         current.splice(askFirst ? 1 : 0, 0, best);
       }
@@ -655,6 +662,14 @@
       if (e.key === "ArrowDown") { e.preventDefault(); move(1); }
       else if (e.key === "ArrowUp") { e.preventDefault(); move(-1); }
       else if (e.key === "Enter") {
+        // Do not hand an identifier or a profile lookup to Ask while the
+        // authorized record lookup is pending. Explicit selection still works.
+        if (!selectedByUser && current[active] && current[active].ask &&
+            listEl.querySelector(".palette-loading") &&
+            /\b(?:blhsd-(?:in|out)-|tf-[0-9]|profile\b)/i.test(input.value)) {
+          e.preventDefault();
+          return;
+        }
         if (active >= 0 && current[active]) { e.preventDefault(); go(current[active]); }
       } else if (e.key === "Escape" && opts.onEscape) {
         opts.onEscape();

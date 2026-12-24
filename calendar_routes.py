@@ -47,6 +47,7 @@ import calendar_people as cp
 import office_calendar as oc
 import recurrence
 import rooms
+import rooms_guidance
 import storage as st
 import travel_scan
 import tzutil as tz
@@ -1189,9 +1190,13 @@ def make_router(templates, get_conn, today_local, *, can_manage_event=None, noti
                                             status_code=303)
             can_act = _may_start_item(conn, user, res)
             mine = res["requester_user_id"] is not None and res["requester_user_id"] == user["id"]
-            room_act = mine or rooms.is_room_admin(conn, user)          # the people the room's own features allow
+            approver = rooms.is_room_admin(conn, user)
+            room_act = mine or approver
             live = res["status"] in ("requested", "approved")
-            upcoming = live and res["day"] >= today_local().isoformat()
+            today = today_local()
+            booking_day = date.fromisoformat(res["day"])
+            upcoming = live and booking_day >= today
+            meal_deadline = booking_day - timedelta(days=rooms.MEAL_LEAD_DAYS)
             req_name = ""
             if res["requester_user_id"] is not None:
                 req_name = oc.display_names(conn, [conn.execute("SELECT username FROM admin_user WHERE id=?",
@@ -1201,6 +1206,12 @@ def make_router(templates, get_conn, today_local, *, can_manage_event=None, noti
             return templates.TemplateResponse(request, "calendar_room.html", {
                 "nav_active": "calendar", "res": res, "ok": ok, "err": err, "requester": req_name,
                 "when": rooms.queue_when(res), "hours": rooms.hours_text(conn, res),
+                "calendar_back": entry_calendar_back(request, res["day"]),
+                "booking_day": booking_day,
+                "holding": rooms_guidance.reservation(res, today=today)["holding"],
+                "can_review": approver and res["status"] == "requested",
+                "meal_deadline": rooms.queue_when({"day": meal_deadline.isoformat()}),
+                "meal_closed": bool(rooms.meal_request_reason(res["day"], today)),
                 "can_make_item": can_act and not res["calendar_entry_id"],
                 "can_meals": room_act and live,
                 "can_activity": room_act and upcoming and auth.can(user["role"], "create_activity"),

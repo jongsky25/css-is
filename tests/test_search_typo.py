@@ -166,3 +166,13 @@ def test_archived_staff_are_not_close_candidates(app_mod,org):
     conn=org['conn'];client=_client(app_mod,conn,org['unlinked'])
     conn.execute('UPDATE resource_person SET archived_at=? WHERE id=(SELECT rp_id FROM admin_user WHERE id=?)',('2026-10-20',org['bob']));conn.commit()
     assert not any(r['url']==f"/people/{org['bob']}" for r in client.get('/api/search?q=ztea bob&suggest=1').json())
+
+
+def test_bare_subject_typo_only_breaks_spelling_ties(viewer):
+    for phrase in ("documetns", "docuemnts", "documnts"):
+        rows = viewer.get("/api/search", params={"q": phrase, "suggest": 1, "category": "pages"}).json()
+        assert rows[0]["url"] == "/documents" and rows[0]["match"] == "close"
+        assert not any("deadline=" in row["url"] for row in rows)
+    for phrase in ("my documetns", "documents"):
+        page = viewer.get("/search", params={"q": phrase, "category": "pages"}).context
+        assert (page["results"] + page["close_results"])[0]["url"] == "/documents/actions"

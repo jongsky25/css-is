@@ -311,6 +311,9 @@ def make_router(templates,get_conn):
             view=request.query_params.get('view','mine')
             if view not in ('mine','division','work'):
                 return HTMLResponse('Unknown action view.',status_code=400)
+            deadline=request.query_params.get('deadline','')
+            if deadline and view!='mine':
+                raise ValueError('Only personal steps have a deadline filter.')
             if view=='work':
                 # Shared work, folded into For me: the same items as /work/mine.
                 work_view=request.query_params.get('work','action')
@@ -327,6 +330,10 @@ def make_router(templates,get_conn):
                 return response
             filters=({'step_state':request.query_params.get('step_state','all'),
                       'overdue':request.query_params.get('overdue','0')})
+            if deadline=='overdue':
+                filters['overdue']='1'
+            elif deadline:
+                filters['deadline']=deadline
             page=actions.page(conn,user,view,before=request.query_params.get('before','0'),
                               before_due=request.query_params.get('due',''),**filters)
             page['first_url']='/documents/actions?'+urlencode({'view':view,**filters})

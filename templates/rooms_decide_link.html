@@ -1,47 +1,93 @@
 {% extends "public_layout.html" %}
 {% block title %}Conference room decision — Office Connect{% endblock %}
+{# The signed URL is private. Never copy it to an installed app's launch settings. #}
+{% block public_manifest %}{% endblock %}
+{% block head %}
+<link rel="stylesheet" href="/static/css/room-email.css?v={{ APP_VERSION }}">
+<script src="/static/js/room_email.js?v={{ APP_VERSION }}" defer></script>
+{% endblock %}
+{% block public_brand %}
+<div class="rd-brand"><span class="equity-mark sm" aria-hidden="true"></span> Office Connect</div>
+{% endblock %}
 
 {% block content %}
-<div class="pub-card" style="max-width:440px; margin:8vh auto 0;">
-  <div style="font-weight:800; font-size:1.1rem;">CSS<span style="color:var(--accent);">·</span>IS</div>
-
-  {% if not valid %}
-    <h1 style="font-size:1.25rem; margin:.8rem 0 .2rem;">This link can't be used</h1>
-    <p class="muted small" style="margin:0 0 1.2rem;">
-      {{ err or "It may have expired, or the request may already have been decided by someone else." }}
-    </p>
-    <div class="small" style="text-align:center;"><a href="/login">Sign in to Office Connect</a></div>
-
-  {% elif done %}
-    <h1 style="font-size:1.25rem; margin:.8rem 0 .2rem;">{{ "Approved" if verb == "approved" else "Declined" }}</h1>
-    <p class="muted small" style="margin:0 0 1.2rem;">
-      {{ card.title }} on {{ card.when }}, {{ card.hours }}, was {{ verb }}. The decision is saved. The requester can check their reservation.
-    </p>
-    <div class="small" style="text-align:center;"><a href="/login">Sign in for the full Approvals page</a></div>
-
+{% set pending = card and card.status == 'requested' %}
+<article class="pub-card rd">
+  <div class="rd-header">Conference room{% if card %}<code>{{ card.ref_code }}</code>{% endif %}</div>
+  {% if not card %}
+  <h1>This link can’t be used</h1>
+  <p>It may have expired, or you may no longer have permission to decide this request. Check your latest email or open Approvals.</p>
+  {% elif not pending %}
+  <div class="rd-result" role="status" data-state="{{ card.status }}">
+    {% if done %}
+    <h1>{{ card.status|capitalize }}</h1>
+    <p>{{ 'The room is reserved for these hours.' if card.status == 'approved' else 'The decision and reason are saved. No hours were reserved by this request.' }}</p>
+    {% elif card.status in ('approved', 'declined') %}
+      {% if request.method == 'POST' %}
+      <h1>Already {{ card.status }}</h1>
+      <p>Your submission didn’t change the decision{% if decider %} by {{ decider }}{% endif %}.</p>
+      {% else %}
+      <h1>Decision recorded</h1>
+      <p>This request was already {{ card.status }}{% if decider %} by {{ decider }}{% endif %}.</p>
+      {% endif %}
+    {% else %}
+    <h1>Request {{ card.status }}</h1>
+    <p>No further decision is needed.</p>
+    {% endif %}
+  </div>
   {% else %}
-    <h1 style="font-size:1.25rem; margin:.8rem 0 .2rem;">Confirm your decision</h1>
-    <p class="muted small" style="margin:0 0 1rem;">
-      <strong>{{ card.title }}</strong><br>
-      {{ card.when }} · {{ card.hours }}<br>
-      {{ card.requester_name }}{% if card.requester_unit %} · {{ card.requester_unit }}{% endif %}{% if card.is_external %} (guest){% endif %}
-      {% if card.attendees %}<br>{{ card.attendees }} attending{% endif %}{% if card.meals_requested %} · meals requested{% endif %}
-      {% if card.purpose %}<br><em>“{{ card.purpose }}”</em>{% endif %}
-    </p>
-    {% if err %}<p role="alert" style="color:var(--red); margin:0 0 .8rem;">✕ {{ err }}</p>{% endif %}
-    <form method="post" action="/rooms/decide/{{ card.id }}" data-loading="Saving…">
-      <input type="hidden" name="token" value="{{ token }}">
-      <div class="field" style="display:flex; gap:1.2rem; margin-bottom:.8rem;">
-        <label><input type="radio" name="action" value="approve" {% if action == 'approve' %}checked{% endif %}> Approve</label>
-        <label><input type="radio" name="action" value="decline" {% if action == 'decline' %}checked{% endif %}> Decline</label>
-      </div>
-      <div class="field">
-        <label for="note">Note <span class="opt">(required to decline)</span></label>
-        <input id="note" name="note" type="text" maxlength="300" placeholder="Shown to the requester">
-      </div>
-      <button type="submit" class="btn block" style="font-size:1rem; padding:.7rem;">Confirm</button>
-    </form>
+  <h1>{{ 'Approval unavailable' if unavailable else 'Confirm your decision' }}</h1>
   {% endif %}
-</div>
+  {% if err and not action %}<p class="rd-warning" role="alert">{{ err }}</p>{% endif %}
+  {% if card %}
+  <section class="rd-meeting" aria-label="Meeting details">
+    <h2>{{ card.title }}</h2>
+    <p class="rd-when"><time datetime="{{ card.day }}">{{ card.when }}</time> · {{ card.hours }}</p>
+    {% if pending %}
+    <p>{{ card.requester_name }}{% if card.is_external %} · Guest{% endif %}{% if card.requester_unit %} · {{ card.requester_unit }}{% endif %}</p>
+    <p>{{ room_modalities.get(card.modality, card.modality) }}{% if card.attendees %} · {{ card.attendees }} attending{% endif %}{% if card.meals_requested %} · Meals requested{% endif %}</p>
+    {% if card.purpose %}<p>{{ card.purpose }}</p>{% endif %}
+    {% endif %}
+  </section>
+  {% endif %}
+
+  {% if pending %}
+    {% if unavailable %}
+    <div class="rd-warning" role="{{ 'alert' if err else 'status' }}">
+      <strong>{{ unavailable }}</strong>{% if err and action == 'approve' %} Nothing was saved.{% endif %}
+      {% if card.standby %}Review standby options in Approvals.{% else %}You can still decline with a reason.{% endif %}
+    </div>
+    {% else %}
+      {% if move_from %}<p class="rd-warning">Approving releases the original booking on {{ move_from }}.</p>{% endif %}
+      {% if rivals %}<p class="rd-warning">{{ rivals }} other request{{ 's' if rivals != 1 }} {{ 'overlaps' if rivals == 1 else 'overlap' }} these hours. Approval leaves {{ 'it' if rivals == 1 else 'them' }} pending.</p>{% endif %}
+    {% endif %}
+    {% if card.series_id %}<p>This decision covers this date only. Review the full series in Approvals.</p>{% endif %}
+    <p class="rd-account">Deciding as <strong>{{ approver_name }}</strong></p>
+    {% if unavailable %}<details class="rd-alternative" {% if action == 'decline' %}open{% endif %}><summary>Decline this request</summary>{% endif %}
+    <form method="post" action="/rooms/decide/{{ card.id }}" data-loading="Saving…" id="rd-form">
+      <input type="hidden" name="token" value="{{ token }}">
+      <input type="hidden" name="reviewed" value="{{ reviewed }}">
+      {% if unavailable %}
+      <input type="hidden" name="action" value="decline">
+      {% else %}
+      <fieldset>
+        <legend class="sr-only">Decision</legend>
+        {% for value, label in [('approve', 'Approve'), ('decline', 'Decline')] %}
+        <label><input type="radio" name="action" value="{{ value }}" required {% if action == value %}checked{% endif %}>{{ label }}</label>
+        {% endfor %}
+      </fieldset>
+      {% endif %}
+      {% set show_error = err and action and (not unavailable or action == 'decline') %}
+      {% if show_error %}<p class="rd-error" role="alert" id="rd-error">{{ err }}</p>{% endif %}
+      <label for="note" id="rd-label">{{ 'Reason (required)' if unavailable else 'Note (required to decline)' }}</label>
+      <textarea id="note" name="note" rows="2" maxlength="300" {% if unavailable %}required{% endif %}
+        aria-describedby="rd-hint{% if show_error %} rd-error{% endif %}" {% if show_error %}aria-invalid="true" autofocus{% endif %}>{{ note if not unavailable or action == 'decline' else '' }}</textarea>
+      <p id="rd-hint">Visible to the requester · Up to 300 characters</p>
+      <button type="submit" class="btn block{{ ' danger' if unavailable }}">{{ 'Confirm decline' if unavailable else 'Confirm decision' }}</button>
+    </form>
+    {% if unavailable %}</details>{% endif %}
+  {% endif %}
+  <a class="rd-queue" href="{{ '/approvals#rooms' if request.state.user else '/login?next=%2Fapprovals%23rooms' }}">{{ 'Open room approvals' if request.state.user else 'Sign in to review room requests' }} <span aria-hidden="true">→</span></a>
+</article>
 {% endblock %}
 {% block foot %}{% endblock %}

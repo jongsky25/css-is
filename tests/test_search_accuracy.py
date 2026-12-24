@@ -8,7 +8,9 @@ import pytest
 
 import documents
 import storage as st
-from scripts.search_accuracy import EXTENDED, SUITES, combine, load_cases, regressions, report_name, summarize
+from scripts.search_accuracy import (
+    EXTENDED, SUITES, combine, load_cases, read_rows, regressions, report_name, summarize,
+)
 from tests.test_document_registry_grid_browser import grid_browser
 from tests.test_meals import conn
 from tests.test_search_rules import deadlines
@@ -118,6 +120,21 @@ def cases(deadlines, suite):
             start = 341
             titles = ("Art festival", "Barangay council session", "Health education fair", "Community partners meeting")
             ids.update(seed_documents(deadlines, "OUT", 2025))
+        elif suite == "round12a":
+            people = {'celina': 'Celina Cabrera', 'fidel': 'Fidel De Ramos', 'marco': 'Marco Salazar', 'ruth': 'Ruth Manalo', 'belen': 'Belen Lucero'}
+            start = 401
+            titles = ('Patient safety orientation', 'Campus partnership', 'Nutrition week meeting', 'Western region budget workshop')
+            ids.update(seed_documents(deadlines, "IN", 2024))
+        elif suite == "round12b":
+            people = {'elena': 'Elena Aguilar', 'efren': 'Efren Del Fierro', 'dina': 'Dina Navarro', 'basilio': 'Basilio Perez', 'amalia': 'Amalia Villamor'}
+            start = 421
+            titles = ('Audit training week', 'Learning day', 'Central district planning', 'Canteen inspection visit')
+            ids.update(seed_documents(deadlines, "OUT", 2024))
+        elif suite == "round12c":
+            people = {'olivia': 'Olivia Zamora', 'victor': 'Victor De Peralta', 'agnes': 'Agnes Espino', 'freddie': 'Freddie Rivas', 'nelia': 'Nelia Sison'}
+            start = 441
+            titles = ('Field seminar', 'Program forum', 'Volunteer appreciation day', 'Dental education workshop')
+            ids.update(seed_documents(deadlines, "IN", 2023))
         else:
             raise ValueError(f"Missing search fixtures for {suite}")
         for key, name in people.items():
@@ -146,17 +163,14 @@ def record(surface, cases, results, tmp_path, suite):
     print(suite, surface, summarize(list(ranks.values())))
     losses = regressions(surface, list(cases.values()), ranks)
     assert not losses, losses
-    # Keep first-run ranks intact and protect gains made since those runs.
-    # The two dated requests have no matching filtered page. The misspelled
-    # register lookup currently ranks second on both surfaces.
-    limits = {
-        "round2": {"work arrangement ko this week": 0, "documetns": 2},
-        "round11a": {"what paperwork needs my review today?": 0},
-    }.get(suite, {})
-    for query, rank in ranks.items():
-        limit = limits.get(query, 1)
-        if limit:
-            assert 0 < rank <= limit, (query, rank, limit)
+    # A task assessment may mean individual performance, and office needs
+    # may refer to services other than supplies. Preserve both as misses
+    # until a safe destination exists, and guard every other first choice.
+    ambiguous = {
+        "round12b": "Nasaan ang mga resulta ng pagtatasa sa gawain?",
+        "round12c": "mga kailangan sa opisina",
+    }
+    assert not {q: rank for q, rank in ranks.items() if rank != 1 and q != ambiguous.get(suite)}
 
 
 def test_holdout_is_distinct_and_language_tasks_are_matched():
@@ -166,7 +180,9 @@ def test_holdout_is_distinct_and_language_tasks_are_matched():
     counts = {"development": 112, "holdout": 104, "pages": 24, "services": 33, "fresh": 104}
     seen = set()
     for name in SUITES:
-        rows = load_cases(name)
+        # Compare the frozen study designs. The later date-specific route
+        # for one English query changes scoring, not its original task group.
+        rows = read_rows(SUITES[name])
         queries = {key(r) for r in rows}
         assert len(queries) == len(rows) == counts.get(name, 100), name
         assert queries.isdisjoint(seen), name
@@ -210,9 +226,11 @@ def test_scoring_does_not_hide_losses_behind_other_improvements():
         regressions("mobile", rows, {"a": 1})
 
 
-def test_accuracy_full(cases, viewer, tmp_path, suite):
+def test_accuracy_full(cases, viewer, tmp_path, suite, app_mod):
     # A typo in an expected page path should fail even if the query has no hits.
-    pages = {row["url"] for row in viewer.get("/search").context["results"]}
+    # The blank results page omits shortcuts that require a complete phrase.
+    state = viewer.get("/search").context["request"].state
+    pages = {row["url"] for row in app_mod.search_index_for(state.user, state.is_chief, state.records_access)}
     assert all(c["url"] in pages or c["url"].startswith(("/people/", "/travel/f/"))
                or re.fullmatch(r"/documents/\d+", c["url"])
                for c in cases.values())

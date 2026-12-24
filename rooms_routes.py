@@ -12,6 +12,7 @@ from fastapi import APIRouter, Request
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 
 import auth
+import office_calendar
 import ratelimit as rl
 import rooms
 import rooms_notify
@@ -61,13 +62,13 @@ def make_router(templates, get_conn, today_local, *, base_url=None, qr_data_uri=
     def _board_page(request, conn, q, *, f=None, error="", status_code=200, ok=None, bump=None, series=None):
         today = today_local()
         f = f or {}
-        wanted = _date_or_none(q.get("week")) or _date_or_none(f.get("day")) or today
+        wanted = (_date_or_none(q.get("week")) or _date_or_none(f.get("day"))
+                  or _date_or_none(q.get("date")) or _date_or_none(q.get("day")) or today)
         board = rooms.board(conn, wanted, request.state.user["id"], today)
         board2 = rooms.board(conn, board["next"], request.state.user["id"], today)
-        # The one day the phone layout shows: ?day=, else the form's date, else today, else
-        # the first open day of the week.
+        # Keep a linked booking or form date in view on the single-day layout.
         dates = [d["iso"] for d in board["days"]]
-        active = next((x for x in (q.get("day"), f.get("day"), today.isoformat()) if x in dates), None)
+        active = next((x for x in (q.get("day"), f.get("day"), q.get("date"), q.get("week"), today.isoformat()) if x in dates), None)
         if not active:
             active = next((d["iso"] for d in board["days"] if not d["closed"]), dates[0])
         slots = board["slots"]
@@ -82,7 +83,7 @@ def make_router(templates, get_conn, today_local, *, base_url=None, qr_data_uri=
         return templates.TemplateResponse(request, "rooms.html", {
             "room_pending": rooms.pending_count(conn) if can_encode else None,
             "nav_active": "rooms", "tab": "board", "board": board, "board2": board2,
-            "active_day": active, "f": form, "error": error, "ok": ok, "slots": slots,
+            "active_day": active, "meal_lead": rooms.MEAL_LEAD_DAYS, "f": form, "error": error, "ok": ok, "slots": slots,
             "mine_open": mine_open, "earliest": board["earliest"], "today": today,
             "can_encode": can_encode, "accounts": rooms.account_options(conn) if can_encode else [],
             "bump": bump, "series": series,
@@ -155,6 +156,15 @@ def make_router(templates, get_conn, today_local, *, base_url=None, qr_data_uri=
             rooms_notify.mark_seen(conn, user["id"], rooms_notify.REQUESTER_KINDS)
             rows = rooms.list_for_user(conn, user["id"])
             relationships = rooms_guidance.relationship_index(rows)
+            # Match withdraw_series: include live dates from today, even before the selected date.
+            remaining = {}
+            for member in reversed(rows):
+                if (member["series_id"] and member["status"] in ("requested", "approved")
+                        and member["day"] >= today.isoformat()):
+                    remaining.setdefault(member["series_id"], []).append({
+                        "date": rooms.queue_when(member), "approved": member["status"] == "approved",
+                        "meals": member["meals_requested"],
+                    })
             for r in rows:
                 r["hours"] = rooms.hours_text(conn, r)
                 r["timeline"] = rooms.timeline(conn, r)
@@ -162,7 +172,14 @@ def make_router(templates, get_conn, today_local, *, base_url=None, qr_data_uri=
                 r["day_date"] = date.fromisoformat(r["day"])
                 ev = conn.execute("SELECT event_token, title FROM event WHERE id=?", (r["event_id"],)).fetchone() if r["event_id"] else None
                 r["activity"] = {"token": ev[0], "title": ev[1]} if ev else None
-                r["linked"] = rooms.linked_to(conn, r)
+                # A room requester may have lost access to the associated calendar item.
+                r["linked"] = None
+                if not ev and r["calendar_entry_id"]:
+                    entry = office_calendar.viewable_entry(conn, user, r["calendar_entry_id"])
+                    if entry:
+                        r["linked"] = {"title": entry["title"], "url": f"/calendar/entries/{entry['id']}"}
+                r["meal_closed"] = bool(rooms.meal_request_reason(r["day"], today))
+                r["remaining_dates"] = remaining.get(r["series_id"], [])
                 if r["status"] == "requested" and r["standby"]:
                     r["badge"] = ("amber", "○ Provisional (standby)")
                 r["offers"] = rooms.suggestions_for(conn, r, today=today)
@@ -194,7 +211,7 @@ def make_router(templates, get_conn, today_local, *, base_url=None, qr_data_uri=
             return templates.TemplateResponse(request, "rooms_mine.html", {
                 "room_pending": rooms.pending_count(conn) if rooms.is_room_admin(conn, user) else None,
                 "nav_active": "rooms", "tab": "mine", "upcoming": upcoming, "earlier": earlier,
-                "attention": attention,
+                "attention": attention, "can_create": auth.can(user["role"], "create_activity"),
                 "msg": msg, "err": err, "mine_open": len(upcoming), "today": today})
         finally:
             conn.close()
@@ -331,23 +348,23 @@ def make_router(templates, get_conn, today_local, *, base_url=None, qr_data_uri=
                                     status_code=303)
         return RedirectResponse("/rooms/mine?" + urlencode({"ok": new["ref_code"], "took": new["status"]}), status_code=303)
 
+    def _blocks_page(request, conn, *, f=None, error="", field="", confirm=None, status_code=200):
+        today = today_local()
+        return templates.TemplateResponse(request, "rooms_blocks.html", {
+            "nav_active": "rooms", "tab": "blocks", "blocks": rooms.list_blocks(conn, today),
+            "slots": rooms.list_slots(conn), "error": error, "field": field, "f": f or {}, "confirm": confirm,
+            "msg": (request.query_params.get("msg") or "")[:200] if not f and not error else "",
+            "room_pending": rooms.pending_count(conn),
+            "mine_open": len(rooms.list_for_user(conn, request.state.user["id"], upcoming_only=True, today=today)),
+            "min_day": today}, status_code=status_code)
+
     @router.get("/rooms/blocks", response_class=HTMLResponse)
     def rooms_blocks(request: Request):
-        return _blocks_page(request)
-
-    def _blocks_page(request, *, error="", msg="", f=None, confirm=None, status_code=200):
         conn = get_conn()
         try:
             if not rooms.is_room_admin(conn, request.state.user):
                 return _forbidden(request)
-            slots = rooms.list_slots(conn)
-            return templates.TemplateResponse(request, "rooms_blocks.html", {
-                "nav_active": "rooms", "tab": "blocks", "blocks": rooms.list_blocks(conn, today_local()),
-                "slots": slots, "error": error, "msg": msg, "f": f or {}, "confirm": confirm,
-                "room_pending": rooms.pending_count(conn),
-                "mine_open": len(rooms.list_for_user(conn, request.state.user["id"], upcoming_only=True,
-                                                     today=today_local())),
-                "min_day": today_local()}, status_code=status_code)
+            return _blocks_page(request, conn)
         finally:
             conn.close()
 
@@ -359,43 +376,58 @@ def make_router(templates, get_conn, today_local, *, base_url=None, qr_data_uri=
         try:
             if not rooms.is_room_admin(conn, user):
                 return _forbidden(request)
+            if f.get("edit"):
+                return _blocks_page(request, conn, f=f)
+            field = "day"
             try:
                 day = _date_or_none(f.get("day"))
                 if day is None:
                     raise rooms.RoomError("Pick a date.")
-                ids = None if f.get("whole_day") else rooms.slot_range(conn, f.get("from_slot"), f.get("to_slot"))
-                out = rooms.add_block(conn, user["username"], day, ids, f.get("reason"),
-                                      confirm=bool(f.get("confirm")), today=today_local())
+                if day < today_local():
+                    raise rooms.RoomError("That date has already passed.")
+                ids = None
+                if not f.get("whole_day"):
+                    field = "to" if f.get("from_slot") else "from"
+                    ids = rooms.slot_range(conn, f.get("from_slot"), f.get("to_slot"))
+                    if ids[0] != int(f["from_slot"]):
+                        raise rooms.RoomError("Choose an end time later than the start time.")
+                field = "reason"
+                if not f.get("reason") or len(f["reason"]) > 200:
+                    raise rooms.RoomError("Enter a reason of up to 200 characters.")
+                field = ""
+                reviewed = [int(i) for i in f.get("reviewed", "").split(",") if i.isdecimal()]
+                out = rooms.add_block(conn, user["username"], day, ids, f["reason"],
+                                      confirm=f.get("confirm") == "1", reviewed=reviewed, today=today_local())
             except rooms.NeedsBump as e:
-                conn.close()
-                return _blocks_page(request, f=f, confirm=e.affected, status_code=409,
-                                    error="Approved bookings are in the way. Nothing has changed yet.")
+                review = {"bookings": e.affected, "when": rooms.queue_when({"day": day.isoformat()}),
+                          "hours": rooms.hours_text(conn, {"slot_ids": ids}) if ids else "Whole day",
+                          "changed": bool(f.get("confirm"))}
+                return _blocks_page(request, conn, f=f, confirm=review, status_code=409)
             except rooms.RoomError as e:
-                conn.close()
-                return _blocks_page(request, f=f, error=str(e), status_code=400)
+                return _blocks_page(request, conn, f=f, error=str(e), field=field, status_code=400)
         finally:
-            try:
-                conn.close()
-            except Exception:
-                pass
-        msg = "Room closed." + (f" {len(out['cancelled'])} booking(s) cancelled." if out["cancelled"] else "")
+            conn.close()
+        count = len(out["cancelled"])
+        msg = "Room closed." + (f" {count} booking{'s' if count != 1 else ''} cancelled." if count else "")
         return RedirectResponse("/rooms/blocks?" + urlencode({"msg": msg}), status_code=303)
 
     @router.post("/rooms/blocks/reopen")
     async def rooms_block_reopen(request: Request):
-        raw = parse_qs((await request.body()).decode("utf-8"), keep_blank_values=True)
+        f = await _posted(request)
         user = request.state.user
         conn = get_conn()
         try:
             if not rooms.is_room_admin(conn, user):
                 return _forbidden(request)
             try:
-                rooms.remove_block(conn, user["username"], [i for i in (raw.get("ids", [""])[0]).split(",") if i.isdigit()])
+                reviewed = (f["day"], f.get("hours"), f.get("reason")) if "day" in f else None
+                rooms.remove_block(conn, user["username"], [i for i in f.get("ids", "").split(",") if i.isdecimal()],
+                                   reviewed=reviewed, today=today_local())
             except rooms.RoomError as e:
-                return RedirectResponse("/rooms/blocks?" + urlencode({"msg": str(e)}), status_code=303)
+                return _blocks_page(request, conn, error=str(e), status_code=409)
         finally:
             conn.close()
-        return RedirectResponse("/rooms/blocks?" + urlencode({"msg": "Room reopened."}), status_code=303)
+        return RedirectResponse("/rooms/blocks?" + urlencode({"msg": "Closure removed. Other closures still apply."}), status_code=303)
 
     # ---- decide by email link (public: the signed token IS the credential) ----
     def _link_approver(conn, rid, token):
@@ -409,81 +441,115 @@ def make_router(templates, get_conn, today_local, *, base_url=None, qr_data_uri=
             return None
         return u
 
-    def _link_card(conn, rid):
-        res = rooms.get_reservation(conn, rid)
-        if not res:
-            return None
-        name, unit, ext = rooms.requester_label(conn, res)
-        return {**res, "requester_name": name, "requester_unit": unit, "is_external": ext,
-                "hours": rooms.hours_text(conn, res), "when": rooms.queue_when(res)}
+    def _decision_page(request, conn, rid, approver, token="", action="", *, done=False,
+                       error="", note=""):
+        """Never render a credential or reservation details for an invalid link."""
+        card = rooms.get_reservation(conn, rid) if approver else None
+        context = {"card": card, "show_scope": False, "done": done}
+        status = 200
+        if not card:
+            status = 400
+        elif card["status"] != "requested":
+            if card["status"] in ("approved", "declined", "cancelled"):
+                context["decider"] = rooms.person_label(conn, card["decided_by"])
+        else:
+            today = today_local()
+            day, slots = card["day"], card["slot_ids"]
+            unavailable = ""
+            if rooms._d(day) < today:
+                unavailable = "This date has passed."
+            elif rooms._blocked_reason(conn, day, slots):
+                unavailable = "The room is closed for these hours."
+            elif rooms._approved_overlapping(conn, day, slots):
+                unavailable = "Another booking holds these hours."
+            name, unit, external = rooms.requester_label(conn, card)
+            card.update(requester_name=name, requester_unit=unit, is_external=external)
+            if card["source"] == "move" and card["moves_reservation_id"]:
+                previous = rooms.get_reservation(conn, card["moves_reservation_id"])
+                if previous and previous["status"] == "approved":
+                    context["move_from"] = rooms.queue_when(previous)
+            context.update(token=token, action=action, note=note, err=error, unavailable=unavailable,
+                           reviewed=rooms.email_review(card), rivals=len(rooms.competing(conn, rid)),
+                           approver_name=rooms.person_label(conn, approver["username"]))
+            if error:
+                status = 400
+        if card:
+            card.update(hours=rooms.hours_text(conn, card), when=rooms.queue_when(card))
+        return templates.TemplateResponse(request, "rooms_decide_link.html", context, status_code=status,
+                                          headers={"Cache-Control": "private, no-store",
+                                                   "Referrer-Policy": "no-referrer",
+                                                   "X-Robots-Tag": "noindex, nofollow"})
 
     @router.get("/rooms/decide/{rid}", response_class=HTMLResponse)
-    def rooms_decide_link_form(request: Request, rid: int, token: str = "", action: str = "approve"):
-        """The confirm page the emailed link opens: a preview and a button the approver must click,
-        so a mail client or link scanner prefetching the GET can't decide anything on its own."""
-        action = action if action in ("approve", "decline") else "approve"
+    def rooms_decide_link_form(request: Request, rid: int, token: str = "", action: str = ""):
+        """Email previews and link scanners must never save a decision."""
         conn = get_conn()
         try:
-            approver = _link_approver(conn, rid, token)
-            card = _link_card(conn, rid) if approver else None
-            err = ""
-            if card and card["status"] != "requested":
-                who = rooms.person_label(conn, card["decided_by"])
-                err = f"This request was already {card['status']}" + (f" by {who}." if who else ".")
-                card = None
+            return _decision_page(request, conn, rid, _link_approver(conn, rid, token), token, action)
         finally:
             conn.close()
-        return templates.TemplateResponse(request, "rooms_decide_link.html", {
-            "valid": bool(card), "card": card, "token": token, "action": action, "err": err,
-            # Already decided is information, not an error (UX telemetry, December 2026).
-            "show_scope": False}, status_code=200 if card or err else 400)
 
     @router.post("/rooms/decide/{rid}")
     async def rooms_decide_link_submit(request: Request, rid: int):
         f = await _posted(request)
-        token, action = f.get("token", ""), f.get("action", "")
+        token, action, note = f.get("token", ""), f.get("action", ""), f.get("note", "")
         conn = get_conn()
         try:
             approver = _link_approver(conn, rid, token)
             if not approver or action not in ("approve", "decline"):
-                return templates.TemplateResponse(request, "rooms_decide_link.html",
-                                                  {"valid": False, "show_scope": False}, status_code=400)
+                return _decision_page(request, conn, rid, None)
             try:
-                if action == "approve":
-                    res = rooms.approve(conn, rid, approver["username"], f.get("note"), today=today_local())
+                rooms.decide_by_email(conn, rid, approver["username"], action, note, f.get("reviewed"), today_local())
+            except rooms.RoomError as exc:
+                # An already decided request is information. Never echo another booking's title.
+                if isinstance(exc, rooms.SlotTaken):
+                    error = "These hours are no longer available. Nothing was saved."
+                elif isinstance(exc, rooms.ReviewChanged):
+                    action = ""
+                    error = str(exc)
                 else:
-                    res = rooms.decline(conn, rid, approver["username"], f.get("note"))
-            except rooms.AlreadyDecided as e:
-                return templates.TemplateResponse(request, "rooms_decide_link.html", {
-                    "valid": False, "show_scope": False, "err": f"{e}"})
-            except rooms.RoomError as e:                  # e.g. a decline with no reason, or the hours were taken
-                return templates.TemplateResponse(request, "rooms_decide_link.html", {
-                    "valid": True, "card": _link_card(conn, rid), "token": token, "action": action,
-                    "err": str(e), "show_scope": False}, status_code=400)
-            card = _link_card(conn, rid)
+                    error = str(exc)
+                return _decision_page(request, conn, rid, approver, token, action, error=error, note=note)
+            return _decision_page(request, conn, rid, approver, done=True)
         finally:
             conn.close()
-        return templates.TemplateResponse(request, "rooms_decide_link.html", {
-            "valid": True, "done": True, "verb": "approved" if action == "approve" else "declined",
-            "card": card, "show_scope": False})
 
     # ====================================================================
     # Guests: the permanent QR page (/room) and their tracking link. No login.
     # ====================================================================
-    def _public_page(request, conn, *, f=None, error="", status_code=200, sent=False):
-        f = f or {}
+    def _public_page(request, conn, *, f=None, error="", field="", status_code=200, sent=False, changed=False):
         today = today_local()
         days = rooms.public_days(conn, today)
-        wanted = (request.query_params.get("date") or f.get("day") or "").strip()
+        wanted = (f.get("day") if f is not None else request.query_params.get("date")) or ""
         picked = next((d for d in days if d["day"] == wanted), None)
+        if wanted and not picked and not error:
+            error = "That day is unavailable. Pick another day."
+        form = {"modality": "f2f", **(f or {})}
+        avail = rooms.public_day(conn, wanted, today) if picked else None
         slots = rooms.list_slots(conn)
-        form = {"from_slot": str(slots[2]["id"]) if len(slots) > 2 else "", "modality": "f2f", **f}
-        form.setdefault("to_slot", form["from_slot"])
+        periods = []
+        if avail:
+            # Compress adjacent hours into readable ranges without exposing internal booking data.
+            states = {h["id"]: h["state"] for h in avail["hours"]}
+            for slot in slots:
+                state = states[slot["id"]]
+                slot["state"] = state
+                if periods and periods[-1]["state"] == state and periods[-1]["end"] == slot["start_time"]:
+                    periods[-1]["end"] = slot["end_time"]
+                else:
+                    periods.append({"state": state, "start": slot["start_time"], "end": slot["end_time"]})
+        later = {}
+        for day in days[6:]:
+            month = date.fromisoformat(day["day"]).strftime("%B %Y")
+            later.setdefault(month, []).append(day)
+        meal_notice = rooms.meal_request_reason(wanted, today) if picked else None
         return templates.TemplateResponse(request, "room_public.html", {
-            "days": days, "soon": days[:14], "later": days[14:], "picked": picked,
-            "avail": rooms.public_day(conn, wanted, today) if picked else None,
-            "f": form, "error": error, "sent": sent, "slots": slots,
-            "earliest": rooms.earliest_bookable(conn, today), "show_scope": False}, status_code=status_code)
+            "days": days, "soon": days[:6], "later": later, "picked": picked, "avail": avail,
+            "periods": periods, "today": today.isoformat(), "meal_notice": meal_notice,
+            "meal_days": rooms.MEAL_LEAD_DAYS, "horizon": rooms.GUEST_MAX_DAYS_AHEAD,
+            "f": form, "error": error, "field": field, "sent": sent, "slots": slots,
+            "carry": f is not None, "changed": changed, "show_scope": False},
+            status_code=status_code, headers={"Cache-Control": "no-store"})
 
     @router.get("/room", response_class=HTMLResponse)
     @router.get("/room/", response_class=HTMLResponse)
@@ -516,18 +582,32 @@ def make_router(templates, get_conn, today_local, *, base_url=None, qr_data_uri=
         try:
             if f.get("website"):                       # the hidden field only a bot fills in: look like it worked
                 return RedirectResponse("/room?sent=1", status_code=303)
+            if "change_day" in f:
+                # Keep personal details out of URLs and never file a request while browsing dates.
+                if not rl.allow("room_view", ip):
+                    return _public_page(request, conn, f=f, status_code=429, error="Please wait before changing days again.")
+                f["day"] = f.pop("change_day")
+                f.pop("from_slot", None)
+                f.pop("to_slot", None)
+                return _public_page(request, conn, f=f, changed=True)
             if not rl.allow("room", ip):
                 return _public_page(request, conn, f=f, status_code=429, error=(
                     "You've sent several requests in a short time. Please wait a while, or call the "
                     "Administrative Section."))
+            field = ""
             try:
                 day = _date_or_none(f.get("day"))
                 if day is None:
                     raise rooms.RoomError("Pick a day first.")
+                field = "to" if f.get("from_slot") else "from"
                 ids = rooms.slot_range(conn, f.get("from_slot"), f.get("to_slot"))
+                if ids[0] != int(f["from_slot"]):
+                    raise rooms.RoomError("Choose an end time later than the start time.")
+                field = "attendees"
                 attendees = f.get("attendees", "")
-                if attendees and not attendees.isdigit():
-                    raise rooms.RoomError("Attendees must be a number.")
+                if attendees and (not attendees.isdecimal() or len(attendees) > 3 or not 1 <= int(attendees) <= 500):
+                    raise rooms.RoomError("Enter a number of people from 1 to 500.")
+                field = "title" if not f.get("title") else ""
                 res = rooms.request_external(
                     conn, name=f.get("name"), org=f.get("org"), email=f.get("email"), phone=f.get("phone"),
                     title=f.get("title"), day=day, slot_ids=ids, consent=bool(f.get("consent")),
@@ -535,7 +615,13 @@ def make_router(templates, get_conn, today_local, *, base_url=None, qr_data_uri=
                     modality=f.get("modality") or "f2f", meals_requested=bool(f.get("meals")),
                     today=today_local())
             except rooms.RoomError as e:
-                return _public_page(request, conn, f=f, error=str(e), status_code=400)
+                if isinstance(e, rooms.GuestFieldError):
+                    field = e.field
+                elif isinstance(e, rooms.SlotTaken):
+                    field = "from"
+                    f.pop("from_slot", None)
+                    f.pop("to_slot", None)
+                return _public_page(request, conn, f=f, error=str(e), field=field, status_code=400)
         finally:
             conn.close()
         return RedirectResponse(f"/room/t/{quote(auth.make_room_track_token(res['id']))}?new=1", status_code=303)
@@ -545,19 +631,37 @@ def make_router(templates, get_conn, today_local, *, base_url=None, qr_data_uri=
         res = rooms.get_reservation(conn, rid) if rid else None
         return res if res and res["requester_user_id"] is None else None
 
-    def _track_page(request, conn, token, res, *, msg="", err="", new=False, status_code=200):
+    track_headers = {"Cache-Control": "no-store", "Referrer-Policy": "same-origin",
+                     "X-Robots-Tag": "noindex, nofollow"}
+
+    def _invalid_track(request):
+        return templates.TemplateResponse(request, "room_track.html", {"invalid": True, "show_scope": False},
+                                          status_code=404, headers=track_headers)
+
+    def _withdraw_review(res, today):
+        if res["status"] not in ("requested", "approved") or rooms._d(res["day"]) < today:
+            return None
+        # Recheck the facts that affect the guest's decision, including newly added meals.
+        return "|".join((res["status"], res["day"], ",".join(map(str, res["slot_ids"])),
+                         str(int(bool(res["meals_requested"])))))
+
+    def _track_page(request, conn, token, res, *, err="", new=False):
         today = today_local()
-        res = rooms.get_reservation(conn, res["id"])
         res["hours"] = rooms.hours_text(conn, res)
         res["when"] = rooms.queue_when(res)
         offers = rooms.suggestions_for(conn, res, today=today)
+        if res["meals_requested"]:
+            offers = [o for o in offers if not rooms.meal_request_reason(o["day"], today)]
+        guidance = rooms_guidance.reservation(
+            res, peers=rooms_guidance.guest_relations(conn, res), offers=offers, today=today)
         return templates.TemplateResponse(request, "room_track.html", {
-            "guidance": rooms_guidance.reservation(res, peers=rooms_guidance.guest_relations(conn, res), offers=offers, today=today),
-            "r": res, "token": token, "badge": STATUS_BADGE.get(res["status"], ("grey", res["status"].title())),
+            "guidance": guidance, "r": res, "token": token,
             "timeline": rooms.timeline(conn, res, names=False), "offers": offers,
             "was_bumped": res["status"] == "cancelled" and res["bumped_by_reservation_id"] is not None,
-            "can_withdraw": res["status"] in ("requested", "approved") and rooms._d(res["day"]) >= today,
-            "msg": msg, "err": err, "new": new, "show_scope": False}, status_code=status_code)
+            "review": _withdraw_review(res, today), "meal_cutoff": rooms.meal_request_reason(res["day"], today),
+            "err": err, "new": new and res["status"] in ("requested", "approved"),
+            "show_scope": False},
+            status_code=409 if err else 200, headers=track_headers)
 
     @router.get("/room/t/{token}", response_class=HTMLResponse)
     def room_track(request: Request, token: str):
@@ -565,14 +669,11 @@ def make_router(templates, get_conn, today_local, *, base_url=None, qr_data_uri=
         try:
             res = _track(conn, token)
             if not res:
-                return templates.TemplateResponse(request, "room_track.html", {"invalid": True, "show_scope": False},
-                                                  status_code=404)
+                return _invalid_track(request)
             new = request.query_params.get("new") == "1"
-            if not new and not res["ext_email_verified_at"]:
+            if not new and res["ext_email"] and not res["ext_email_verified_at"]:
                 rooms.mark_email_verified(conn, res["id"])
-            q = request.query_params
-            msg = {"withdrawn": "Your request was withdrawn. Check availability before requesting these hours again."}.get(q.get("done"), "")
-            return _track_page(request, conn, token, res, msg=msg, err=(q.get("err") or "")[:200], new=new)
+            return _track_page(request, conn, token, res, new=new)
         finally:
             conn.close()
 
@@ -581,14 +682,18 @@ def make_router(templates, get_conn, today_local, *, base_url=None, qr_data_uri=
         f = await _posted(request)
         conn = get_conn()
         try:
+            # Hold the write lock from the review check through rooms.withdraw's commit.
+            conn.execute("BEGIN IMMEDIATE")
             res = _track(conn, token)
             if not res:
-                return templates.TemplateResponse(request, "room_track.html", {"invalid": True, "show_scope": False},
-                                                  status_code=404)
-            try:
-                rooms.withdraw(conn, res["id"], None, reason=f.get("reason"), guest=True)
-            except rooms.RoomError as e:
-                return RedirectResponse(f"/room/t/{quote(token)}?" + urlencode({"err": str(e)}), status_code=303)
+                conn.rollback()
+                return _invalid_track(request)
+            review = _withdraw_review(res, today_local())
+            if not review or f.get("reviewed") != review:
+                conn.rollback()
+                return _track_page(request, conn, token, res,
+                                   err="Nothing was withdrawn. Check the current status and hours below.")
+            rooms.withdraw(conn, res["id"], None, reason=f.get("reason"), guest=True)
         finally:
             conn.close()
         return RedirectResponse(f"/room/t/{quote(token)}?done=withdrawn", status_code=303)
@@ -600,13 +705,15 @@ def make_router(templates, get_conn, today_local, *, base_url=None, qr_data_uri=
         try:
             res = _track(conn, token)
             if not res:
-                return templates.TemplateResponse(request, "room_track.html", {"invalid": True, "show_scope": False},
-                                                  status_code=404)
+                return _invalid_track(request)
             try:
-                ids = [int(x) for x in (f.get("slots") or "").split(",") if x.strip().isdigit()]
+                slots = (f.get("slots") or "").split(",")
+                if not all(x.isdecimal() and len(x) <= 20 for x in slots):
+                    raise rooms.RoomError("Choose a time from the current suggestions.")
+                ids = [int(x) for x in slots]
                 new = rooms.take_suggestion(conn, res["id"], None, f.get("day", ""), ids, today=today_local(), guest=True)
             except rooms.RoomError as e:
-                return RedirectResponse(f"/room/t/{quote(token)}?" + urlencode({"err": str(e)}), status_code=303)
+                return _track_page(request, conn, token, res, err=str(e))
         finally:
             conn.close()
         return RedirectResponse(f"/room/t/{quote(auth.make_room_track_token(new['id']))}?new=1", status_code=303)
@@ -617,6 +724,7 @@ def make_router(templates, get_conn, today_local, *, base_url=None, qr_data_uri=
         data = rooms.display_data(conn, rooms.tz.now_local())
         resp = templates.TemplateResponse(request, "rooms_display.html", {
             "d": data, "qr": qr_data_uri(base + "/room") if qr_data_uri else None, "url": base + "/room", "show_scope": False})
+        resp.headers["Referrer-Policy"] = "no-referrer"
         resp.headers["Cache-Control"] = "no-store"
         resp.headers["X-Robots-Tag"] = "noindex, nofollow"
         return resp
@@ -637,28 +745,34 @@ def make_router(templates, get_conn, today_local, *, base_url=None, qr_data_uri=
         try:
             if not rooms.display_token_ok(conn, token):
                 return HTMLResponse("This display address isn't valid. Ask the Administrative Section for the current one.", status_code=404,
-                                    headers={"X-Robots-Tag": "noindex, nofollow"})
+                                    headers={"X-Robots-Tag": "noindex, nofollow", "Cache-Control": "no-store",
+                                             "Referrer-Policy": "no-referrer"})
             return _display_response(request, conn)
         finally:
             conn.close()
 
     @router.get("/rooms/display-setup", response_class=HTMLResponse)
     def rooms_display_setup(request: Request):
-        return _display_setup(request)
-
-    def _display_setup(request, msg=""):
         conn = get_conn()
         try:
             if not rooms.is_room_admin(conn, request.state.user):
                 return _forbidden(request)
-            base = base_url(request) if base_url else str(request.base_url).rstrip("/")
-            url = f"{base}/rooms/display/{rooms.display_token(conn)}"
-            return templates.TemplateResponse(request, "rooms_display_setup.html", {
-                "nav_active": "rooms", "tab": "display", "url": url, "qr": qr_data_uri(url) if qr_data_uri else None,
-                "titles": rooms.display_titles_on(conn), "msg": msg or (request.query_params.get("msg") or "")[:200],
-                "room_pending": rooms.pending_count(conn), "mine_open": 0})
+            return _display_setup(request, conn)
         finally:
             conn.close()
+
+    def _display_setup(request, conn, error=""):
+        base = base_url(request) if base_url else str(request.base_url).rstrip("/")
+        token = rooms.display_token(conn)
+        url = f"{base}/rooms/display/{token}"
+        return templates.TemplateResponse(request, "rooms_display_setup.html", {
+            "nav_active": "rooms", "tab": "display", "url": url, "token": token,
+            "qr": qr_data_uri(url) if qr_data_uri else None,
+            "titles": rooms.display_titles_on(conn), "error": error,
+            "saved": request.query_params.get("saved") if not error else None,
+            "room_pending": rooms.pending_count(conn),
+            "mine_open": len(rooms.list_for_user(conn, request.state.user["id"], upcoming_only=True, today=today_local()))},
+            status_code=409 if error else 200, headers={"Cache-Control": "no-store"})
 
     @router.post("/rooms/display-setup")
     async def rooms_display_setup_post(request: Request):
@@ -668,16 +782,19 @@ def make_router(templates, get_conn, today_local, *, base_url=None, qr_data_uri=
             if not rooms.is_room_admin(conn, request.state.user):
                 return _forbidden(request)
             if f.get("action") == "reset":
-                rooms.reset_display_token(conn)
-                msg = "New address made. The old one no longer works, so update the TV."
+                try:
+                    rooms.reset_display_token(conn, expected=f.get("current", ""))
+                except rooms.RoomError as e:
+                    return _display_setup(request, conn, error=str(e))
+                saved = "address"
             elif f.get("action") == "titles":
-                st.set_setting(conn, rooms.DISPLAY_TITLES_KEY, "1" if f.get("show_titles") else "0")
-                msg = "Saved."
+                st.set_setting(conn, rooms.DISPLAY_TITLES_KEY, "1" if f.get("show_titles") == "1" else "0")
+                saved = "privacy"
             else:
-                msg = ""
+                return RedirectResponse("/rooms/display-setup", status_code=303)
         finally:
             conn.close()
-        return RedirectResponse("/rooms/display-setup?" + urlencode({"msg": msg}), status_code=303)
+        return RedirectResponse("/rooms/display-setup?saved=" + saved, status_code=303)
 
     # ---- the printable QR poster (section members) ----
     @router.get("/rooms/poster", response_class=HTMLResponse)
@@ -688,7 +805,7 @@ def make_router(templates, get_conn, today_local, *, base_url=None, qr_data_uri=
                 return _forbidden(request)
             url = (base_url(request) if base_url else str(request.base_url).rstrip("/")) + "/room"
             return templates.TemplateResponse(request, "rooms_poster.html", {
-                "nav_active": "rooms", "tab": "poster", "url": url,
+                "nav_active": "rooms", "tab": "poster", "url": url, "meal_lead_days": rooms.MEAL_LEAD_DAYS,
                 "qr": qr_data_uri(url) if qr_data_uri else None,
                 "room_pending": rooms.pending_count(conn),
                 "mine_open": len(rooms.list_for_user(conn, request.state.user["id"], upcoming_only=True, today=today_local()))})
@@ -710,18 +827,20 @@ def make_router(templates, get_conn, today_local, *, base_url=None, qr_data_uri=
             try:
                 if f.get("action") == "approve":
                     res = rooms.approve(conn, rid, user["username"], f.get("note"), today=today_local(),
-                                        decline_rivals=bool(f.get("decline_rivals")))
+                                        decline_rivals=f.get("decline_rivals") == "1", reviewed=f.get("reviewed", ""))
                     q = {"ok": f"Approved {res['ref_code']}: {res['title']}."}
                 elif f.get("action") == "confirm_standby":
-                    res = rooms.confirm_standby(conn, rid, user["username"], f.get("note"), today=today_local())
+                    res = rooms.confirm_standby(conn, rid, user["username"], f.get("note"), today=today_local(),
+                                                reviewed=f.get("reviewed", ""))
                     q = {"ok": f"Confirmed {res['ref_code']}: {res['title']}."
                          + (f" {len(res['bumped'])} booking(s) released." if res["bumped"] else "")}
                 elif f.get("action") == "decline":
                     res = rooms.decline(conn, rid, user["username"], f.get("note"))
                     q = {"ok": f"Declined {res['ref_code']}."}
                 elif f.get("action") == "approve_series":
-                    out = rooms.approve_series(conn, rid, user["username"], f.get("note"), today=today_local(),
-                                               decline_rivals=bool(f.get("decline_rivals")))
+                    if f.get("decline_rivals"):
+                        raise rooms.RoomError("Review competing requests one date at a time.")
+                    out = rooms.approve_series(conn, rid, user["username"], f.get("note"), today=today_local())
                     msg = f"Approved {len(out['approved'])} date(s)."
                     if out["skipped"]:
                         msg += " Not approved: " + "; ".join(f"{m['day']} ({why.rstrip('.')})" for m, why in out["skipped"]) + "."
@@ -735,6 +854,6 @@ def make_router(templates, get_conn, today_local, *, base_url=None, qr_data_uri=
                 q = {"err": str(e)}
         finally:
             conn.close()
-        return RedirectResponse("/approvals?" + urlencode(q) + "#rooms", status_code=303)
+        return RedirectResponse("/approvals?" + urlencode(q) + "&queue=rooms#rooms", status_code=303)
 
     return router

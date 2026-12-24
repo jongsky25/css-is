@@ -103,6 +103,8 @@ function officeCourt(onReturn, onArrival, say, sound) {
   const grace = 55, late = 180, perfect = 88;
   let flight, frame, deadline, choice = "auto", net = false;
   const options = [...$("gy-tactics").querySelectorAll("[data-choice],[data-position]")];
+  // The spin picker detaches this label while it is open. Keep the node itself.
+  const touchName = $("gy-touch-name");
   const picker = pickleSpinPicker();
   const star = pickleStar(picker);
   $("gy-star").onclick = () => {
@@ -122,7 +124,7 @@ function officeCourt(onReturn, onArrival, say, sound) {
     }
     const before = star.selected;
     star.draw(choice);
-    $("gy-touch-name").textContent = canDrop() ? "Drop" : "Dink";
+    touchName.textContent = canDrop() ? "Drop" : "Dink";
     if (star.selected !== before) sound.arm(star.selected);
     const overhead = !star.selected && flight?.mine && high(flight.target) && choice === "auto";
     const sync = flight?.mine && flight.syncReady && !star.selected && !overhead && choice === "auto";

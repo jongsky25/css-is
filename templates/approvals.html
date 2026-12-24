@@ -1,9 +1,20 @@
 {% extends "dash_layout.html" %}
 {% from "_components.html" import page_header, flash %}
-{% from "_approvals.html" import approvals_css, wellness_queue, awa_queue, rooms_queue %}
+{% from "_approvals.html" import approvals_css, wellness_queue, awa_queue %}
 {% block title %}Approvals{% endblock %}
+{% block head %}
+{% if show_rooms %}
+<link rel="stylesheet" href="/static/css/room-queue.css?v={{ APP_VERSION }}">
+<script src="/static/js/room_queue.js?v={{ APP_VERSION }}" defer></script>
+{% endif %}
+{% endblock %}
 {% block content %}
+{% set room_feedback = show_rooms and request.query_params.get("queue") == "rooms" %}
 {{ approvals_css() }}
+{% if show_chief %}
+<link rel="stylesheet" href="/static/css/wellness-queue.css?v={{ APP_VERSION }}">
+<script src="/static/js/wellness_queue.js?v={{ APP_VERSION }}" defer></script>
+{% endif %}
 
 {#-- One inbox for everything waiting on this approver. It replaced two
      separate pages that the same 13-14 chiefs reached from the same home
@@ -21,15 +32,22 @@
   {% endif %}
   {% if show_rooms %}<a href="#rooms" class="{{ 'has' if room_queue }}">Conference room <span class="n">{{ room_queue|length }}</span></a>{% endif %}
 </nav>
+{% set awa_feedback = show_chief and (decided_period or request.query_params.get("queue") == "awa") %}
+{% set feedback %}
 
-{% if ok %}{{ flash(msg=ok) }}{% endif %}
+{% if ok and not room_feedback %}{{ flash(msg=ok) }}{% endif %}
 {% if decided_period %}
-<p class="decided-link">Approved arrangements print on that period's ANNEX C —
-  <a href="/work-arrangement/schedule?period={{ decided_period }}">{{ decided_period_label }} schedule</a>
-  · <a href="/work-arrangement/annex-c.pdf?period={{ decided_period }}">PDF</a>
-  · <a href="/work-arrangement/annex-c.xlsx?period={{ decided_period }}">Excel</a></p>
+<div class="aq-receipt">
+  <strong>{{ decided_period_label }}</strong>
+  <a href="/work-arrangement/schedule?period={{ decided_period }}">Schedule</a>
+  <a href="/work-arrangement/annex-c.pdf?period={{ decided_period }}">Annex C PDF</a>
+  <a href="/work-arrangement/annex-c.xlsx?period={{ decided_period }}">Annex C Excel</a>
+</div>
 {% endif %}
-{% if err %}{{ flash(err=err) }}{% endif %}
+{% if err and not room_feedback %}{{ flash(err=err) }}{% endif %}
+
+{% endset %}
+{% if not awa_feedback %}{{ feedback }}{% endif %}
 
 {#-- A non-empty queue leads, so the first thing on screen is always work. --#}
 {% set all = [] %}
@@ -39,25 +57,22 @@
 {% for key, queue in sections %}
 <section class="panel" id="{{ key }}" aria-labelledby="{{ key }}-h" data-tour="appr-{{ key }}">
   {% if key == "wellness" %}
-  <div class="qhead">
+  <div class="wq-header">
     <h2 id="wellness-h">Wellness breaks</h2>
-    <div class="links"><a href="/wellness/dashboard">Utilization dashboard</a> · <a href="/wellness/late">File a late break</a></div>
+    <div><a href="/wellness/dashboard">Utilization dashboard</a><a href="/wellness/late">File a late break</a></div>
   </div>
-  <p class="sub" style="margin:-.3rem 0 .7rem;">Approving keeps the week's 2-hour entitlement honest.</p>
+  {{ flash(msg=wellness_ok, err=wellness_err) }}
   {{ wellness_queue(queue) }}
   {% elif key == "rooms" %}
-  <div class="qhead">
-    <h2 id="rooms-h">Conference room</h2>
-    <div class="links"><a href="/rooms">Availability board</a></div>
-  </div>
-  <p class="sub" style="margin:-.3rem 0 .7rem;">The first of you to decide wins. Approving takes the hours; others asking for them are shown here so you can decline them.</p>
-  {{ rooms_queue(queue) }}
+  {% include "_room_queue.html" %}
   {% else %}
-  <div class="qhead">
+  <link rel="stylesheet" href="/static/css/arrangement-queue.css?v={{ APP_VERSION }}">
+  <script src="/static/js/arrangement_queue.js?v={{ APP_VERSION }}" defer></script>
+  <div class="aq-header">
     <h2 id="awa-h">Work arrangements</h2>
-    <div class="links"><a href="/work-arrangement/schedule">Period schedule</a></div>
+    <a href="/work-arrangement/schedule">Period schedule</a>
   </div>
-  <p class="sub" style="margin:-.3rem 0 .7rem;">Where a decision would leave a weekday thin, you'll see it flagged — the call is still yours.</p>
+  {% if awa_feedback %}{{ feedback }}{% endif %}
   {{ awa_queue(queue) }}
   {% endif %}
 </section>

@@ -9241,6 +9241,39 @@ def list_wellness_approvals(conn, user, orphans=True):
     return _mine_or_orphaned(conn, user, claims, lambda c: c["user_id"], orphans=orphans)
 
 
+def wellness_approval_queue(conn, user):
+    """Inbox only. Add weekly totals for the requests routed to this chief."""
+    claims = list_wellness_approvals(conn, user, orphans=False)
+    today = tz.today_local().isoformat()
+    statuses = ",".join("?" * len(_WELLNESS_COUNTED))
+    # Bound SQL parameters even for a large queue. Sum just the corresponding
+    # employee-weeks, including the pending request itself.
+    for offset in range(0, len(claims), 400):
+        batch = claims[offset:offset + 400]
+        ids = [c["id"] for c in batch]
+        totals = dict(conn.execute(
+            f"""SELECT c.id, SUM(w.hours)
+                FROM wellness_claim c JOIN wellness_claim w
+                  ON w.user_id = c.user_id AND w.week_start = c.week_start
+                WHERE c.id IN ({",".join("?" * len(ids))})
+                  AND w.status IN ({statuses})
+                GROUP BY c.id""", (*ids, *_WELLNESS_COUNTED)))
+        for claim in batch:
+            start = datetime.fromisoformat(claim["break_date"] + "T" + claim["start_time"])
+            end = start + timedelta(hours=claim["hours"])
+            claim.update(
+                is_today=claim["break_date"] == today,
+                day_label=start.strftime("%a %d %b %Y"),
+                time_range=(start.strftime("%I:%M %p").lstrip("0") + " – " +
+                            end.strftime("%I:%M %p").lstrip("0") +
+                            (" (+1 day)" if end.date() != start.date() else "")),
+                week_label=date.fromisoformat(claim["week_start"]).strftime("%d %b"),
+                week_hours=totals.get(claim["id"], 0),
+                week_limit=WELLNESS_WEEKLY_HOURS,
+            )
+    return claims
+
+
 def _mine_or_orphaned(conn, user, rows, subject_of, orphans=True):
     """The approval-queue filter shared by the wellness break and the work
     arrangement: rows the chain routes to `user`, plus — for an admin — the rows
@@ -9311,12 +9344,15 @@ def decide_wellness_claim(conn, claim_id, user, action, note=None):
     if not is_approver_for(conn, user, claim["user_id"]):
         raise PermissionError("Only the claimant's section chief (or an admin) "
                               "can decide this request.")
-    conn.execute(
+    # A withdrawal or another decision may have arrived during the checks.
+    result = conn.execute(
         "UPDATE wellness_claim SET status=?, decided_by=?, decided_at=?, decide_note=? "
-        "WHERE id=?",
+        "WHERE id=? AND status='pending'",
         ("approved" if action == "approve" else "denied", user["id"], tz.now_iso(),
          (note or "").strip() or None, claim_id))
     conn.commit()
+    if not result.rowcount:
+        raise ValueError("That break request is no longer pending.")
     return get_wellness_claim(conn, claim_id)
 
 
@@ -10438,6 +10474,8 @@ def get_work_arrangement(conn, wa_id):
                 "arrangement": prev[0],
                 "arrangement_label": WORK_ARRANGEMENT_LABELS.get(prev[0], prev[0]),
                 "weekday": prev[1],
+                "weekday_name": _WA_DAY_NAMES[prev[1]] if prev[1] is not None else "",
+                "note": prev[2],
                 "remarks": _wa_remarks(prev[0], prev[1], prev[2]),
             }
     # The approvals queue reads the same note in the third person, with a link
@@ -10754,9 +10792,12 @@ def cancel_work_arrangement(conn, wa_id, user_id):
     if row["status"] != "pending":
         raise ValueError("Only a request still waiting for approval can be "
                          "withdrawn.")
-    conn.execute("UPDATE work_arrangement SET status='cancelled' WHERE id=?",
-                 (wa_id,))
+    result = conn.execute(
+        "UPDATE work_arrangement SET status='cancelled' WHERE id=? AND status='pending'",
+        (wa_id,))
     conn.commit()
+    if not result.rowcount:
+        raise ValueError("This request is no longer pending. Refresh to see the decision.")
     return get_work_arrangement(conn, wa_id)
 
 
@@ -10921,10 +10962,13 @@ def _wa_apply_decision(conn, wa_id, row, status, decided_by_id, note=None):
             conn.execute("UPDATE work_arrangement SET status='superseded' "
                          "WHERE id=? AND status='approved'",
                          (row["supersedes_id"],))
-        conn.execute(
+        result = conn.execute(
             "UPDATE work_arrangement SET status=?, decided_by=?, decided_at=?, "
-            "decide_note=? WHERE id=?",
+            "decide_note=? WHERE id=? AND status='pending'",
             (status, decided_by_id, tz.now_iso(), note, wa_id))
+        # If a withdrawal or another decision won, roll back the supersession too.
+        if not result.rowcount:
+            raise ValueError("This request is no longer pending. Your decision wasn’t saved.")
         conn.commit()
     except Exception:
         conn.rollback()
@@ -10939,6 +10983,8 @@ def decide_work_arrangement(conn, wa_id, user, action, note=None):
     row = get_work_arrangement(conn, wa_id)
     if not row:
         raise ValueError("That work arrangement request no longer exists.")
+    if row["status"] == "cancelled":
+        raise ValueError("The employee withdrew this request. Your decision wasn’t saved.")
     if row["status"] != "pending":
         raise ValueError("That request has already been decided.")
     if action not in ("approve", "deny"):
@@ -11246,6 +11292,23 @@ def _wa_day_state(row, day):
         # Conflating them would report someone on leave as reachable.
         return "dayoff" if row["arrangement"] == "CWW" else "wfh"
     return "onsite"
+
+
+def personal_work_week(conn, user_id, today):
+    """Read the approved schedule for each weekday, including split periods."""
+    monday = today - timedelta(days=today.weekday())
+    approvals = {}
+    days = []
+    labels = {"unfiled": "No approved filing", "onsite": "On site", "dayoff": "Day off", "wfh": "WFH"}
+    for i in range(5):
+        day = monday + timedelta(days=i)
+        period = work_arrangement_period(day)
+        if period not in approvals:
+            approvals[period] = my_work_arrangement_for(conn, user_id, period)
+        row = approvals[period]
+        state = _wa_day_state(dict(row, filed=True) if row else {}, day)
+        days.append({"day": day, "today": day == today, "label": labels[state]})
+    return {"label": work_arrangement_week_label(monday), "days": days}
 
 
 def work_arrangement_day_step(day, delta):

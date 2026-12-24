@@ -1,57 +1,105 @@
 {% extends "public_layout.html" %}
-{% from "_room_guidance.html" import reservation_guidance %}
+{# Never persist a guest's private link or a POST action as an app launch URL. #}
+{% block public_manifest %}{% endblock %}
 {% block title %}Your conference room request — Office Connect{% endblock %}
-{% block head %}<link rel="stylesheet" href="/static/css/rooms.css?v=7.86">{% endblock %}
-
+{% block head %}
+<link rel="stylesheet" href="/static/css/room-track.css?v={{ APP_VERSION }}">
+<script src="/static/js/room_track.js?v={{ APP_VERSION }}" defer></script>
+{% endblock %}
+{% block public_brand %}
+<div class="gt-brand"><span class="equity-mark sm" aria-hidden="true"></span> Office Connect</div>
+{% endblock %}
 {% block content %}
-<div class="pub-card rp-card">
-  <div class="rp-brand">CSS<span>·</span>IS</div>
+<article class="pub-card gt">
   {% if invalid %}
-  <h1>This link can't be used</h1>
-  <p class="muted">It may have expired or been mistyped. Use the link in the email we sent you, or call the Administrative Section with your reference code.</p>
-  <p><a href="/room">Make a new request</a></p>
+  <h1>This link can’t open a request</h1>
+  <p>Try the full link you saved or received by email. If you still need help, give the Administrative Section your reference code.</p>
+  <a class="btn" href="/room">Make a new request</a>
   {% else %}
-  <h1>Your conference room request</h1>
-  {% if new %}<div class="flash ok" role="status"><span>✓ Request sent.
-    Updates are shown on this tracking page.{% if r.ext_email %} Contact: <strong>{{ r.ext_email }}</strong>.{% endif %}
-    Keep your reference <strong>{{ r.ref_code }}</strong>, and bookmark this page to check on it later.</span></div>{% endif %}
-  {% if msg %}<div class="flash ok" role="status">✓ {{ msg }}</div>{% endif %}
-  {% if err %}<div class="flash err" role="alert">✕ {{ err }}</div>{% endif %}
-
-  <p class="rp-ref">Reference <code>{{ r.ref_code }}</code> <span class="badge {{ badge[0] }}">{{ badge[1] }}</span></p>
-  <dl class="rp-facts">
-    <dt>Meeting</dt><dd>{{ r.title }}</dd>
-    <dt>When</dt><dd>{{ r.when }}<br>{{ r.hours }}</dd>
-    {% if r.attendees %}<dt>People</dt><dd>{{ r.attendees }}</dd>{% endif %}
-    {% if r.meals_requested %}<dt>Meals</dt><dd>Requested</dd>{% endif %}
-    <dt>History</dt><dd>{{ timeline }}</dd>
-    {% if r.status in ('declined', 'cancelled') and r.decide_note %}<dt>Reason</dt><dd>{{ r.decide_note }}</dd>{% endif %}
-  </dl>
-
-  {{ reservation_guidance(guidance) }}
-
-  {% if can_withdraw %}<p><a href="/room/t/{{ token }}/meals">{{ 'Meal form' if r.meals_requested else 'Request meals' }}</a></p>{% endif %}
-
-  {% if offers %}
-  <div class="rm-offers"><strong>{{ 'Your booking was cancelled. Pick a new time and it is booked at once:' if was_bumped else 'Other times that are free. Ask again:' }}</strong>
-    {% for o in offers %}
-    <form method="post" action="/room/t/{{ token }}/take">
-      <input type="hidden" name="day" value="{{ o.day }}"><input type="hidden" name="slots" value="{{ o.slot_ids|join(',') }}">
-      <button class="btn ghost small" type="submit">{{ 'Book' if was_bumped else 'Request' }} {{ o.label }}</button></form>
-    {% endfor %}
+  <h1>Conference room request</h1>
+  {% if err %}<p class="gt-error" role="alert">{{ err }}</p>{% endif %}
+  <div class="gt-status" data-room-state="{{ guidance.state }}" role="group" aria-label="Reservation next step">
+    <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="12" cy="12" r="10"/>
+      {% if guidance.state == 'ready' %}<path d="M7 12l3 3 7-7"/>
+      {% elif guidance.state in ('waiting', 'past') %}<path d="M12 6v6l4 2"/>
+      {% elif guidance.state == 'replaced' %}<path d="M7 12h10m-5-5 5 5-5 5"/>
+      {% elif guidance.state == 'closed' %}<path d="M7 12h10"/>
+      {% else %}<path d="M12 7v6m0 4v-.1"/>{% endif %}
+    </svg>
+    <div>
+      <h2>{{ 'Approved' if guidance.state == 'ready' else guidance.title }}</h2>
+      {% if guidance.state == 'waiting' %}
+      <p>{% if new %}<strong>Request sent.</strong> {% endif %}{{ guidance.holding }} Check here for updates.</p>
+      {% elif guidance.state == 'replaced' %}
+      <p>{{ guidance.step }} Use the link for <strong>{{ guidance.related.label }}</strong>.</p>
+      {% elif guidance.state == 'past' %}
+      <p>Last status · {{ r.status|capitalize }}</p>
+      {% elif r.status == 'withdrawn' %}
+      <p>No hours are held. Check availability if you need these hours again.</p>
+      {% else %}
+      <p>{{ guidance.holding }}{% if not offers and guidance.state == 'attention' %} {{ guidance.step }}{% endif %}</p>
+      {% endif %}
+      {% if r.status in ('declined', 'cancelled') and r.decide_note %}<p><strong>Reason</strong> · {{ r.decide_note }}</p>{% endif %}
+    </div>
   </div>
+  <section class="gt-meeting" aria-label="Meeting details">
+    <h2>{{ r.title }}</h2>
+    <p><time datetime="{{ r.day }}">{{ r.when }}</time> · {{ r.hours }}</p>
+    {% if r.attendees %}<p>{{ r.attendees }} {{ 'person' if r.attendees == 1 else 'people' }}</p>{% endif %}
+    {% if review %}
+      {% if r.meals_requested or not meal_cutoff %}
+      <a href="/room/t/{{ token }}/meals">{{ 'View requested meals' if r.meals_requested else 'Request meals' }} <span aria-hidden="true">→</span></a>
+      {% else %}<p>Meal requests need two days’ notice.</p>{% endif %}
+    {% endif %}
+  </section>
+  <div class="gt-reference">
+    <div>Reference<br><code id="gt-code" tabindex="-1">{{ r.ref_code }}</code></div>
+    <button class="btn ghost" id="gt-copy" type="button" hidden>Copy reference</button>
+  </div>
+  <div id="gt-result" role="status"></div>
+  {% if review %}
+  <p class="gt-private"><strong>{{ 'Bookmark this private page.' if new else 'Keep this link private.' }}</strong> Anyone with the link can manage this request.{% if new and r.ext_email %}<br>Contact · {{ r.ext_email }}{% endif %}</p>
   {% endif %}
-
-  {% if can_withdraw %}
-  <details class="rm-withdraw"><summary class="btn danger small">Withdraw this request…</summary>
+  <details class="gt-history">
+    <summary>Request history</summary>
+    <p>{{ timeline }}</p>
+  </details>
+  {% if offers %}
+  <section class="gt-options">
+    <h2>Choose another time</h2>
+    <p>{{ 'If the time is still free, it is booked at once.' if was_bumped else 'Each new request needs approval.' }} Select a time to review it.</p>
+    {% for o in offers %}
+    <details class="gt-offer" name="alternative">
+      <summary>{{ o.label }}</summary>
+      <form method="post" action="/room/t/{{ token }}/take">
+        <input type="hidden" name="day" value="{{ o.day }}">
+        <input type="hidden" name="slots" value="{{ o.slot_ids|join(',') }}">
+        <p>{{ r.title }}{% if r.meals_requested %} · Includes a meal request{% endif %}</p>
+        <button class="btn" type="submit">{{ 'Book this time' if was_bumped else 'Send new request' }}</button>
+      </form>
+    </details>
+    {% endfor %}
+  </section>
+  {% endif %}
+  {% if review %}
+  {% set subject = 'booking' if r.status == 'approved' else 'request' %}
+  <details class="gt-withdraw">
+    <summary><span>Withdraw {{ subject }}</span><span>Keep {{ subject }}</span></summary>
     <form method="post" action="/room/t/{{ token }}/withdraw">
-      <label>Reason <span class="opt">(optional)</span> <input name="reason" maxlength="200"></label>
-      <button class="btn danger small" type="submit">Yes, withdraw it</button>
+      <input type="hidden" name="reviewed" value="{{ review }}">
+      <h2>Withdraw this {{ subject }}?</h2>
+      <p><strong>{{ r.when }} · {{ r.hours }}</strong></p>
+      <p>{{ 'This releases your approved hours for others to book.' if r.status == 'approved' else 'The Administrative Section will stop reviewing this request.' }}
+        {% if r.meals_requested %}This also cancels any outstanding meal requests. If meals were already ordered, check with the Administrative Section.{% endif %}</p>
+      <label for="gt-reason">Reason (optional)</label>
+      <textarea id="gt-reason" name="reason" maxlength="200" rows="2"></textarea>
+      <button class="btn danger" type="submit">Confirm withdrawal</button>
     </form>
   </details>
   {% endif %}
-  <p class="rp-foot muted"><a href="/room">Make another request</a></p>
+  <a class="gt-another" href="/room">Make another request</a>
   {% endif %}
-</div>
+</article>
 {% endblock %}
 {% block foot %}{% endblock %}
