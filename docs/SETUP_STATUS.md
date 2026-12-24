@@ -1230,6 +1230,26 @@ Next, review draft CI and try the drill on physical phones.
 The shared preview is unchanged. Merging Practice This Shot
 requires separate authorization.
 
+## UX review 18 — Calendar nicknames, December 22, 2026
+
+Review branch `ux/calendar-nicknames` from `079ba9d4`. Implementation `56374bcd`.
+[Phone and desktop comparison](design/calendar-nicknames.pdf) uses synthetic
+names and accounts. The review groups new names, optional replacements,
+unmatched suggestions and completed matches. It explains the Home greeting,
+shows a running selection count and limits bulk changes to new names.
+The updated form skips a profile if its nickname has changed since review.
+Administrator access, the bureau list, name matching and default selections
+remain unchanged.
+
+256 people and Word import checks passed, plus two Chromium journeys with
+and without JavaScript. All 11 focused nickname checks passed on a temporary
+local combination with the 15 pending UX branches.
+Reviewed 320, 390, 768 and 1366 pixel layouts, including dark mode and
+high contrast with larger text. Checked the release note, dependency lock
+inputs, JavaScript syntax and whitespace. No physical phone test, hosted
+preview, merge or deployment. Next proposed feature is the Calendar
+cancellation review.
+
 ## Interactive Replays — December 20, 2026
 
 [Live Kitchen Battles #913](https://github.com/jongsky25/css-is/pull/913)
