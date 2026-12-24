@@ -52,6 +52,7 @@ def test_home_month_day_preview_includes_overflow_and_respects_filters(schedule_
     preview.locator('button').click()
     expect(page.locator('#cal-quick [data-start]')).to_have_value('2026-10-21')
     page.keyboard.press('Escape')
+    expect(preview.locator('button')).to_be_focused()  # closing the dialog returns focus shortly after
     date.press('ArrowRight')
     expect(page.locator('.cal-mlink[data-date="2026-10-22"]')).to_be_focused()
     expect(preview.locator('.cal-preview-empty')).to_be_visible()

@@ -51,7 +51,7 @@ label.nn-row { grid-template-columns:auto minmax(0,1fr) fit-content(46%); cursor
 @media (max-width:900px) {
   .nn-layout { display:block; }
   .nn-save { display:flex; align-items:center; justify-content:space-between; gap:.6rem; margin-top:1rem; top:auto;
-    bottom:.5rem; padding:.65rem 11rem calc(.65rem + env(safe-area-inset-bottom)) .9rem; z-index:5; border-color:var(--line-strong); box-shadow:var(--shadow-md); }
+    bottom:.5rem; padding:.65rem 13rem calc(.65rem + env(safe-area-inset-bottom)) .9rem; z-index:5; border-color:var(--line-strong); box-shadow:var(--shadow-md); }
   .nn-save h2 { display:none; }
   .nn-save .cal-btn { flex:none; width:auto; }
   .nn-total { margin:0; }

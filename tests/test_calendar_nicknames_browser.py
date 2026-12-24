@@ -33,14 +33,16 @@ def test_review_new_and_existing_nicknames(seasonal_browser, admin, world, monke
         expect(total).to_contain_text("1 replacement")
         toggle.click()
         expect(total).to_contain_text("2 selected")
-        for width in (320, 390, 768, 1366):
-            page.set_viewport_size({"width": width, "height": 800})
-            assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
-            assert save.evaluate("""button => {
-                const box = button.getBoundingClientRect();
-                const feedback = document.querySelector('.sf-float').getBoundingClientRect();
-                return box.bottom <= innerHeight && (box.right <= feedback.left || box.bottom <= feedback.top);
-            }""")
+        for font in ("system-ui", "DejaVu Sans"):  # a wider system font widens the feedback button
+            page.add_style_tag(content=f"body, .sf-float {{ font-family:'{font}' !important }}")
+            for width in (320, 390, 700, 768, 900, 1366):
+                page.set_viewport_size({"width": width, "height": 800})
+                assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+                assert save.evaluate("""button => {
+                    const box = button.getBoundingClientRect();
+                    const feedback = document.querySelector('.sf-float').getBoundingClientRect();
+                    return box.bottom <= innerHeight && (box.right <= feedback.left || box.bottom <= feedback.top);
+                }"""), (font, width)
         toggle.click()
         expect(replace).to_be_checked()
         save.click()
