@@ -1754,7 +1754,8 @@ def make_router(templates, get_conn, today_local, *, can_manage_event=None, noti
 
     def _upload_page(request, conn, error="", status_code=200):
         return templates.TemplateResponse(request, "calendar_import.html", {
-            "nav_active": "calendar", "error": error, "batches": st.cal_import_list(conn),
+            "nav_active": "calendar", "error": error, "max_mb": MAX_UPLOAD // (1024 * 1024),
+            "batches": st.cal_import_list(conn),
         }, status_code=status_code)
 
     # ── unit colours: chosen by each section head, first come, first served ──
@@ -1855,21 +1856,28 @@ def make_router(templates, get_conn, today_local, *, can_manage_event=None, noti
                    if posted is not None else cia.guess_mapping(conn))
         n_names = (sum(1 for r in cia.people_state(conn, batch)[0] if r["decision"] is None and not r["ignored"])
                    if batch["imported_at"] else 0)
-        held = {t: u["name"] for u in ctones.board(conn)[0] for t in [u["tone"]] if t}
+        units = oc.unit_choices(conn)
+        if posted is not None:
+            # Keep the edited assignments in the owner menus after validation fails.
+            unit_names = {u["id"]: u["label"].strip() for u in units}
+            held = {key: unit_names[uid] for key, uid in mapping.items() if uid in unit_names}
+        else:
+            held = {t: u["name"] for u in ctones.board(conn)[0] for t in [u["tone"]] if t}
         labels = {k: ci.OWNER_LABELS[k] + (f" ({held[k]})" if k in held else "") for k in ci.OWNERS}
         return templates.TemplateResponse(request, "calendar_import_review.html", {
             "n_names": n_names,
             "nav_active": "calendar", "batch": batch, "errors": list(errors),
             "rows": cia.review_rows(drafts, existing, posted, batch["payload"].get("suggestions")),
-            "unit_labels": labels,
+            "unit_labels": labels, "colour_names": ci.OWNER_LABELS,
             "stats": batch["payload"]["stats"], "file_warnings": batch["payload"]["warnings"],
             "holidays": cia.holiday_choices(batch, have_hol),
+            "hol_types": {k[8:]: v for k, v in (posted or {}).items() if k.startswith("holkind_")},
             "hol_ticked": {k[4:] for k in (posted or {}) if k.startswith("hol_")},
             "hol_kinds": dict(st.HOLIDAY_KINDS),
             "undo": cia.undo_preview(conn, batch) if batch["imported_at"] else None,
             "undone": undone,
             "owners": [(k, labels[k], cia.OWNER_TONES[k]) for k in ci.OWNERS],
-            "mapping": mapping, "units": oc.unit_choices(conn),
+            "mapping": mapping, "units": units,
             "audience": (posted or {}).get("audience", "bureau"),
             "kinds": dict(FORM_KIND_LABELS),
             "statuses": {k: v for k, v in STATUS_LABELS.items() if k != "cancelled"},
