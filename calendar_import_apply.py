@@ -288,15 +288,18 @@ def undo_preview(conn, batch):
     would delete, what someone has changed since (kept), and what is already deleted."""
     result = batch["result"] or {"created": []}
     removable, edited, gone = 0, [], 0
+    first_month = None
     for c in result["created"]:
         e = st.cal_get(conn, c["entry_id"])
         if e is None:
             gone += 1
-        elif st.cal_entry_untouched_since_import(conn, c["entry_id"], batch["created_by"]):
+            continue
+        first_month = first_month or e["start_date"][:7]
+        if st.cal_entry_untouched_since_import(conn, c["entry_id"], batch["created_by"]):
             removable += 1
         else:
             edited.append({"i": c["i"], "entry_id": c["entry_id"], "title": e["title"]})
-    return {"removable": removable, "edited": edited, "gone": gone,
+    return {"first_month": first_month, "removable": removable, "edited": edited, "gone": gone,
             "holidays": len(result.get("holidays", []))}
 
 

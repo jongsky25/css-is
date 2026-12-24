@@ -1,0 +1,24 @@
+{% extends "dash_layout.html" %}
+{% block head %}
+<link rel="stylesheet" href="/static/css/calendar.css?v={{ APP_VERSION }}">
+<link rel="stylesheet" href="/static/css/calendar-import.css?v={{ APP_VERSION }}">
+{% endblock %}
+{% block content %}
+<div class="word-import{% if step == 1 or (step == 2 and batch.imported_at) %} wi-narrow{% endif %}">
+  <div class="wi-links">
+    {% if step == 1 %}<a href="/calendar">← Calendar</a>
+    {% elif step == 2 %}<a href="/calendar/import">← All uploads</a><a href="/calendar">Calendar</a>
+    {% else %}<a href="/calendar/import/{{ batch.id }}">← Import summary</a><a href="/calendar/nicknames">Fill in nicknames</a>{% endif %}
+  </div>
+  <ol class="wi-steps" aria-label="Import progress">
+    {% for label in ['Upload', 'Review', 'Match names'] %}
+    <li{% if loop.index == step %} aria-current="step"{% elif loop.index < step %} class="wi-done"{% endif %}>
+      <span aria-hidden="true">{{ '✓' if loop.index < step else loop.index }}</span>{{ label }}
+    </li>
+    {% endfor %}
+  </ol>
+  <h1>{{ self.title() }}</h1>
+  {% if batch %}<p class="wi-filename">{{ batch.filename or "calendar.docx" }}</p>{% endif %}
+  {% block import_body %}{% endblock %}
+</div>
+{% endblock %}
