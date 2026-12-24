@@ -2283,6 +2283,38 @@ doctor, release note, lock inputs and whitespace. No physical phone test,
 real email delivery, full release suite, shared preview change, merge or
 deployment. Next proposed feature is the live conference room door display
 at `/rooms/display` and `/rooms/display/{token}`.
+## UX review 36 — Live conference room door display, December 23, 2026
+
+Branch `ux/room-door-display` from `7304ee7d`. Implementation
+`b5ad6716`. The [six-page comparison](design/room-door-display.pdf)
+uses synthetic meetings and a local test QR code. Both `/rooms/display`
+and the private TV address now show office time, availability, the next
+change, a chronological agenda and the public request code. The display
+keeps its dark background and respects the title privacy setting.
+
+Contiguous hourly closures now form one interval. They stop free time
+and appear as closed while in effect. The live page refreshes at the
+office minute boundary. It hides stale information on a failed refresh,
+retries and clears the schedule when access ends. Without JavaScript,
+the page retains its 60-second refresh.
+
+82 targeted tests passed including a 12-slot day with long titles, a
+network failure, recovery, privacy changes and address replacement.
+48 checks passed with 33 previous UX branches in a temporary checkout.
+Application code combined cleanly. The checkout kept both sets of status
+notes for Team, Door display setup, QR poster, Guest requests, Guest
+tracking, Room approvals and Room decisions by email. A Starlette test
+client deprecation warning remains.
+
+Checked 48 Chromium views at six sizes from 320 to 1920 pixels. All 32
+landscape TV and portrait tablet views fit without scrolling, compared
+with 13 before. Dense schedules shorten long titles and omit secondary
+unit labels. Phones can scroll through the full schedule. Verified the
+comparison controls, PDF page count, workspace doctor, Python compilation,
+JavaScript syntax, release note, lock inputs and whitespace. No physical
+TV or QR scan test, full release suite, shared preview change, merge or
+deployment. Next proposed feature is the Wellness breaks approval queue
+at `/approvals#wellness`.
 
 ## Garden office through phase 10 — December 18, 2026
 

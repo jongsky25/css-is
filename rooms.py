@@ -1565,9 +1565,14 @@ def display_data(conn, now=None, show_titles=None):
         h = st.get_holiday(conn, day)
         if h:
             closed = f"Closed today: {h['name']}."
-    blocks = [r for r in conn.execute("SELECT slot_id, reason FROM room_block WHERE day=?", (day.isoformat(),))]
-    if any(b[0] is None for b in blocks):
-        closed = closed or f"Closed today: {blocks[0][1]}."
+    blocks = conn.execute(
+        "SELECT b.slot_id, b.reason, s.start_time, s.end_time FROM room_block b "
+        "LEFT JOIN room_slot s ON s.id=b.slot_id WHERE b.day=? ORDER BY s.start_time", (day.isoformat(),)).fetchall()
+    if not closed:
+        for slot_id, reason, _, _ in blocks:
+            if slot_id is None:
+                closed = f"Closed today: {reason}." if show_titles else "Closed for the day."
+                break
     rows = conn.execute(
         "SELECT r.id, r.title, r.ext_org, r.requester_user_id, MIN(s.start_time), MAX(s.end_time), ou.id "
         "FROM room_reservation r JOIN room_reservation_slot rs ON rs.reservation_id=r.id JOIN room_slot s ON s.id=rs.slot_id "
@@ -1578,19 +1583,40 @@ def display_data(conn, now=None, show_titles=None):
     schedule = []
     for rid, title, ext_org, req, t0, t1, unit_id in rows:
         who = unit_labels.get(unit_id, "") if req is not None else (f"Guest · {ext_org}" if ext_org else "Guest")
-        schedule.append({"id": rid, "title": title if show_titles else "Reserved", "who": who if show_titles else "", "start": t0, "end": t1,
-                         "label": f"{hour_label(t0)} – {hour_label(t1)}", "state": "now" if t0 <= hhmm < t1 else ("done" if t1 <= hhmm else "next")})
+        schedule.append({"id": rid, "kind": "booking", "title": title if show_titles else "Reserved",
+                         "who": who if show_titles else "", "start": t0, "end": t1})
+
+    # Hourly closures affect availability just like bookings. Merge adjacent hours
+    # and keep internal closure notes off the door screen.
+    closures = []
+    for _, _, start, end in blocks:
+        if not start or not end or closed:
+            continue
+        if closures and start <= closures[-1]["end"]:
+            closures[-1]["end"] = max(closures[-1]["end"], end)
+        else:
+            closures.append({"kind": "closure", "title": "Room closed", "who": "", "start": start, "end": end})
+    schedule.extend(closures)
+    schedule.sort(key=lambda item: item["start"])
+    for item in schedule:
+        start, end = item["start"], item["end"]
+        item["label"] = f"{hour_label(start)} – {hour_label(end)}"
+        item["end_label"] = hour_label(end)
+        item["state"] = "done" if end <= hhmm else "now" if start <= hhmm else "next"
     current = next((s for s in schedule if s["state"] == "now"), None)
     upcoming = [s for s in schedule if s["state"] == "next"]
     nxt = upcoming[0] if upcoming else None
     close = f"{CLOSE_HOUR:02d}:00"
     free_until = None
-    if not closed and not current:
-        free_until = nxt["start"] if nxt else (close if hhmm < close else None)
+    opening = f"{OPEN_HOUR:02d}:00"
+    if not closed and not current and opening <= hhmm < close:
+        free_until = nxt["start"] if nxt else close
     return {"now": now, "date_label": f"{day:%A} {day.day} {day:%B %Y}", "time": now.strftime("%H:%M:%S"), "closed": closed,
             "current": current, "next": nxt, "free_until": free_until, "free_until_label": hour_label(free_until) if free_until else None,
-            "after_hours": bool(not closed and hhmm >= close), "before_hours": bool(not closed and hhmm < f"{OPEN_HOUR:02d}:00"),
-            "schedule": schedule, "blocks": [b[1] for b in blocks], "titles": show_titles}
+            "after_hours": bool(not closed and hhmm >= close), "before_hours": bool(not closed and hhmm < opening),
+            "opening": hour_label(opening), "closing": hour_label(close),
+            "clock": f"{now.hour % 12 or 12}:{now:%M}", "period": "AM" if now.hour < 12 else "PM",
+            "schedule": schedule, "blocks": [b[1] for b in blocks] if show_titles else [], "titles": show_titles}
 
 
 # --------------------------------------------- repeat weekly (R10) ---

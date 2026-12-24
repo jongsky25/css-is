@@ -724,6 +724,7 @@ def make_router(templates, get_conn, today_local, *, base_url=None, qr_data_uri=
         data = rooms.display_data(conn, rooms.tz.now_local())
         resp = templates.TemplateResponse(request, "rooms_display.html", {
             "d": data, "qr": qr_data_uri(base + "/room") if qr_data_uri else None, "url": base + "/room", "show_scope": False})
+        resp.headers["Referrer-Policy"] = "no-referrer"
         resp.headers["Cache-Control"] = "no-store"
         resp.headers["X-Robots-Tag"] = "noindex, nofollow"
         return resp
@@ -744,7 +745,8 @@ def make_router(templates, get_conn, today_local, *, base_url=None, qr_data_uri=
         try:
             if not rooms.display_token_ok(conn, token):
                 return HTMLResponse("This display address isn't valid. Ask the Administrative Section for the current one.", status_code=404,
-                                    headers={"X-Robots-Tag": "noindex, nofollow"})
+                                    headers={"X-Robots-Tag": "noindex, nofollow", "Cache-Control": "no-store",
+                                             "Referrer-Policy": "no-referrer"})
             return _display_response(request, conn)
         finally:
             conn.close()
