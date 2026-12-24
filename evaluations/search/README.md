@@ -7,6 +7,132 @@ Some phrases exercise known aliases, and others use natural wording, typos,
 names, claim numbers or deadlines. The set is deliberately curated and does
 not estimate the success rate of staff searches.
 
+## Independent comparison
+
+Three independent AI writers each supplied 100 new searches for
+[PR #990](https://github.com/jongsky25/css-is/pull/990). They received
+the tasks and expected destinations without the matcher, previous test
+phrases or results. The inputs, fixtures and answer keys were frozen
+before scoring. Normalized wording was unique against 2,177 earlier cases.
+Each writer covered the same 25 tasks in English, Filipino and Taglish,
+then 25 spelling, directory, filing, registry and deadline searches.
+The sample does not represent staff usage frequencies.
+
+We compared the original PR at `c115d68b` with `1230d241` using
+the same 300 searches and isolated data. During the initial browser
+batch an existing navigation test caught a conflict between personal
+meal history and ordering. Both candidate runs restarted with that
+correction before inspecting fresh scores or phrases.
+
+| Interface | Before first | After first | Gained | Lost | Below first | Missing |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Mobile | 79 | 196 | 118 | 1 | 5 | 99 |
+| Desktop | 79 | 196 | 118 | 1 | 5 | 99 |
+| Full results | 81 | 198 | 118 | 1 | 3 | 99 |
+
+The goal is 294/300 first choices per interface. Mobile first choices
+were 35/75 in English, 44/75 in Filipino and 60/75 in Taglish.
+Standalone registry or filing references scored 3/3. References
+in requests scored 14/18. Claim deadlines scored 13/18.
+In 49 missed navigation searches, a longest-phrase scan found one
+word outside the vocabulary. A qualifier may be significant, so dropping
+all unknown words would risk misrouting searches.
+
+A separate retest of the original independent cases improved from
+102/300 on mobile and desktop and 104/300 on Full results to 293/300
+on each interface. Those examples guided development. Do not combine
+them with the new sample.
+
+The fresh comparison exposed a regression in supplies navigation.
+Follow-up `a895f0bb` limits the filing-obligation interpretation of
+“I need to” to deadline filters. All 24 cases containing that phrase
+across the historical and both independent sets were replayed.
+Each interface scored 23/24 and recovered the supplies link. A request
+using “by the end of today” still missed. These results are separate
+from the original measurement. The downloadable evaluation kit retains
+the synthetic queries, ranks, runners, digests and replay instructions.
+
+## Retest of 49 navigation misses
+
+Before testing, we selected the 49 original mobile
+misses with one unrecognized word from the latest 300. All 49 ranked
+first on every interface in the complete retest at `91c05872`. Both
+sets had informed development. These are regression measurements.
+
+| Sample and interface | Original at `1230d241` | Complete retest | Including targeted replays |
+| --- | ---: | ---: | ---: |
+| Latest mobile | 196 | 293 | 295 |
+| Latest desktop | 196 | 293 | 295 |
+| Latest Full results | 198 | 293 | 295 |
+| Older set on each interface | 293 | 293 | 293 |
+
+Counts are first links out of 300. The retest includes the earlier
+supplies fix. No previously returned destination dropped in rank.
+Two title checks at `44bd4bd9` preserved both first choices. A later
+attempt to handle “due for my review” also matched an ambiguous record
+deadline. The existing boundary test caught this. The narrower rule
+at `04e721a2` passed that test and a replay of the 49 targets plus
+two more requests for document reviews and travel filing deadlines.
+All 51 ranked first on each interface. The last column substitutes
+only the replayed rows and keeps the other complete retest ranks.
+
+On each interface three spelling suggestions still ranked below first
+and two intended links were absent on the latest set. Use new wording
+for the next independent test of the 294/300 goal.
+
+## Round 12 with 300 new queries
+
+The intended link came first in **250/300 mobile searches (83.3%)**
+and **251/300 Full results searches (83.7%)**. Both missed the 98%
+goal of 294 first choices. Version 13.16 at `b15ce301` ranked 202 and 203
+first on these same queries. Neither interface lost a previously found
+destination. These numbers measure link placement on synthetic data.
+
+| First test | Count | Mobile first | Full results first |
+| --- | ---: | ---: | ---: |
+| English | 75 | 58 | 59 |
+| Filipino | 75 | 52 | 52 |
+| Taglish | 75 | 65 | 65 |
+| Typos, names, travel, document numbers and deadlines | 75 | 75 | 75 |
+
+The first implementation in `58d0124c` preceded the frozen phrases and
+targets in `02477c6d`. [Batch A](round12a.csv), [batch B](round12b.csv)
+and [batch C](round12c.csv) use separate accounts for the rate limit.
+A separate script paired three variants of 25 tasks in each language
+with randomized openings, using the first eight digits of the baseline
+commit as the seed. It checked uniqueness against all 1,577 older cases
+after removing punctuation, spaces and case distinctions. The same
+developer wrote the synthetic task bank and the matcher. This was
+a held-out sample, without independent staff authors. Some combinations
+sound less natural than others. Staff usage frequencies were unavailable.
+
+Every batch includes five typos, five people, four travel lookups, five
+document numbers and six personal deadline queries. The expected dated
+steps URLs were new to this release. In the isolated baseline runner the
+test inventory admitted those URLs as targets so a missing shortcut could
+be counted. The 13.16 matcher and result list stayed unchanged.
+A question about vacant rooms ranked behind Ask on mobile and first
+in Full results. Both interfaces missed the same 49 other destinations.
+
+The scores in `732a23a8` predate the follow-up in `36730bc7`, which handles
+more requests about forms, schedules, reservations and report wording.
+Both interfaces scored 298/300 on the familiar set. A desktop Chromium
+retest at 1366 × 900 using Control+K matched every mobile first link and
+target rank. Regression tests require those gains to hold. Two
+Filipino requests have ambiguous targets. An assessment of work can mean
+an individual's performance or a report about activities. Office needs
+can cover more than supplies. Both remain ordinary searches and count
+against the score. Access probes are separate from these 300 cases.
+
+The tests also require all 1,577 older requests to rank first. The
+[original round 11 file](round11a.csv) preserves the unfiltered destination
+for “what paperwork needs my review today?”. Current scoring requires
+`/documents/actions?deadline=today`. Its paired Filipino and Taglish phrases
+contain no date and keep the original link. The original design check
+still compares the historic triples, while the navigation tests verify
+the new filtered result. The two earlier round 2 requests keep their
+original register and work arrangement targets.
+
 ## Two comparisons on 200 new queries each
 
 The intended link ranked first for **189/200** and **187/200** on the
@@ -698,20 +824,22 @@ run=$(mktemp -d)
 .venv/bin/python scripts/search_accuracy.py "$run/tests" --suite round10b --output "$run/round10b.csv"
 .venv/bin/python scripts/search_accuracy.py "$run/tests" --suite round11a --output "$run/round11a.csv"
 .venv/bin/python scripts/search_accuracy.py "$run/tests" --suite round11b --output "$run/round11b.csv"
+.venv/bin/python scripts/search_accuracy.py "$run/tests" --suite round12a --output "$run/round12a.csv"
+.venv/bin/python scripts/search_accuracy.py "$run/tests" --suite round12b --output "$run/round12b.csv"
+.venv/bin/python scripts/search_accuracy.py "$run/tests" --suite round12c --output "$run/round12c.csv"
 ```
 
-The tests run the seventeen sets in separate fixtures to stay within the search
+The tests run the twenty sets in separate fixtures to stay within the search
 rate limit. The first report uses the development set by default. The second
 compares the unfamiliar phrases with their first measured ranks on `f81fd18f`.
 The third uses the original ranks for the four-page comparison. The fourth
 uses the eleven-page comparison baseline for reports, attendance and bookings.
 The fifth uses the first candidate ranks for the fresh comparison as its
 regression baseline. For this set, `main_mobile` and `main_full` preserve
-the earlier main ranks for each query. The last twelve use the candidate
+the earlier main ranks for each query. The last fifteen use the candidate
 ranks from their respective comparisons and preserve earlier branch ranks in
 `before_mobile` and `before_full`. The tests also require every link to rank first
-apart from two dated queries without a matching filter and one typo
-in round two that must rank at least second.
+apart from the two ambiguous round 12 requests described above.
 
 Each report prints results by area and query group. Each CSV row includes the
 expected link, the original ranks (`mobile`, `full`), current ranks

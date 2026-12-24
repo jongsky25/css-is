@@ -1,0 +1,70 @@
+#wellness { container-type:inline-size; scroll-margin-top:6.5rem; overflow-wrap:anywhere; }
+#wellness [hidden], .wq-results:empty { display:none; }
+#wellness :focus-visible { outline:3px solid var(--accent); outline-offset:3px; }
+.wq-header, .wq-header > div, .wq-tools, .wq-tools [role=group], .wq-person, .wq-total {
+  display:flex; flex-wrap:wrap; gap:.5rem; align-items:center;
+}
+.wq-header, .wq-tools { justify-content:space-between; }
+.wq-header h2 { margin:0; font-size:1.2rem; }
+.wq-header > div { gap:0 1rem; }
+.wq-header a { display:inline-flex; align-items:center; min-height:44px; font-size:.91rem; font-weight:600; }
+.wq-help, .wq-results { margin:.1rem 0 .85rem; color:var(--ink-soft); font-size:.92rem; }
+.wq-tools { margin-bottom:.9rem; }
+.wq-tools button, .wq-actions summary, .wq-actions button {
+  display:flex; justify-content:center; align-items:center; gap:.35rem; min-height:44px;
+  font:inherit; font-weight:650; font-size:.91rem; padding:.5rem .8rem; cursor:pointer;
+  border:1px solid var(--line-strong); border-radius:var(--r2); background:var(--surface); color:var(--ink);
+}
+.wq-tools button[aria-pressed=true], .wq-approve:not([open]) summary, .wq-approve button {
+  background:var(--accent); color:var(--on-accent); border-color:var(--accent);
+}
+.wq-tools button:hover, .wq-actions summary:hover, .wq-actions button:hover { text-decoration:underline; }
+.wq-tools input, .wq-actions textarea {
+  font:inherit; min-height:44px; width:100%; padding:.55rem .7rem;
+  border:1px solid var(--line-strong); border-radius:var(--r2); background:var(--surface); color:var(--ink);
+}
+.wq-tools input { max-width:19rem; }
+.wq-item {
+  display:grid; grid-template-columns:minmax(0,1fr) minmax(17rem,1fr) minmax(14rem,28%); gap:1rem;
+  padding:1.1rem 0; border-top:1px solid var(--line); scroll-margin-top:6.5rem; font-size:.95rem;
+}
+.wq-item:target { border-left:4px solid var(--accent); padding-left:.75rem; background:var(--surface-2); }
+.wq-person { margin-bottom:.16rem; }
+.wq-person h3 { font-size:1.12rem; line-height:1.3; margin:0; }
+.wq-person span, .wq-when strong { font-size:.85rem; color:var(--accent-ink); font-weight:650; }
+.wq-person span { background:var(--accent-bg); border-radius:var(--r2); padding:.08rem .42rem; }
+.wq-note, .wq-late { margin:.35rem 0 0; font-size:.91rem; color:var(--ink-soft); }
+.wq-late { background:var(--amber-bg); border-left:3px solid var(--amber); padding:.5rem; color:var(--ink); }
+.wq-when b { font-size:1.04rem; font-variant-numeric:tabular-nums; }
+.wq-total, .wq-filed { color:var(--ink-soft); font-size:.84rem; }
+.wq-total { margin-top:.28rem; }
+.wq-total span { display:flex; gap:3px; }
+.wq-total i { width:1rem; height:.42rem; border-radius:4px; background:var(--line-strong); }
+.wq-total .used { background:var(--accent); }
+.wq-actions { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); align-content:start; gap:.5rem; }
+.wq-filed { grid-column:1/-1; text-align:center; }
+.wq-actions summary::-webkit-details-marker { display:none; }
+.wq-actions details:not([open]) summary span:nth-child(2), .wq-actions details[open] summary span:first-child,
+.wq-actions:has(details[open]) details:not([open]) { display:none; }
+.wq-deny:not([open]) summary, .wq-deny button { color:var(--red); }
+.wq-deny button { border-color:var(--red); }
+.wq-actions details[open] {
+  grid-column:1/-1; padding:.7rem; border:1px solid var(--line); border-radius:var(--r2); background:var(--surface-2);
+}
+.wq-actions form, .wq-actions label { display:block; margin-top:.7rem; }
+.wq-actions textarea { display:block; resize:vertical; margin:.32rem 0 .75rem; }
+.wq-actions button { width:100%; }
+@container (max-width:51rem) {
+  .wq-item { grid-template-columns:minmax(0,1fr); gap:.6rem; }
+}
+@container (max-width:40rem) {
+  .wq-tools [role=group] { width:100%; gap:.3rem; }
+  .wq-tools button { flex:auto; padding:.4rem; }
+  .wq-tools input { max-width:none; }
+}
+@media (max-width:540px) {
+  #wellness.panel { padding:.95rem; }
+  .wq-header { gap:0; }
+}
+/* Keep feedback available at the end of the page while reviewing a decision. */
+body:has(.wq-actions details[open]) .sf-float { position:static; margin:1rem 1rem 1rem auto; }

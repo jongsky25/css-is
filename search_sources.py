@@ -32,6 +32,7 @@ import storage as st
 import search_office
 import search_typo
 import search_intents
+import search_lookups
 import survey_reports
 import tours
 
@@ -84,16 +85,27 @@ def _window(ctx):
 
 def recovery_indexes(query):
     """Suggest only words already supplied. Leave codes, dates and addresses intact."""
-    words = query.split()
+    words = query.removesuffix("?").split()
     if len(query) > 100 or not 2 <= len(words) <= 8 or not all(w.isalpha() for w in words):
         return []
     content = set(tours.content_terms(words))
     unique = {}
     for index, word in enumerate(words):
+        if search_intents.VOCABULARY.get(word.lower()) in ("", "view", "mine", "group"):
+            continue
         if 3 <= len(word) <= 30 and word.lower() in content:
             unique.setdefault(word.lower(), index)
     # Prefer distinctive longer words, presented in the original reading order.
     return sorted(nlargest(2, unique.values(), key=lambda i: len(words[i])))
+
+
+def recovery_phrases(query):
+    """Try a more specific pair before offering single words. Mirror recover in search.js."""
+    words = query.removesuffix("?").split()
+    choices = [words[i] for i in recovery_indexes(query)]
+    if len(words) > 2 and len(choices) == 2:
+        choices.insert(0, " ".join(choices))
+    return choices
 
 
 def _title_score(title, query):
@@ -107,7 +119,7 @@ def _title_score(title, query):
 
 
 def _score(row, query):
-    if (row.get("reference") or "").lower() == query:
+    if row.get("exact_lookup") or (row.get("reference") or "").lower() == query:
         return 4
     return _title_score(row.get("title"), query)
 
@@ -330,7 +342,7 @@ def match_strength(row, query):
     if not query or row.get("match") == "close":
         return 0
     reference = row.get("reference") or (row["hint"] if row["section"] == "Documents" else "")
-    if reference.lower() == query:
+    if row.get("exact_lookup") or reference.lower() == query:
         return 3
     title = row["title"].lower()
     if title == query or exact_page(row, query):
@@ -681,13 +693,17 @@ def _close_matches(conn, user, query, ctx, scope='all', pages=(), excluded=()):
         pages = ()
     normalized = " ".join(query.lower().split())
     head, space, _ = normalized.partition(" ")
+    corrected = search_typo.corrected_navigation(normalized, search_intents.VOCABULARY) if pages else None
+    suggestions = {}
     for page in pages:
-        if scope != 'all' and page.get('mod') != scope:
+        if page.get('exact_only') or (scope != 'all' and page.get('mod') != scope):
             continue
         text = ' '.join(page.get(k, '') for k in ('title','hint','kw','section'))
         if search_typo.exact(query, text) or exact_page(page, normalized):
             denied.add(page['url'])
         candidates.append((page, text))
+        if corrected and search_intents.matches(page.get("page_intents", ()), corrected):
+            suggestions[page["url"]] = page
         # Check multiword aliases independently so a typo in "my documents"
         # can match without mixing words from unrelated aliases.
         if space and page.get("page_pattern"):
@@ -710,6 +726,11 @@ def _close_matches(conn, user, query, ctx, scope='all', pages=(), excluded=()):
                 text = ' '.join(person[k] for k in ('name','nickname','position','unit'))
                 candidates.append((row,text))
     ranked = search_typo.rank(query, candidates, denied)
+    if len(suggestions) == 1:
+        url, page = next(iter(suggestions.items()))
+        if url not in denied:
+            ranked = [{**page, "match": "close"}] + [r for r in ranked if r["url"] != url]
+            ranked = ranked[:search_typo.MAX_CLOSE]
     if any(r['section']=='Colleagues' for r in ranked):
         statuses = st.colleague_status_for(conn, user, ctx['today'])
         for row in ranked:
@@ -768,6 +789,7 @@ def run_sources(conn, user, terms, ctx, scope="all", sources=None):
     A source that raises is logged and skipped. The live API also has a total cap."""
     scope = normalize_scope(scope)
     out = []
+    lookup = search_lookups.parse(" ".join(terms)) if scope == "all" and not ctx.get("rule") else None
     if ctx.get("rule"):
         terms = []  # The entire phrase is a filter, not text to find in a title.
     for src in (SOURCES if sources is None else sources):
@@ -776,7 +798,13 @@ def run_sources(conn, user, terms, ctx, scope="all", sources=None):
         if scope not in src["scopes"] or not source_selected(ctx, src["key"]):
             continue
         try:
-            rows = src["run"](conn, user, terms, ctx)[:_limit(ctx)]
+            if lookup and src["key"] == lookup.source:
+                # Keep the source's own permission checks, flags and row limits.
+                rows = src["run"](conn, user, lookup.text.split(), ctx)
+                rows = list(lookup.select(rows))
+            else:
+                rows = src["run"](conn, user, terms, ctx)
+            rows = rows[:_limit(ctx)]
             if ctx.get("full") and len(rows) > FULL_SECTION_CAP:
                 ctx.setdefault("more", []).append(src["section"])
                 rows = rows[:FULL_SECTION_CAP]

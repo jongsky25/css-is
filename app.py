@@ -1075,8 +1075,16 @@ def search_index_for(user, is_chief=False, records_access=False):
                     out[-1]["page_intents"] = search_intents.RULES[it["key"]]
                 if it["key"] in search_sources.PAGE_PATTERNS:
                     out[-1]["page_pattern"] = search_sources.PAGE_PATTERNS[it["key"]]
+    # Only a complete request can promote a filtered queue. Its title
+    # must not compete with ordinary pages, records or typo suggestions.
+    for period, label in (("today", "today"), ("tomorrow", "tomorrow"), ("week", "this week")):
+        out.append({"title": "Document steps due " + label, "section": "Office", "mod": "office",
+                    "url": "/documents/actions?deadline=" + period, "exact_only": True,
+                    "page_intents": search_intents.RULES["documents_" + period],
+                    "hint": "My next steps · Due " + label, "kw": ""})
     out.append({"title": "Document records", "url": "/documents", "section": "Office", "mod": "office",
                 "page_intents": search_intents.RULES["document_register"],
+                "spelling_topic": "documents",
                 "page_pattern": search_sources.PAGE_PATTERNS["document_register"],
                 "hint": "Search the document register", "kw": "correspondence tracking registry",
                 "aliases": ("document register", "register", "records", "track document", "find a document",
@@ -4722,12 +4730,25 @@ def ux_insights_handoff(request: Request, days: int = UI_INSIGHTS_WINDOW_DAYS_DE
     is audited like the Spot Feedback XLSX export, and is strictly MORE private
     than what's stored (user ids dropped, sessions pseudonymized)."""
     days = max(1, min(days, 365))
-    fmt = fmt if fmt in ("md", "json") else "md"
+    fmt = fmt if fmt in ("md", "json", "search") else "md"
     conn = get_conn()
     try:
         since = (_now_local() - timedelta(days=days)).isoformat(timespec="seconds")
         until = _now_local().isoformat(timespec="seconds")
         events = st.list_ui_events(conn, since=since, until=until, version=version, limit=None)
+        if fmt == "search":
+            # Use a positive list even for legacy events. No free text,
+            # selections, session identifiers or individual events leave here.
+            labels = set(search_sources.category_options("all").values())
+            counts = [dict(category=c["category"], views=c["views"], empty=c["empty"])
+                      for c in ui_tel.search_stats(events)["by_category"] if c["category"] in labels]
+            _audit(request, conn, "export", target_type="ui_event", target_id="search",
+                   summary=f"Exported search category counts ({days} days, {len(counts)} categories).")
+            return JSONResponse({
+                "window": {"days": days, "from": since, "to": until, "version": version},
+                "search": {"by_category": counts},
+            }, headers={"Cache-Control": "private, no-store",
+                        "Content-Disposition": f'attachment; filename="Office_Search_{days}d.json"'})
         feedback = st.list_spot_feedback(conn)
         retention_days = int(st.get_setting(
             conn, "ui_telemetry_retention_days", str(ret.UI_EVENT_RETENTION_DAYS_DEFAULT)))
@@ -6940,6 +6961,7 @@ async def avatar_care(request: Request):
 
 templates.env.globals["search_categories"] = search_sources.category_options
 templates.env.globals["search_phrases"] = search_rules.PHRASES
+templates.env.globals["search_claim_rules"] = search_rules.CLAIM_RULES
 templates.env.globals["search_vocabulary"] = search_intents.VOCABULARY
 
 
@@ -6975,7 +6997,7 @@ def search_page(request: Request, q: str = "", scope: str = "all", category: str
     if not ctx["rule"] and not section and category in ("all", "pages"):
         for it in idx:
             hay = " ".join(it[k] for k in ("title", "hint", "kw", "section")).lower()
-            if search_sources.exact_page(it, ql) or all(t in hay for t in terms):
+            if search_sources.exact_page(it, ql) or (not it.get("exact_only") and all(t in hay for t in terms)):
                 results.append(it)
         # As in live search, prefer a term in a page title to one in a hint
         # or keyword when the two pages have the same match strength.
@@ -7003,7 +7025,7 @@ def search_page(request: Request, q: str = "", scope: str = "all", category: str
     response = templates.TemplateResponse(request, "search.html", {
         "q": q.strip(), "scope": scope, "category": category, "results": results,
         "groups": groups, "close_results": close_results, "hits": hits,
-        "recovery_words": [q.split()[i] for i in search_sources.recovery_indexes(q.strip())]
+        "recovery_words": search_sources.recovery_phrases(q.strip())
                           if not (hits or ctx["rule"] or limited or ctx.get("partial") or section) else [],
         "filter_message": ctx["rule"].message(_humandaterange, not hits) if ctx["rule"] else "",
         "section": section, "page": page,
@@ -17747,7 +17769,7 @@ def approvals_inbox(request: Request, ok: str = "", err: str = "", period: str =
             return templates.TemplateResponse(
                 request, "forbidden.html",
                 {"capability": "approvals", "show_scope": False}, status_code=403)
-        wellness = st.list_wellness_approvals(conn, user, orphans=False) if chief else []
+        wellness = st.wellness_approval_queue(conn, user) if chief else []
         awa = st.list_work_arrangement_approvals(conn, user, orphans=False) if chief else []
         room_queue = rooms.queue(conn) if room_admin else []
         if room_admin:                       # opening the inbox is reading the short-notice withdrawals
@@ -17763,9 +17785,13 @@ def approvals_inbox(request: Request, ok: str = "", err: str = "", period: str =
             decided = period
         except ValueError:
             pass
+    wellness_feedback = chief and request.query_params.get("queue") == "wellness"
     return templates.TemplateResponse(request, "approvals.html", {
+        "wellness_ok": ok if wellness_feedback else "",
+        "wellness_err": err if wellness_feedback else "",
         "nav_active": "wellness_approvals", "show_scope": False,
-        "consolidation_reviews": consolidation_reviews, "document_queue": document_queue, "wellness": wellness, "awa": awa, "ok": ok, "err": err,
+        "consolidation_reviews": consolidation_reviews, "document_queue": document_queue, "wellness": wellness, "awa": awa,
+        "ok": "" if wellness_feedback else ok, "err": "" if wellness_feedback else err,
         "room_queue": room_queue, "show_rooms": room_admin, "show_chief": chief,
         "decided_period": decided, "decided_period_label": decided_label,
     })
@@ -17824,14 +17850,16 @@ async def wellness_decide(request: Request, claim_id: int):
         except PermissionError:
             return _wellness_forbid(request)
         except ValueError as e:
-            return RedirectResponse(_inbox_url("wellness", err=str(e)), status_code=303)
+            return RedirectResponse(_inbox_url("wellness", err=str(e), queue="wellness"), status_code=303)
         _audit(request, conn, f"wellness_{action}", target_type="wellness_claim",
                target_id=claim_id,
                summary=f"{verb} {claim['person_name']}'s wellness break "
                        f"on {claim['break_date']} {claim['start_time']}")
     finally:
         conn.close()
-    return RedirectResponse(_inbox_url("wellness", ok=verb.capitalize() + " — done."),
+    when = _humandt(f"{claim['break_date']}T{claim['start_time']}")
+    message = f"{verb.capitalize()} the break on {when}."
+    return RedirectResponse(_inbox_url("wellness", ok=message, queue="wellness"),
                             status_code=303, background=mail)
 
 
@@ -17848,28 +17876,45 @@ def _wellness_link_approver(conn, claim_id, token):
     return approver if approver and approver.get("active") else None
 
 
+def _wellness_link_page(request, claim=None, *, background=None, **context):
+    """Only the pending review needs a token, activity and employee note."""
+    if claim:
+        start = datetime.fromisoformat(claim["break_date"] + "T" + claim["start_time"])
+        end = start + timedelta(hours=claim["hours"])
+        context.update(
+            employee=claim["person_name"], day=claim["break_date"],
+            date_label=start.strftime("%a %d %b %Y"),
+            time_range=(start.strftime("%I:%M %p").lstrip("0") + " – " +
+                        end.strftime("%I:%M %p").lstrip("0") +
+                        (" (+1 day)" if end.date() != start.date() else "")),
+            hours=claim["hours"],
+        )
+    return templates.TemplateResponse(
+        request, "wellness_decide_link.html", {"show_scope": False, **context},
+        status_code=200 if claim else 400, background=background,
+        headers={"Cache-Control": "private, no-store", "Referrer-Policy": "no-referrer",
+                 "X-Robots-Tag": "noindex, nofollow"})
+
+
 @app.get("/wellness/decide/{claim_id}", response_class=HTMLResponse)
 def wellness_decide_link_form(request: Request, claim_id: int, token: str = "", action: str = "approve"):
-    """The confirm page a decide-by-email link opens — a preview + a button
-    the approver must actually click, so a mail client or link-scanner
-    prefetching the GET can't silently approve/deny anything on its own."""
-    if action not in ("approve", "deny"):
-        action = "approve"
+    """A mail client prefetching this preview must never decide a request."""
     conn = get_conn()
     try:
         approver = _wellness_link_approver(conn, claim_id, token)
         claim = st.get_wellness_claim(conn, claim_id) if approver else None
-        decidable = bool(claim and claim["status"] == "pending"
-                         and st.is_approver_for(conn, approver, claim["user_id"]))
-        settled = _wellness_link_settled(conn, claim) if approver else ""
+        if not claim or not st.is_approver_for(conn, approver, claim["user_id"]):
+            return _wellness_link_page(request)
+        settled = _wellness_link_settled(conn, claim)
+        if settled:
+            return _wellness_link_page(request, claim, settled=settled)
+        return _wellness_link_page(
+            request, claim, pending=True, claim_id=claim_id, token=token, action=action,
+            approver_name=_person_name(conn, approver["id"]), section=claim["section"],
+            activity=claim["activity"], activity_label=claim["activity_label"],
+            note=claim["note"], filed_late=bool(claim["late_filed_by"]))
     finally:
         conn.close()
-    if settled:
-        return _wellness_link_settled_page(request, claim, settled)
-    return templates.TemplateResponse(request, "wellness_decide_link.html", {
-        "valid": decidable, "claim": claim, "token": token, "action": action,
-        "show_scope": False,
-    }, status_code=200 if decidable else 400)
 
 
 def _wellness_link_settled(conn, claim):
@@ -17887,12 +17932,6 @@ def _wellness_link_settled(conn, claim):
     return f"This request was already {verb}" + (f" by {who}." if who else ".")
 
 
-def _wellness_link_settled_page(request, claim, message):
-    """An already-settled request is information, not an error: 200, with the claim shown."""
-    return templates.TemplateResponse(request, "wellness_decide_link.html", {
-        "valid": False, "settled": True, "claim": claim, "err": message, "show_scope": False})
-
-
 @app.post("/wellness/decide/{claim_id}")
 async def wellness_decide_link_submit(request: Request, claim_id: int):
     p = await _posted(request)
@@ -17902,19 +17941,18 @@ async def wellness_decide_link_submit(request: Request, claim_id: int):
     try:
         approver = _wellness_link_approver(conn, claim_id, token)
         if not approver or action not in ("approve", "deny"):
-            return templates.TemplateResponse(request, "wellness_decide_link.html",
-                {"valid": False, "show_scope": False}, status_code=400)
+            return _wellness_link_page(request)
         try:
             claim, verb, mail = _decide_wellness_and_notify(conn, request, claim_id, approver, action, p.get("note"))
-        except (PermissionError, ValueError):
+        except PermissionError:
+            return _wellness_link_page(request)
+        except ValueError:
             current = st.get_wellness_claim(conn, claim_id)
-            settled = _wellness_link_settled(conn, current)
-            if settled:
-                return _wellness_link_settled_page(request, current, settled)
-            return templates.TemplateResponse(request, "wellness_decide_link.html", {
-                "valid": False, "show_scope": False,
-                "err": "That request has already been decided, or isn't yours to decide.",
-            }, status_code=400)
+            if current and st.is_approver_for(conn, approver, current["user_id"]):
+                settled = _wellness_link_settled(conn, current)
+                if settled:
+                    return _wellness_link_page(request, current, settled=settled)
+            return _wellness_link_page(request)
         st.audit(conn, approver["username"], f"wellness_{action}",
                  target_type="wellness_claim", target_id=claim_id,
                  ip=request.client.host if request.client else None,
@@ -17922,9 +17960,7 @@ async def wellness_decide_link_submit(request: Request, claim_id: int):
                          f"on {claim['break_date']} {claim['start_time']} (via email link)")
     finally:
         conn.close()
-    return templates.TemplateResponse(request, "wellness_decide_link.html", {
-        "valid": True, "done": True, "verb": verb, "claim": claim, "show_scope": False,
-    }, background=mail)
+    return _wellness_link_page(request, claim, verb=verb, background=mail)
 
 
 @app.get("/wellness/claims/{claim_id}/complete", response_class=HTMLResponse)
@@ -18212,6 +18248,7 @@ def work_arrangement_hub(request: Request, ok: str = "", err: str = "", info: st
         # cards outright — there is no arrangement to file or be in force while
         # it stands, so either would only lead to a refusal.
         noawa = st.get_work_arrangement_noawa(conn, user["id"])
+        week = None if noawa else st.personal_work_week(conn, user["id"], _today_local())
         now_ps = st.work_arrangement_schedule_period()
         current = {
             "period_start": now_ps,
@@ -18275,7 +18312,7 @@ def work_arrangement_hub(request: Request, ok: str = "", err: str = "", info: st
     history = [h for h in history if h["period_start"] not in open_keys]
     return templates.TemplateResponse(request, "work_arrangement_hub.html", {
         "nav_active": "work_arrangement", "show_scope": False,
-        "current": current, "periods": periods, "history": history,
+        "current": current, "week": week, "periods": periods, "history": history,
         "approver": approver,
         "is_chief": is_chief, "can_schedule": can_schedule,
         "legend": st.WORK_ARRANGEMENT_LEGEND,
@@ -18502,7 +18539,7 @@ async def work_arrangement_decide(request: Request, wa_id: int):
         except PermissionError:
             return _wa_forbid(request)
         except ValueError as e:
-            return RedirectResponse(_inbox_url("awa", err=str(e)), status_code=303)
+            return RedirectResponse(_inbox_url("awa", err=str(e), queue="awa"), status_code=303)
         _audit(request, conn, f"work_arrangement_{row['status']}",
                target_type="work_arrangement", target_id=wa_id,
                summary=(f"{row['status']} {row['person_name']}'s "
@@ -18672,7 +18709,7 @@ async def admin_work_arrangement_reopen(request: Request):
 
 
 @app.get("/work-arrangement/schedule", response_class=HTMLResponse)
-def work_arrangement_schedule(request: Request, period: str = ""):
+def work_arrangement_schedule(request: Request, period: str = "", ok: str = "", err: str = ""):
     """The period's ANNEX C on screen, plus who is on-site each weekday.
 
     Scoped to the viewer's own directory unit subtree, or the whole bureau for an
@@ -18685,14 +18722,19 @@ def work_arrangement_schedule(request: Request, period: str = ""):
     try:
         if not st.user_can_view_work_arrangement_schedule(conn, user):
             return _wa_forbid(request)
-        is_chief = st.user_is_approving_chief(conn, user)
+        is_chief = st.user_is_chain_approver(conn, user)
         # Default to the period actually being worked — who is on-site now —
         # not the one still open for filing; the ‹ earlier / later › nav
         # reaches that one just as easily.
-        ps = period or st.work_arrangement_schedule_period()
+        default_period = st.work_arrangement_schedule_period()
+        ps = period or default_period
         try:
+            if st.work_arrangement_period(date.fromisoformat(ps)) != ps:
+                raise ValueError("Choose a half-month period.")
+            prev_period = st.work_arrangement_prev_period(ps)
+            next_period = st.work_arrangement_next_period(ps)
             data = st.work_arrangement_period_summary(conn, ps, user)
-        except ValueError:
+        except (ValueError, OverflowError):
             return RedirectResponse("/work-arrangement/schedule", status_code=303)
         # Approvals are made for the NEXT period (the current one closed the
         # Friday before it began), so someone approved minutes ago is blank on
@@ -18700,19 +18742,22 @@ def work_arrangement_schedule(request: Request, period: str = ""):
         # and the next one already has filings, surface it with its own
         # downloads rather than leave the approver printing the wrong sheet.
         upcoming = None
-        if ps == st.work_arrangement_schedule_period():
-            nxt = st.work_arrangement_next_period(ps)
-            nd = st.work_arrangement_period_summary(conn, nxt, user)
+        reopened = bool(st.get_work_arrangement_reopen(conn, ps))
+        if ps == default_period:
+            nd = st.work_arrangement_period_summary(conn, next_period, user)
             if nd["filed"] or nd["noawa"]:
                 upcoming = nd
     finally:
         conn.close()
+    calendar_period = st.work_arrangement_period()
     return templates.TemplateResponse(request, "work_arrangement_schedule.html", {
         "nav_active": "work_arrangement_schedule", "show_scope": False,
-        "d": data, "legend": st.WORK_ARRANGEMENT_LEGEND, "upcoming": upcoming,
-        "prev_period": st.work_arrangement_prev_period(ps),
-        "next_period": st.work_arrangement_next_period(ps),
-        "weekdays": st.WORK_ARRANGEMENT_WEEKDAYS,
+        "d": data, "upcoming": upcoming, "ok": ok, "err": err,
+        "prev_period": prev_period, "next_period": next_period,
+        "default_period": default_period, "calendar_period": calendar_period,
+        "calendar_label": st.work_arrangement_period_label(calendar_period),
+        "month_label": date.fromisoformat(ps).strftime("%B %Y"),
+        "reopened": reopened,
         "noawa_label": st.WORK_ARRANGEMENT_NOAWA,
         "is_admin": user.get("role") == "admin",
         "is_chief": is_chief,
@@ -19017,6 +19062,17 @@ def work_arrangement_annex_pdf(request: Request, period: str = "", month: str = 
                     headers={"Content-Disposition": f'attachment; filename="{fname}"'})
 
 
+def _wa_tag_result(back, **feedback):
+    """Return to the selected schedule without losing its period or the message."""
+    target = urlparse(safe_local_return(back, "/work-arrangement"))
+    if target.path == "/work-arrangement/schedule":
+        period = dict(parse_qsl(target.query)).get("period")
+        if period:
+            feedback["period"] = period
+        return RedirectResponse(f"{target.path}?{urlencode(feedback)}#ws-roster", status_code=303)
+    return RedirectResponse(f"/work-arrangement?{urlencode(feedback)}", status_code=303)
+
+
 @app.post("/work-arrangement/no-awa")
 async def work_arrangement_noawa_set(request: Request):
     """Record (or reword) "No AWA" — no alternative work arrangement, and why.
@@ -19036,7 +19092,7 @@ async def work_arrangement_noawa_set(request: Request):
         except PermissionError:
             return _wa_forbid(request)
         except ValueError as e:
-            return RedirectResponse(f"{back}?err={quote(str(e))}", status_code=303)
+            return _wa_tag_result(back, err=str(e))
         who = st.get_admin_user_by_id(conn, subject)
         name = (st.get_rp(conn, who["rp_id"]) or {}).get("name") if who and who.get("rp_id") else None
         _audit(request, conn, "work_arrangement_noawa_set",
@@ -19045,9 +19101,7 @@ async def work_arrangement_noawa_set(request: Request):
                         f"“{st.WORK_ARRANGEMENT_NOAWA}” — {tag['remark']}"))
     finally:
         conn.close()
-    return RedirectResponse(
-        f"{back}?ok={quote('Recorded — this carries into each new period until you remove it.')}",
-        status_code=303)
+    return _wa_tag_result(back, ok="No AWA recorded from the current period until removed.")
 
 
 @app.post("/work-arrangement/no-awa/remove")
@@ -19065,7 +19119,7 @@ async def work_arrangement_noawa_remove(request: Request):
         except PermissionError:
             return _wa_forbid(request)
         except ValueError as e:
-            return RedirectResponse(f"{back}?err={quote(str(e))}", status_code=303)
+            return _wa_tag_result(back, err=str(e))
         who = st.get_admin_user_by_id(conn, subject)
         name = (st.get_rp(conn, who["rp_id"]) or {}).get("name") if who and who.get("rp_id") else None
         _audit(request, conn, "work_arrangement_noawa_remove",
@@ -19074,9 +19128,7 @@ async def work_arrangement_noawa_remove(request: Request):
                         f"{name or (who or {}).get('username', subject)}"))
     finally:
         conn.close()
-    return RedirectResponse(
-        f"{back}?ok={quote('Removed — you can file a work arrangement again.')}",
-        status_code=303)
+    return _wa_tag_result(back, ok="No AWA removed from the current period onward.")
 
 
 # ---- Office calendar (routes live in calendar_routes.py) -------------------

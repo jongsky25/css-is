@@ -15,6 +15,20 @@ from tests.test_work_channels_browser import live_app
 
 # Only public navigation labels and invented commands, never recorded queries.
 DESTINATIONS = {
+    "Can I open the wellness request form?": "/wellness/apply",
+    "Nasaan ang mga silid na ni-reserve ko?": "/rooms/mine",
+    "Patingin ng sarili kong profile": "/me",
+    "Where can I find the list of available meeting rooms?": "/rooms",
+    "Which papers require my action this week?": "/documents/actions?deadline=week",
+    "Saan ang form para mag-order ng pagkain?": "/meals/new",
+    "The travel expenses I filed": "/travel",
+    "Patingin ng mga empleyadong nasa opisina": "/work-arrangement/day",
+    "Paperwork that needs my attention tomorrow": "/documents/actions?deadline=tomorrow",
+    "Which papers need my review today?": "/documents/actions?deadline=today",
+    "Mga dokumento na kailangan kong tingnan bukas": "/documents/actions?deadline=tomorrow",
+    "Docs for my review this week": "/documents/actions?deadline=week",
+    "Please open my work arrangement this week": "/work-arrangement",
+    "Work schedule ko ngayong linggo": "/work-arrangement",
     "Could I file my work schedule here?": "/work-arrangement/file",
     "Saan ko isusumite ang iskedyul sa trabaho?": "/work-arrangement/file",
     "My work arrangement page": "/work-arrangement",
@@ -283,7 +297,15 @@ def test_all_concept_combinations_belong_to_only_one_destination():
 
 
 UNSUPPORTED = [
-    "Which papers need my review today?",
+    "Nasaan ang mga resulta ng pagtatasa sa gawain?",
+    "mga kailangan sa opisina",
+    "My wellness break request form dated Friday",
+    "Rooms ni-reserve ni Jo",
+    "My current profile photo for Bea",
+    "Apply for supplies and a wellness break",
+    "Staff working from home next week",
+    "Check paperwork for review today DOC-1834",
+    "Which papers need my review today for Bea?",
     "Order meals for noon",
     "Mag-upload ng larawan ni Mara",
     "Paki-track ang dokumento ko BLHSD-IN-2026-000001",
@@ -294,7 +316,7 @@ UNSUPPORTED = [
     "Where can I get supplies for Friday?",
     "Request food for our meeting at noon",
     "Which papers require Ana's review?",
-    "Paperwork that needs my attention tomorrow",
+    "Paperwork that needs my attention tomorrow or today",
     "Saan ko ipasa ang iskedyul sa trabaho ni Ana?",
     "Ipakita kung paano nagbago ang ratings ng team A",
     "Gaano pa karaming oras ng pahinga ang natitira kay Bea?",
@@ -350,7 +372,7 @@ UNSUPPORTED = [
     "Could you open open my calendar?",
     "Please display my agenda today in Manila",
     "Don't show my pending assignments",
-    "Please open my work arrangement this week",
+    "Please open my work arrangement next week",
     "Hindi ko kailangan ng supplies",
     "Which employees work from home tomorrow?",
     "Which employees are onsite on 2026-10-21?",
@@ -746,6 +768,48 @@ def test_taglish_home_keeps_original_query_and_ask_option(grid_browser, app_mod,
             field.press("Enter")
             expect(page).to_have_url(base + "/wellness")
             assert not asked
+        finally:
+            context.close()
+            conn.close()
+
+
+def test_phone_dated_steps_and_personal_work_week(grid_browser, app_mod, monkeypatch, tmp_path):
+    conn = st.connect(app_mod.DB)
+    st.set_setting(conn, "documents.enabled", "1")
+    conn.commit()
+    with live_app(app_mod.app) as base:
+        monkeypatch.setenv("CSS_BASE_URL", base)
+        context = context_for(grid_browser, conn, base, service_workers="block", has_touch=True)
+        try:
+            page = context.new_page()
+            page.set_viewport_size({"width": 390, "height": 844})
+            page.goto(base + "/")
+            for query, path, selector, image in [
+                ("What paperwork needs my review today?", "/documents/actions?deadline=today",
+                 "#step-deadline", "steps"),
+                ("Work arrangement ko this week", "/work-arrangement", ".wa-week", "week"),
+            ]:
+                _open_palette(page)
+                field = page.locator("#cmdkInput")
+                field.fill(query)
+                field.press("Enter")
+                expect(page).to_have_url(base + path)
+                control = page.locator(selector)
+                expect(control).to_be_visible()
+                control.scroll_into_view_if_needed()
+                for width in (320, 390, 1024, 390):
+                    page.set_viewport_size({"width": width, "height": 844})
+                    assert control.evaluate("e => e.getBoundingClientRect().right <= innerWidth")
+                    assert control.evaluate("e => e.scrollWidth <= e.clientWidth + 1")
+                page.screenshot(path=str(tmp_path / (image + ".png")))
+                if image == "steps":
+                    expect(control).to_have_value("today")
+                    control.select_option("week")
+                    page.get_by_role("button", name="Apply filters").tap()
+                    expect(page.locator("#step-deadline")).to_have_value("week")
+                    assert parse_qs(urlsplit(page.url).query)["deadline"] == ["week"]
+                else:
+                    expect(control.locator("time")).to_have_count(5)
         finally:
             context.close()
             conn.close()

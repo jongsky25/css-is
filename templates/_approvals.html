@@ -115,31 +115,59 @@
 
 {% macro wellness_queue(queue) %}
   {% if queue %}
-  <div class="table-wrap">
-  <table class="q resp-table">
-    <thead><tr><th>Who</th><th>When</th><th>Activity</th><th>Decision</th></tr></thead>
-    <tbody>
-    {% for c in queue %}
-      <tr id="wellness-{{ c.id }}">
-        <td data-label="Who">
-          <div class="who">{{ c.person_name }}</div>
-          <div class="sub">{{ c.section or "—" }} · filed {{ c.created_at|replace('T', ' ') }}</div>
-          {% if c.late_filed_by %}<div class="note">Filed late by {{ c.late_filed_by_name }}: {{ c.late_reason }}</div>{% endif %}
-        </td>
-        <td data-label="When">{{ c.break_date }} · {{ c.start_time }} ({{ c.hours }} h)</td>
-        <td data-label="Activity">{{ c.activity_label }}{% if c.note %}<div class="note">“{{ c.note }}”</div>{% endif %}</td>
-        <td data-label="Decision" class="actions">
-          <form class="df" method="post" action="/wellness/claims/{{ c.id }}/decide">
-            <input type="text" name="note" placeholder="optional remark">
-            <button class="ok" type="submit" name="action" value="approve">Approve</button>
-            <button class="no" type="submit" name="action" value="deny">Deny</button>
-          </form>
-        </td>
-      </tr>
-    {% endfor %}
-    </tbody>
-  </table>
+  <p class="wq-help">Weekly totals include pending, approved and completed breaks.</p>
+  <div class="wq-tools" hidden>
+    <div role="group" aria-label="Filter wellness breaks">
+      {% for key, label, count in [('all', 'All', queue|length),
+                                  ('today', 'Today', queue|selectattr('is_today')|list|length),
+                                  ('late', 'Filed late', queue|selectattr('late_filed_by')|list|length)] %}
+      <button type="button" data-filter="{{ key }}" aria-pressed="{{ 'true' if key == 'all' else 'false' }}">{{ label }}
+        <span>{{ count }}</span>
+      </button>
+      {% endfor %}
+    </div>
+    <input type="search" aria-label="Search breaks by employee or section" placeholder="Search employee or section">
+    <button type="button" class="wq-clear" hidden>Clear filters</button>
   </div>
+  <p role="status" class="wq-results"></p>
+  {% for c in queue %}
+  <article id="wellness-{{ c.id }}" class="wq-item" aria-labelledby="wq-name-{{ c.id }}"
+           {% if c.is_today %}data-today{% endif %} {% if c.late_filed_by %}data-late{% endif %}>
+    <div>
+      <div class="wq-person">
+        <h3 id="wq-name-{{ c.id }}">{{ c.person_name }}</h3>
+        {% if c.section %}<span>{{ c.section }}</span>{% endif %}
+      </div>
+      <div>{{ c.activity_label }}</div>
+      {% if c.note %}<p class="wq-note">“{{ c.note }}”</p>{% endif %}
+      {% if c.late_filed_by %}<p class="wq-late">Filed late by {{ c.late_filed_by_name }}: {{ c.late_reason }}</p>{% endif %}
+    </div>
+    <div class="wq-when">
+      <div>{% if c.is_today %}<strong>Today</strong> · {% endif %}<time datetime="{{ c.break_date }}">{{ c.day_label }}</time></div>
+      <b>{{ c.time_range }}</b> · {{ c.hours }} h
+      <div class="wq-total"><span aria-hidden="true">{% for i in range(c.week_limit) %}<i class="{{ 'used' if i < c.week_hours }}"></i>{% endfor %}</span>
+        {{ c.week_hours }} of {{ c.week_limit }} h claimed · Week of {{ c.week_label }}
+      </div>
+    </div>
+    <div class="wq-actions">
+      {% for action, decision in [('approve', 'approval'), ('deny', 'denial')] %}
+      <details class="wq-{{ action }}" name="wq-decision-{{ c.id }}">
+        <summary><span>{{ action|capitalize }}</span><span>Cancel {{ decision }}</span><span class="sr-only"> for {{ c.person_name }} on {{ c.day_label }} at {{ c.start_time }}</span></summary>
+        <form method="post" action="/wellness/claims/{{ c.id }}/decide">
+          <input type="hidden" name="action" value="{{ action }}">
+          <b>{{ action|capitalize }} {{ c.person_name }}’s break?</b>
+          <div>{{ c.day_label }} · {{ c.time_range }}</div>
+          <label>Message to {{ c.person_name }} (optional)
+            <textarea name="note" rows="2"></textarea>
+          </label>
+          <button type="submit">Confirm {{ decision }}</button>
+        </form>
+      </details>
+      {% endfor %}
+      <div class="wq-filed">Filed <time datetime="{{ c.created_at }}">{{ c.created_at|humandt }}</time></div>
+    </div>
+  </article>
+  {% endfor %}
   {% else %}
   {{ empty_state("Nothing waiting", "No pending break requests right now.", "☀") }}
   {% endif %}
@@ -147,46 +175,84 @@
 
 {% macro awa_queue(queue) %}
   {% if queue %}
-  <div class="table-wrap">
-  <table class="q resp-table resp-table-wide">
-    <thead><tr><th>Who</th><th>Period</th><th>Arrangement</th><th>Coverage</th><th>Decision</th></tr></thead>
-    <tbody>
-    {% for w in queue %}
-      <tr id="awa-{{ w.id }}">
-        <td data-label="Who">
-          <div class="who">{{ w.person_name }}</div>
-          <div class="sub">{{ w.position or "—" }}{% if w.section %} · {{ w.section }}{% endif %}</div>
-          <div class="sub">filed {{ (w.created_at or "")|replace('T', ' ') }}</div>
-        </td>
-        <td data-label="Period">{{ w.period_label }}</td>
-        <td data-label="Arrangement">
-          <div class="code">{{ w.arrangement }} — {{ w.arrangement_label }}</div>
-          <div>{{ w.remarks or "Regular week, no nominated day" }}</div>
-          {% if w.is_change and w.replaces %}
-          <div class="delta">change · was <b>{{ w.replaces.arrangement }}{% if w.replaces.remarks %} · {{ w.replaces.remarks }}{% endif %}</b>
-            → now <b>{{ w.arrangement }}{% if w.remarks %} · {{ w.remarks }}{% endif %}</b></div>
-          {% endif %}
-          {% if w.note %}<div class="note">“{{ w.note }}”</div>{% endif %}
-          {% if w.week_override_note %}<div class="weeknote">{{ w.week_override_note_approver or w.week_override_note }}
-            {% if w.week_override_period %}<a href="/work-arrangement/schedule?period={{ w.week_override_period.start }}">See the {{ w.week_override_period.label }} schedule →</a>{% endif %}</div>{% endif %}
-        </td>
-        <td data-label="Coverage">
-          {% if w.coverage_flag %}
-            <span class="pill {{ 'empty' if 'nobody' in w.coverage_flag else 'warn' }}">{{ w.coverage_flag }}</span>
-          {% else %}<span class="muted">—</span>{% endif %}
-        </td>
-        <td data-label="Decision" class="actions">
-          <form class="df" method="post" action="/work-arrangement/{{ w.id }}/decide">
-            <input type="text" name="note" placeholder="optional remark">
-            <button class="ok" type="submit" name="action" value="approve">Approve</button>
-            <button class="no" type="submit" name="action" value="deny">Deny</button>
-          </form>
-        </td>
-      </tr>
-    {% endfor %}
-    </tbody>
-  </table>
+  <div class="aq-tools" hidden>
+    <div role="group" aria-label="Filter work arrangements">
+      {% for key, label, count in [('all', 'All', queue|length),
+                                  ('change', 'Changes', queue|selectattr('is_change')|list|length),
+                                  ('flag', 'Flagged', queue|selectattr('coverage_flag')|list|length)] %}
+      <button type="button" data-filter="{{ key }}" aria-pressed="{{ 'true' if key == 'all' else 'false' }}">{{ label }} {{ count }}</button>
+      {% endfor %}
+    </div>
+    <select aria-label="Filing period">
+      <option value="">All periods</option>
+      {% for w in queue|unique(attribute='period_start') %}
+      <option value="{{ w.period_start }}">{{ w.period_label }}</option>
+      {% endfor %}
+    </select>
+    <input type="search" placeholder="Employee or section" aria-label="Search arrangements by employee or section">
+    <button type="button" class="aq-clear" hidden>Clear filters</button>
   </div>
+  <p role="status" class="aq-results"></p>
+  {% if queue|selectattr('coverage_flag')|list %}
+  <p class="aq-help">Coverage warnings include pending and approved requests. You can still approve.</p>
+  {% endif %}
+  {% for w in queue %}
+  <article id="awa-{{ w.id }}" class="aq-item" aria-labelledby="aq-name-{{ w.id }}" data-period="{{ w.period_start }}"
+           {% if w.is_change %}data-change{% endif %} {% if w.coverage_flag %}data-flag{% endif %}>
+    <div>
+      <div class="aq-person">
+        <h3 id="aq-name-{{ w.id }}">{{ w.person_name }}</h3>
+        {% if w.position or w.section %}<span>{{ [w.position, w.section]|select|join(' · ') }}</span>{% endif %}
+      </div>
+      <a class="aq-period" aria-label="View schedule for {{ w.period_label }}" href="/work-arrangement/schedule?period={{ w.period_start }}">{{ w.period_label }} <span aria-hidden="true">→</span></a>
+    </div>
+    <div>
+      {% if w.is_change and w.replaces %}
+      <p class="aq-old">Current · {{ w.replaces.arrangement }} · {{ w.replaces.weekday_name or 'Monday to Friday' }}{{ ' off' if w.replaces.arrangement == 'CWW' }}
+        {% if w.replaces.note %}<br>“{{ w.replaces.note }}”{% endif %}
+      </p>
+      {% endif %}
+      <div class="aq-request">
+        {% if w.is_change %}Requested{% endif %}
+        <span>{{ w.arrangement }}</span>
+        <b>{{ w.weekday_name or 'Monday to Friday' }}{% if w.arrangement == 'CWW' %} off{% endif %}</b>
+      </div>
+      <div>{{ w.arrangement_label }}{{ ' on-site schedule' if w.arrangement == 'REG' }}</div>
+      {% if w.note %}<p class="aq-note">“{{ w.note }}”</p>{% endif %}
+      {% if w.week_override_note %}
+      <div class="aq-week">
+        {{ w.week_override_note_approver or w.week_override_note }}
+        {% if w.week_override_period %}<a href="/work-arrangement/schedule?period={{ w.week_override_period.start }}">See the {{ w.week_override_period.label }} schedule →</a>{% endif %}
+      </div>
+      {% endif %}
+    </div>
+    <div>
+      {% if w.coverage_flag %}
+      <p class="aq-warning{{ ' aq-empty' if 'nobody' in w.coverage_flag }}">{{ w.coverage_flag }}</p>
+      {% endif %}
+      <div class="aq-actions">
+        {% for value, decision in [('approve', 'approval'), ('deny', 'denial')] %}
+        <details class="aq-{{ value }}" name="aq-review-{{ w.id }}">
+          <summary><span>{{ value|capitalize }}</span><span>Cancel {{ decision }}</span><span class="sr-only"> for {{ w.person_name }} · {{ w.period_label }}</span></summary>
+          <form method="post" action="/work-arrangement/{{ w.id }}/decide">
+            <input type="hidden" name="action" value="{{ value }}">
+            <strong>{{ value|capitalize }} {{ w.person_name }}’s {{ 'change' if w.is_change else 'request' }}?</strong>
+            <p>{{ w.period_label }} · {{ w.arrangement }}{% if w.weekday_name %} · {{ w.weekday_name }}{% endif %}</p>
+            {% if w.is_change and w.replaces %}
+            <p>{{ 'Replaces' if value == 'approve' else 'Keeps' }} the approved {{ w.replaces.arrangement }} schedule{% if w.replaces.weekday_name %} for {{ w.replaces.weekday_name }}{% endif %}.</p>
+            {% endif %}
+            <label>Message to {{ w.person_name }} (optional)
+              <textarea name="note" rows="2"></textarea>
+            </label>
+            <button type="submit">Confirm {{ decision }}</button>
+          </form>
+        </details>
+        {% endfor %}
+      </div>
+      <div class="aq-filed">Filed {{ w.created_at|humandt }}</div>
+    </div>
+  </article>
+  {% endfor %}
   {% else %}
   {{ empty_state("Nothing waiting", "No work arrangement requests need you right now.", "🗓") }}
   {% endif %}

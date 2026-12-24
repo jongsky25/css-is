@@ -1782,3 +1782,19 @@ def test_home_tasks_track_this_periods_filing(wa_org, app_mod):
     st.create_work_arrangement(conn, emp, _open(), "WFH", 4)
     t = next(t for t in oc.home_tasks(conn, user) if t["key"] == "awa")
     assert t["tone"] == "wait"
+
+
+def test_personal_week_spans_periods_and_respects_effective_day(monkeypatch):
+    calls = []
+    def approved(conn, uid, period):
+        calls.append((uid, period))
+        if period == "2026-09-01":
+            return dict(arrangement="CWW", weekday=1)
+        return dict(arrangement="WFH", weekday=4, effective_from="2026-09-21")
+
+    monkeypatch.setattr(st, "my_work_arrangement_for", approved)
+    week = st.personal_work_week(None, 8, date(2026, 9, 16))
+    assert calls == [(8, "2026-09-01"), (8, "2026-09-16")]
+    assert [day["label"] for day in week["days"]] == ["On site", "Day off", "On site", "On site", "On site"]
+    assert [day["day"].day for day in week["days"] if day["today"]] == [16]
+    assert st.personal_work_week(None, 8, date(2026, 9, 21))["days"][-1]["label"] == "WFH"
