@@ -1,34 +1,131 @@
 {% extends "dash_layout.html" %}
-{% from "_components.html" import page_header %}
-{% block title %}Fill in nicknames{% endblock %}
-{% block head %}<link rel="stylesheet" href="/static/css/calendar.css?v={{ APP_VERSION }}">{% endblock %}
+{% block title %}Calendar nicknames{% endblock %}
+{% block head %}
+<link rel="stylesheet" href="/static/css/calendar.css?v={{ APP_VERSION }}">
+<link rel="stylesheet" href="/static/css/calendar-nicknames.css?v={{ APP_VERSION }}">
+<script defer src="/static/js/calendar-nicknames.js?v={{ APP_VERSION }}"></script>
+{% endblock %}
 {% block content %}
-{{ page_header("Fill in nicknames", "The calendar calls people by the name the office uses. Giving each account that nickname lets the imported calendar match them on its own.") }}
-<p class="cal-back"><a href="/calendar/import">← Import</a> · <a href="/calendar">Calendar</a></p>
-{% if ok %}<div class="cal-flash ok" role="status">✓ {{ ok }}</div>{% endif %}
+{% set ready = rows|selectattr('status', 'equalto', 'ready')|list %}
+{% set replace = rows|selectattr('status', 'equalto', 'has_nickname')|list %}
+{% set issues = rows|selectattr('status', 'in', ['ambiguous', 'no_account'])|list %}
+{% set done = rows|selectattr('status', 'equalto', 'same')|list %}
 
-<p class="cal-range">Only the people the bureau named are listed. A nickname also becomes the name the home page greets them by,
-  and they can change it any time on <strong>My profile</strong>. Nobody who already has a nickname is changed unless you tick them.</p>
+{% macro person(row) %}
+  <strong>{{ row.person.name if row.person else row.full }}</strong>
+  {% if row.person and row.person.inactive %}<small class="nn-inactive">Inactive or archived</small>{% endif %}
+{% endmacro %}
 
-<form method="post" action="/calendar/nicknames">
-  <table class="cal-table">
-    <thead><tr><th>Apply</th><th>Person</th><th>Nickname to set</th><th>Now</th><th></th></tr></thead>
-    <tbody>
-    {% for r in rows %}
-    <tr>
-      <td>{% if r.status in ("ready", "has_nickname") %}<input type="checkbox" name="apply" value="{{ r.person.user_id }}" {{ "checked" if r.status == "ready" }} aria-label="Set the nickname for {{ r.full }}">{% endif %}</td>
-      <th scope="row">{{ r.person.name if r.person else r.full }}{% if r.person and r.person.inactive %} <small>(archived)</small>{% endif %}</th>
-      <td><strong>{{ r.proposed }}</strong></td>
-      <td>{{ r.current or "—" }}</td>
-      <td>{% if r.status == "ready" %}<span class="cal-chip">Ready</span>
-          {% elif r.status == "same" %}<span class="cal-chip">Already set</span>
-          {% elif r.status == "has_nickname" %}<span class="cal-chip warn">Has another nickname — left alone unless ticked</span>
-          {% elif r.status == "ambiguous" %}<span class="cal-chip warn">{{ r.ids|length }} accounts have this name — set it by hand</span>
-          {% else %}<span class="cal-chip">No account found for {{ r.full }}</span>{% endif %}</td>
-    </tr>
+{% macro choices(group) %}
+  <ul class="nn-list">
+    {% for r in group %}
+    {% set new = r.status == 'ready' %}
+    <li>
+      <input type="hidden" name="seen_{{ r.person.user_id }}" value="{{ r.current }}">
+      <label class="nn-row">
+        <input type="checkbox" name="apply" value="{{ r.person.user_id }}" {{ "checked" if new }}>
+        <span class="nn-name">{{ person(r) }}</span>
+        <span class="nn-change">
+          {% if not new %}<span><span class="sr-only">Current nickname </span>{{ r.current }}</span>
+            <span aria-hidden="true">→</span>{% endif %}
+          <span class="nn-nick"><span class="sr-only">{{ 'Add nickname' if new else 'Replace with' }} </span>{{ r.proposed }}</span>
+        </span>
+      </label>
+    </li>
     {% endfor %}
-    </tbody>
-  </table>
-  <div class="cf-actions"><button class="cal-btn primary" type="submit">Set the ticked nicknames</button></div>
-</form>
+  </ul>
+{% endmacro %}
+
+<div class="nn-board">
+  <nav aria-label="Calendar links"><a href="/calendar/import">← Import from Word</a><a href="/calendar">Calendar</a></nav>
+  <header class="nn-heading">
+    <div>
+      <h1>Calendar nicknames</h1>
+      <p>Use the bureau’s suggestions to match names in Word calendars to staff accounts.</p>
+    </div>
+    <svg width="106" height="78" viewBox="0 0 106 78" fill="none" aria-hidden="true">
+      <g stroke="var(--accent)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+        <g transform="rotate(-8 44 42)">
+          <rect x="6" y="13" width="76" height="55" rx="9" fill="var(--surface)"/>
+          <path d="M7 26h74M46 40h23m-23 10h15"/>
+          <circle cx="27" cy="39" r="6" fill="var(--accent-bg)"/>
+          <path d="M16 56c0-12 22-12 22 0z" fill="var(--accent-bg)"/>
+        </g>
+        <path d="M67 7h27a7 7 0 0 1 7 7v13a7 7 0 0 1-7 7H79l-11 8v-8a8 8 0 0 1-8-8V14a7 7 0 0 1 7-7z" fill="var(--accent)"/>
+        <path d="M71 21h1m8 0h1m8 0h1" stroke="var(--on-accent)" stroke-width="4"/>
+      </g>
+    </svg>
+  </header>
+  {% if ok %}<div class="cal-flash ok" role="status">{{ ok }}</div>{% endif %}
+  {% if ready or replace %}
+  <p class="nn-note">Home greets staff by their saved nickname. They can change it in <strong>My profile</strong>.</p>
+  {% else %}
+  <div class="nn-note">
+    {% if not rows %}No nicknames have been suggested yet.
+    {% elif issues %}No nicknames are ready to save. Check the account matches below.
+    {% else %}All suggested nicknames are already set.{% endif %}
+    <a href="/calendar/import">Return to import →</a>
+  </div>
+  {% endif %}
+
+  <form method="post" action="/calendar/nicknames" class="nn-layout">
+    <div class="nn-groups">
+      {% if ready %}
+      <section id="nn-ready" aria-labelledby="nn-ready-title">
+        <div class="nn-title">
+          <h2 id="nn-ready-title">Ready to add <span>{{ ready|length }}</span></h2>
+          <button type="button" class="nn-toggle" aria-controls="nn-ready" hidden>Clear new</button>
+        </div>
+        {{ choices(ready) }}
+      </section>
+      {% endif %}
+      {% if replace %}
+      <section id="nn-replace" aria-labelledby="nn-replace-title">
+        <h2 id="nn-replace-title">Existing nicknames <span>{{ replace|length }}</span></h2>
+        <p>Select a name to replace it. The current nickname appears first.</p>
+        {{ choices(replace) }}
+      </section>
+      {% endif %}
+      {% if issues %}
+      <section id="nn-issues" aria-labelledby="nn-issues-title">
+        <h2 id="nn-issues-title">Needs a match <span>{{ issues|length }}</span></h2>
+        <p>Check the <a href="/directory" target="_blank" rel="noopener">staff directory<span class="sr-only"> (opens in a new tab)</span>&nbsp;<svg
+            width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true">
+            <path d="M2 10 10 2M3 2h7v7" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg></a>. These suggestions are skipped when you save.</p>
+        <ul class="nn-list">
+          {% for r in issues %}
+          <li class="nn-row">
+            <span class="nn-name">{{ person(r) }}
+              <small>{{ r.ids|length ~ ' accounts have this name' if r.status == 'ambiguous' else 'No account found' }}</small>
+            </span>
+            <span class="nn-nick"><span class="sr-only">Suggested nickname </span>{{ r.proposed }}</span>
+          </li>
+          {% endfor %}
+        </ul>
+      </section>
+      {% endif %}
+      {% if done %}
+      <details id="nn-done" {{ 'open' if not ready and not replace }}>
+        <summary>Already set ({{ done|length }})</summary>
+        <ul class="nn-list">
+          {% for r in done %}
+          <li class="nn-row"><span class="nn-name">{{ person(r) }}</span><span class="nn-nick">{{ r.current }}</span></li>
+          {% endfor %}
+        </ul>
+      </details>
+      {% endif %}
+    </div>
+    {% if ready or replace %}
+    <aside class="nn-save" aria-label="Save nicknames">
+      <h2>Review changes</h2>
+      <div class="nn-total" role="status" aria-atomic="true" hidden>
+        <strong></strong><span></span>
+      </div>
+      <noscript>Only checked names will be saved.</noscript>
+      <button class="cal-btn primary" type="submit">Save<span>&nbsp;nicknames</span></button>
+    </aside>
+    {% endif %}
+  </form>
+</div>
 {% endblock %}

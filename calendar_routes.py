@@ -1992,11 +1992,16 @@ def make_router(templates, get_conn, today_local, *, can_manage_event=None, noti
         by = request.state.user["username"]
         conn = get_conn()
         try:
-            n, names = 0, []
+            n, names, changed = 0, [], 0
             for r in cp.nickname_proposals(cp.load_directory(conn)):
                 p = r["person"]
                 # the nickname comes from the server's own list, never from the form
                 if p and str(p["user_id"]) in ticked and r["status"] in ("ready", "has_nickname"):
+                    # Skip a profile that changed after the administrator opened the list.
+                    seen = raw.get(f"seen_{p['user_id']}")
+                    if seen and seen[0] != r["current"]:
+                        changed += 1
+                        continue
                     st.set_user_nickname(conn, p["user_id"], r["proposed"])
                     n += 1
                     names.append(f"{p['name']} → {r['proposed']}")
@@ -2005,7 +2010,11 @@ def make_router(templates, get_conn, today_local, *, can_manage_event=None, noti
                          summary=f"Set {n} nicknames: " + "; ".join(names))
         finally:
             conn.close()
-        return RedirectResponse(f"/calendar/nicknames?ok={quote(f'Set {n} nicknames.')}", status_code=303)
+        message = f"Set {n} {'nickname' if n == 1 else 'nicknames'}." if n else "No nicknames changed."
+        if changed:
+            message += (f" Skipped {changed} {'account' if changed == 1 else 'accounts'} with a newer nickname."
+                        " Review the updated list.")
+        return RedirectResponse(f"/calendar/nicknames?ok={quote(message)}", status_code=303)
 
     @router.post("/calendar/import/{batch_id}/undo")
     def calendar_import_undo(request: Request, batch_id: int):
