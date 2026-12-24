@@ -399,6 +399,11 @@ def approve(conn, rid, by, note=None, today=None, decline_rivals=False, notify=T
     for o in rivals:
         _meals_over(conn, o["id"], "The room request was declined.")
         _emit("decided", conn, get_reservation(conn, o["id"]), by)
+    return _finish_approval(conn, res, out, by, notify)
+
+
+def _finish_approval(conn, res, out, by, notify):
+    """Release meals on the original booking and notify only after commit."""
     if res["source"] == "move" and res["moves_reservation_id"]:
         _meals_over(conn, res["moves_reservation_id"], f"The booking moved to {res['ref_code']} ({res['day']}); the new form needs ordering.")
     if notify:
@@ -456,6 +461,38 @@ def approve_in_transaction(conn,rid,by,note=None,today=None,decline_rivals=False
                  summary=f"{o['title']} on {o['day']}: another request approved", before="requested",
                  after="declined",commit=False)
     return get_reservation(conn,rid),res,rivals
+
+
+class ReviewChanged(RoomError):
+    """The open email form no longer reflects the meeting."""
+
+
+def email_review(res):
+    """Fields an approver saw that can change on a pending request."""
+    return "|".join((res["day"], ",".join(map(str, res["slot_ids"])),
+                     str(res["meals_requested"]), str(res["attendees"] or ""), res["updated_at"] or ""))
+
+
+def decide_by_email(conn, rid, by, action, note, reviewed, today):
+    """Recheck the emailed form under the same writer lock as the decision."""
+    conn.execute("BEGIN IMMEDIATE")
+    try:
+        res = get_reservation(conn, rid)
+        _must_be_open(res, ("requested",))
+        if email_review(res) != reviewed:
+            raise ReviewChanged("The request changed. Nothing was saved. Check the details and choose again.")
+        if len(note) > 300:
+            raise RoomError("Use 300 characters or fewer.")
+        if action == "decline":
+            return decline(conn, rid, by, note)  # Commits before sending notices.
+        if action != "approve":
+            raise RoomError("Choose Approve or Decline.")
+        out, original, _ = approve_in_transaction(conn, rid, by, note, today)
+        conn.commit()
+    except BaseException:
+        conn.rollback()
+        raise
+    return _finish_approval(conn, original, out, by, notify=True)
 
 
 def decline(conn, rid, by, note, notify=True):

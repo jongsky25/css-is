@@ -2251,6 +2251,38 @@ JavaScript syntax, workspace doctor, release note, lock inputs and
 whitespace. No physical phone test, full release suite, shared preview
 change, merge or deployment. Next proposed feature is the conference
 room decision page opened from email at `/rooms/decide/{rid}`.
+## UX review 35 — Conference room decisions by email, December 23, 2026
+
+Branch `ux/room-email-decision` from `7304ee7d`. Implementation
+`a4d27e5c`. The [six-page comparison](design/room-email-decision.pdf)
+uses synthetic meetings and accounts. The page at `/rooms/decide/{rid}`
+shows the reference, meeting, hours, approver and what the choice will do.
+It flags overlapping requests, decisions for a single date in a series and
+moves that would release the original booking. Approval is unavailable for
+past, closed or booked hours. An approver can still decline with a reason.
+
+Opening an email link never makes a decision. The POST rechecks the
+signed link and approver and compares the reviewed request under a write
+lock before saving. A changed meeting requires a fresh choice. Conflicts
+omit the other booking's title and reference. Private decision pages
+opt out of caching, indexing, referrer sharing and the survey app's
+launch settings.
+
+159 targeted tests passed including keyboard and no-script use, stale
+decisions, moves, privacy, notifications and survey install settings.
+61 checks also passed with 32 prior UX branches in a temporary checkout.
+Application code combined cleanly. The checkout retained both versions
+of overlapping status notes for Team, Door display setup, QR poster,
+Guest requests, Guest tracking and the Conference room approval queue.
+A Starlette test client deprecation warning remains.
+
+Checked 40 Chromium layouts at 320 to 1366 pixels including dark mode
+and high contrast with larger text. Verified comparison controls at five
+widths, PDF page count, Python compilation, JavaScript syntax, workspace
+doctor, release note, lock inputs and whitespace. No physical phone test,
+real email delivery, full release suite, shared preview change, merge or
+deployment. Next proposed feature is the live conference room door display
+at `/rooms/display` and `/rooms/display/{token}`.
 
 ## Garden office through phase 10 — December 18, 2026
 
