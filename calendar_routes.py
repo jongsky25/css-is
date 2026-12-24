@@ -179,6 +179,9 @@ def build_calendar_page(conn, user, today, q, *, base="/calendar", layout_key="v
         return None                             # a hand-typed or stale date: caller falls back to today
     filters, clean = _filters(q.get("kind", ""), q.get("status", ""), q.get("tag", ""), q.get("unit", ""),
                               q.get("q", ""))
+    # Keep the requested day even when the List search expands to the whole year.
+    selected_day = (date.fromisoformat(q["day"]).isoformat()
+                    if base == "/calendar" and layout != "month" and q.get("day") else "")
     searching = bool(clean["q"]) and layout == "agenda"
     if searching:                              # a search in the agenda looks across the whole year
         start, end = date(start.year, 1, 1), date(start.year, 12, 31)
@@ -206,7 +209,7 @@ def build_calendar_page(conn, user, today, q, *, base="/calendar", layout_key="v
             units[u["id"]] = u
     month_param = m.strftime("%Y-%m") if layout == "month" and q.get("month") else ""
     params = {**fixed, "scope": scope, layout_key: layout if layout != "agenda" else "",
-              "month": month_param, **clean}
+              "month": month_param, "day": selected_day, **clean}
 
     def qs(**over):
         """A link to this body with the current choices and `over` applied; `layout=` names
@@ -218,7 +221,7 @@ def build_calendar_page(conn, user, today, q, *, base="/calendar", layout_key="v
     page = {
         "layout": layout, "can_import": auth.can(user["role"], "operate"),
         "scope": scope, "scopes": choices, "today": today, "start": start, "end": end,
-        "n_items": n, "f": clean, "filtered": any(clean.values()),
+        "n_items": n, "f": clean, "filtered": any(clean.values()), "selected_day": selected_day,
         "kinds": KIND_LABELS,
         "statuses": {k: v for k, v in STATUS_LABELS.items() if k != "cancelled"},
         "tags": sorted({t for i in entries for t in i["tags"]}, key=str.lower),
@@ -280,6 +283,8 @@ def build_calendar_page(conn, user, today, q, *, base="/calendar", layout_key="v
                     is_today_window=start == today, add_day=start.isoformat(),
                     range_label=f"{start.strftime('%b')} {start.day} – "
                                 f"{end.strftime('%b')} {end.day}, {end.year} · {n} {noun}")
+    if selected_day and layout == "agenda":
+        hidden.append(("day", selected_day))
     page["hidden"] = hidden
     return page
 

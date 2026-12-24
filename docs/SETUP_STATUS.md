@@ -903,6 +903,34 @@ passed across the two runs, including the corrected phone test.
 Local WebKit lacks system libraries. Check the required CI results before
 merging and verify the guarded deployment afterwards.
 
+## UX review 10 — Office calendar toolbar, dates and list, December 22, 2026
+
+Branch `ux/office-calendar` from `079ba9d4`, implementation `c78f2924`.
+The [phone and desktop comparison](design/office-calendar.pdf) uses
+synthetic events. All five layouts share a phone row. A native date or
+month picker preserves active filters. List search still covers a year,
+and clearing it returns to the selected date. Full titles wrap, event
+times open the linked item and travel claims keep their own links.
+The design is scoped to the standalone calendar. Home retains its
+existing controls and scope rules.
+
+Chromium checks covered 27 widths with normal and large text, plus light,
+dark and high contrast captures. The first day started at 284 px on a
+390 px phone, down from 309 px. The original suite passed 222 checks.
+One setup error due to temporary disk space passed in a fresh run. Five
+of six browser checks passed initially. The remaining test passed after
+targeting the visible status dropdown and waiting for automatic filtering
+to be enabled. It verified that a date survives filtering, searching and
+clearing the search. The month picker also worked with scripting disabled.
+
+The same test passed on rerun with seven pending UX branches combined,
+bringing the combined browser total to four passes. The tests reported
+a Starlette TestClient deprecation warning. Release note, lock inputs,
+JavaScript syntax and whitespace checks passed. No physical phone test,
+shared preview update, merge or deployment. The prior Calendar documents
+PR failed its GitHub dependency audit. Review the comparison before
+merging. Next proposed feature is Calendar People and Timeline.
+
 ## Pickleball crowd reactions — December 20, 2026
 
 [Adaptive music #924](https://github.com/jongsky25/css-is/pull/924)

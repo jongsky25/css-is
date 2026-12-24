@@ -4,12 +4,16 @@ function tappedOutside(dialog, e) {
 }
 /* Calendar toolbar (Phase 1 of docs/CALENDAR_UX_PLAN.md). Progressive enhancement: the form works
    without it (an Apply button submits it); with it, choosing a scope or a filter applies at once and
-   the two menus close when you click elsewhere, press Escape, or pick something. */
+   the menus close when you click elsewhere, press Escape, or pick something. */
 (function () {
   "use strict";
   document.documentElement.classList.add("cal-js");
   var form = document.getElementById("cal-f");
   if (form) {
+    var search = form.querySelector(".cal-q");
+    if (search && form.closest(".office-cal") && window.matchMedia("(max-width:760px)").matches) {
+      search.placeholder = "Search";
+    }
     Array.prototype.forEach.call(form.querySelectorAll(".cal-auto"), function (el) {
       el.addEventListener("change", function () {
         if (typeof form.requestSubmit === "function") form.requestSubmit(); else form.submit();
@@ -32,7 +36,7 @@ function tappedOutside(dialog, e) {
     });
   }
   if (scrollers.length) { hints(); window.addEventListener("resize", hints); }
-  var menus = function () { return Array.prototype.slice.call(document.querySelectorAll(".cal-more[open], .cal-fdrop[open]")); };
+  var menus = function () { return Array.prototype.slice.call(document.querySelectorAll(".cal-more[open], .cal-fdrop[open], .cal-jump[open]")); };
   document.addEventListener("click", function (ev) {
     menus().forEach(function (m) {
       if (!m.contains(ev.target) || (ev.target.closest && ev.target.closest(".cal-menu-item"))) m.removeAttribute("open");
