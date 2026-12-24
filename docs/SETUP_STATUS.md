@@ -1723,6 +1723,35 @@ Next, review draft CI and check the card on physical phones.
 The shared preview is unchanged. Player Cards awaits a separate
 merge instruction.
 
+## UX review 26 — Meals → Meal request details, December 22, 2026
+
+Review branch `ux/meal-request-details` from `73403bc1`. Implementation
+`1671a85f`. The [phone and desktop comparison](design/meal-request-details.pdf)
+uses synthetic accounts. Standalone requests at `/meals/{rid}` show
+outcome counts and the delivery schedule before the dietary and requester
+details on phones. The withdrawal review lists affected meals and identifies
+when the Administrative Section needs to contact the supplier.
+
+Staff update one meal at a time. A rejected update reopens that meal with
+the unsaved note and any still-available choice. Withdrawn requests remain
+read-only. No changes to permissions, delivery dates or status rules.
+
+The initial meal, integration and search run passed 66 checks. The refined
+page passed 19 focused checks including keyboard editing and withdrawal
+without JavaScript. A local combination with 23 pending UX branches found
+an import conflict with My meal requests. Moving the import into the
+detail helper resolved it. The existing Team and search overlap in setup
+notes was handled in the test copy by retaining both entries.
+All five new tests passed on the committed implementation. The combined
+run passed 19 tests. The test client emitted a Starlette deprecation warning.
+
+Checked 30 Chromium layouts from 320 to 1366 pixels across six scenarios,
+including dark mode and high contrast with larger text. Verified the
+interactive comparison at five widths, six-page PDF, release note,
+dependency lock inputs and whitespace. No physical phone test, hosted
+preview, merge or deployment. Next proposed feature is Meals → Manage
+meal requests (`/meals`).
+
 ## Victory Celebrations — December 18, 2026
 
 [Trophy Room #895](https://github.com/jongsky25/css-is/pull/895)

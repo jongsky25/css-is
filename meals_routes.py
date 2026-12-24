@@ -89,6 +89,14 @@ def make_router(templates, get_conn, today_local):
         finally:
             conn.close()
 
+    def detail_page(request, conn, record, *, err="", draft=None):
+        from collections import Counter
+
+        counts = Counter(i["status"] for i in record["items"])
+        return render(request, "meals_detail.html", conn, r=record, moves=rm.MOVES,
+                      activity_date=rooms.queue_when(record), counts=counts,
+                      err=err, draft=draft or {}, status_code=400 if err else 200)
+
     @router.get("/meals/{rid}")
     def detail(request: Request, rid: int):
         conn = get_conn()
@@ -97,7 +105,7 @@ def make_router(templates, get_conn, today_local):
             if not record or not (record["requester_user_id"] == request.state.user["id"] or
                                   rooms.is_room_admin(conn, request.state.user)):
                 return forbidden(request, conn)
-            return render(request, "meals_detail.html", conn, r=record, err="", moves=rm.MOVES)
+            return detail_page(request, conn, record)
         finally:
             conn.close()
 
@@ -114,7 +122,11 @@ def make_router(templates, get_conn, today_local):
             try:
                 meals.tag(conn, rid, f.get("meal"), f.get("status"), request.state.user, f.get("note"), today=today_local())
             except meals.MealError as e:
-                return render(request, "meals_detail.html", conn, r=record, err=str(e), moves=rm.MOVES, status_code=400)
+                # A concurrent update may have changed the available choices.
+                current = meals.get(conn, rid)
+                if not current:
+                    return forbidden(request, conn)
+                return detail_page(request, conn, current, err=str(e), draft=f)
             return RedirectResponse(f"/meals/{rid}", status_code=303)
         finally:
             conn.close()

@@ -1,40 +1,94 @@
 {% extends "dash_layout.html" %}
-{% from "_components.html" import page_header, flash %}
+{% from "_components.html" import flash %}
 {% block title %}Meal request {{ r.ref_code }}{% endblock %}
-{% block head %}<link rel="stylesheet" href="/static/css/rooms.css?v=7.86">{% endblock %}
+{% block head %}<link rel="stylesheet" href="/static/css/meal-request-details.css?v=1">{% endblock %}
 {% block content %}
-{{ page_header("Meal request " ~ r.ref_code, r.title) }}
-{% include "_meals_tabs.html" %}
-{{ flash(err=err) }}
-<section class="card">
-  <p><strong>{{ r.overall }}</strong></p>
-  <dl><dt>Activity date</dt><dd>{{ r.day }}</dd><dt>Venue / delivery location</dt><dd>{{ r.venue }}</dd>
-    <dt>Number of pax</dt><dd>{{ r.pax }}</dd><dt>Requested by</dt><dd>{{ r.requester_name }}</dd>
-    <dt>Special request / dietary needs</dt><dd>{{ r.special_request or 'None' }}</dd>
-    <dt>Submitted</dt><dd>{{ r.created_at[:16].replace('T', ' ') }} (Philippine time)</dd></dl>
-  {% if r.status == 'submitted' %}<p>The Administrative Section orders these meals and records delivery. No conference room approval is needed.</p>
-  {% else %}<p>This request was withdrawn. The Administrative Section should cancel any outstanding supplier orders.</p>{% endif %}
-</section>
-{% if not meal_admin %}{% include "_meals_status_help.html" %}{% endif %}
-<div class="table-wrap"><table class="list resp-table"><thead><tr><th>Meal</th><th>Deliver at</th><th>Status</th><th>Last update / note</th>{% if meal_admin %}<th>Update</th>{% endif %}</tr></thead>
-<tbody>{% for i in r["items"] %}<tr>
-  <td data-label="Meal">{{ meal_labels[i.meal] }}</td><td data-label="Deliver at">{{ i.deliver_at }}</td>
-  <td data-label="Status"><span class="badge {{ status_badges[i.status] }}">{{ status_labels[i.status] }}</span></td>
-  <td data-label="Last update / note">{% if i.status_at %}{{ i.status_at[:16].replace('T', ' ') }} · {{ i.status_by }}<br>{% endif %}{{ i.status_note or '—' }}</td>
-  {% if meal_admin %}<td data-label="Update">{% if r.status == 'submitted' %}
-    <form method="post" action="/meals/{{ r.id }}/tag">
-      <input type="hidden" name="meal" value="{{ i.meal }}">
-      <label for="status-{{ i.meal }}">Status for {{ meal_labels[i.meal] }}</label>
-      <select id="status-{{ i.meal }}" name="status" required><option value="" disabled selected>Choose status</option>{% for status in moves[i.status] %}
-        <option value="{{ status }}" {{ 'disabled' if status in ('delivered','not_delivered') and r.day > today.isoformat() }}>{{ status_labels[status] }}</option>
-      {% endfor %}</select>
-      <label for="note-{{ i.meal }}">Note (optional)</label><input id="note-{{ i.meal }}" name="note" maxlength="200">
-      <button class="btn small" type="submit">Update {{ meal_labels[i.meal] }}</button>
-    </form>{% endif %}</td>{% endif %}
-</tr>{% endfor %}</tbody></table></div>
-{% if r.status == 'submitted' and r.requester_user_id == meal_user_id %}
-<details class="card"><summary>Withdraw this meal request</summary>
-<p>Any meals not yet delivered will be cancelled. If meals have been ordered, the Administrative Section must cancel with the supplier.</p>
-<form method="post" action="/meals/{{ r.id }}/withdraw"><button class="btn danger" type="submit">Withdraw meal request</button></form></details>
-{% endif %}
+{% set active = r.status == 'submitted' %}
+{% set future = r.day > today.isoformat() %}
+{% set delivery = ('delivered', 'not_delivered') %}
+<div class="md-page">
+  <div class="md-top">
+    <strong>Meal request {{ r.ref_code }}</strong>
+    {% include "_meals_tabs.html" %}
+  </div>
+  {% set editing = meal_admin and active and draft.meal in r["items"]|map(attribute="meal") %}
+  {% if not editing %}{{ flash(err=err) }}{% endif %}
+  <header class="md-heading">
+    <h1 class="page">{{ r.title }}</h1>
+    <p><time datetime="{{ r.day }}">{{ activity_date }}</time> · {{ r.pax }} {{ 'person' if r.pax == 1 else 'people' }} <span class="md-venue">{{ r.venue }}</span></p>
+  </header>
+  <div class="md-grid">
+    <section class="md-panel md-schedule" aria-labelledby="md-heading">
+      <h2 id="md-heading">Delivery schedule{% if not active %} <span class="badge grey">Withdrawn</span>{% endif %}</h2>
+      <p class="md-counts">{% for status, n in counts.items() %}{{ n }} {{ status_labels[status]|lower }}{{ ' · ' if not loop.last }}{% endfor %}</p>
+      {% if not active %}
+        <p class="md-guide">{% if meal_admin %}Cancel any outstanding orders with the supplier.{% else %}The Administrative Section handles any supplier cancellations.{% endif %}</p>
+      {% elif not meal_admin and counts.pending %}
+        <p class="md-guide">Request received. No approval needed. Check here for order updates.</p>
+      {% endif %}
+      {% for i in r["items"] %}
+      <article class="md-meal" aria-labelledby="meal-{{ i.meal }}">
+        <div class="md-row">
+          <h3 id="meal-{{ i.meal }}"><time datetime="{{ i.deliver_at }}">{{ meal_clock(i.deliver_at) }}</time> {{ meal_labels[i.meal] }}</h3>
+          <span class="badge {{ status_badges[i.status] }}">{{ status_labels[i.status] }}</span>
+        </div>
+        {% if i.status_note %}<p class="md-note">{{ i.status_note }}</p>{% endif %}
+        {% if i.status_at %}<p class="md-meta">{{ i.status_by }} · {{ i.status_at[:16].replace('T', ' ') }}</p>{% endif %}
+        {% if meal_admin and active %}
+          {% set retry = draft.meal == i.meal %}
+          {% set choices = moves[i.status] %}
+          {% set selected = draft.status if retry and draft.status in choices and not (future and draft.status in delivery) else '' %}
+          <details class="md-edit"{% if retry %} open{% endif %}>
+            <summary>Update status<span class="sr-only"> for {{ meal_labels[i.meal] }}</span></summary>
+            {% if retry %}<div class="flash err" id="md-error" role="alert">{{ err }}</div>{% endif %}
+            <form method="post" action="/meals/{{ r.id }}/tag">
+              <input type="hidden" name="meal" value="{{ i.meal }}">
+              <label for="status-{{ i.meal }}">Status for {{ meal_labels[i.meal] }}</label>
+              <select id="status-{{ i.meal }}" name="status" required{% if retry %} autofocus aria-describedby="md-error"{% endif %}>
+                <option value="" disabled{% if not selected %} selected{% endif %}>Choose status</option>
+                {% for status in choices %}
+                  <option value="{{ status }}"{% if selected == status %} selected{% endif %}{% if future and status in delivery %} disabled{% endif %}>{{ status_labels[status] }}</option>
+                {% endfor %}
+              </select>
+              {% if future and 'delivered' in choices %}<p class="md-meta">Record delivery from {{ activity_date }}.</p>{% endif %}
+              <label for="note-{{ i.meal }}">Note (optional) <span>Visible to requester</span></label>
+              <input id="note-{{ i.meal }}" name="note" maxlength="200" value="{{ draft.note if retry else '' }}">
+              <button class="btn" type="submit">Update {{ meal_labels[i.meal] }}</button>
+            </form>
+          </details>
+        {% endif %}
+      </article>
+      {% endfor %}
+    </section>
+    <section class="md-panel md-info" aria-labelledby="md-about">
+      <h2 id="md-about">Request details</h2>
+      <dl>
+        <dt>Special requests and dietary needs</dt><dd class="md-note">{{ r.special_request or 'None' }}</dd>
+        <dt>Requested by</dt><dd>{{ r.requester_name }}</dd>
+        <dt>Submitted</dt><dd>{{ r.created_at[:16].replace('T', ' ') }}</dd>
+      </dl>
+      <p class="md-meta">All times are in Philippine time.</p>
+    </section>
+  </div>
+  {% if not meal_admin %}{% include "_meals_status_help.html" %}{% endif %}
+  {% if active and r.requester_user_id == meal_user_id %}
+    <details class="md-withdraw">
+      <summary>Withdraw this meal request</summary>
+      {% set affected = r["items"]|selectattr("status", "in", ("pending", "requested"))|list %}
+      {% if affected %}
+        <p>Withdrawing cancels the following meals.</p>
+        <ul>
+          {% for i in affected %}<li>{{ meal_labels[i.meal] }} at {{ meal_clock(i.deliver_at) }} · {{ status_labels[i.status] }}</li>{% endfor %}
+        </ul>
+        {% if counts.requested %}<p>The Administrative Section must cancel ordered meals with the supplier.</p>{% endif %}
+      {% else %}
+        <p>Withdrawing will close this request without changing any meal records.</p>
+      {% endif %}
+      {% if affected and affected|length < r["items"]|length %}<p>Other recorded outcomes stay unchanged.</p>{% endif %}
+      <form method="post" action="/meals/{{ r.id }}/withdraw">
+        <button class="btn danger" type="submit">Withdraw meal request</button>
+      </form>
+    </details>
+  {% endif %}
+</div>
 {% endblock %}
