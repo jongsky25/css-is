@@ -1,0 +1,114 @@
+.booking-page {
+  max-width: 38rem;
+  margin: 0 auto;
+  overflow-wrap: anywhere;
+  line-height: 1.45;
+}
+.booking-manage { max-width: 64rem; }
+.booking-nav, .booking-id {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--s2);
+}
+.booking-nav a { display: inline-flex; align-items: center; min-height: 44px; font-weight: 650; }
+.booking-layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s4); align-items: start; }
+.booking-summary, .booking-tools {
+  border: 1px solid var(--line);
+  border-radius: var(--r3);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+.booking-summary header {
+  padding: var(--s5);
+  background: var(--accent-bg);
+  color: var(--accent-ink);
+  border-radius: var(--r3) var(--r3) 0 0;
+}
+.booking-id { font-size: .86rem; }
+.booking-id code { font: .87rem var(--mono); }
+.booking-status {
+  color: var(--amber);
+  background: var(--amber-bg);
+  border: 1px solid var(--amber-ln);
+  border-radius: var(--rpill);
+  padding: .16rem .65rem;
+}
+.booking-status.is-approved { color: var(--green); background: var(--green-bg); border-color: var(--green-ln); }
+.booking-summary h1.page { font-size: 1.55rem; line-height: 1.2; margin: var(--s3) 0 var(--s4); color: var(--ink); }
+.booking-schedule { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: var(--s3); }
+.booking-schedule strong { display: block; font-size: 1.22rem; }
+.booking-date {
+  background: var(--surface);
+  color: var(--ink);
+  border-radius: var(--r2);
+  width: 3.5rem;
+  text-align: center;
+  font-size: 1.6rem;
+  font-weight: 750;
+  overflow: hidden;
+  border: 1px solid var(--line);
+}
+.booking-date span {
+  display: block;
+  font-size: .78rem;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  background: var(--accent);
+  color: var(--on-accent);
+  padding: .15rem;
+}
+.booking-facts, .booking-task, .booking-withdraw form { padding: var(--s4) var(--s5); }
+.booking-page p, .booking-page dl { margin: 0; }
+.booking-facts { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s3); justify-items: start; }
+.booking-withdraw form > * + * { margin-top: var(--s3); }
+.booking-facts dl {
+  display: grid;
+  grid-template-columns: minmax(0, 7rem) minmax(0, 1fr);
+  gap: var(--s2);
+  width: 100%;
+}
+.booking-facts dt, .booking-readonly { color: var(--soft); }
+.booking-facts dd { margin: 0; }
+.booking-page .booking-note { border-inline-start: 3px solid var(--line-strong); padding-left: var(--s3); }
+.booking-page .cal-btn { text-align: center; min-height: 44px; box-sizing: border-box; max-width: 100%; }
+.booking-tools h2 { padding: var(--s4) var(--s5); font-size: 1.12rem; margin: 0; }
+.booking-task, .booking-withdraw { border-top: 1px solid var(--line); }
+.booking-task h3 { font-size: 1rem; margin: 0; color: var(--accent-ink); }
+.booking-task p { margin: var(--s1) 0 var(--s3); color: var(--ink-soft); }
+.booking-task p:last-child { margin-bottom: 0; }
+.booking-withdraw summary { padding: var(--s4) var(--s5); cursor: pointer; font-weight: 700; color: var(--red); }
+.booking-withdraw form { padding-top: 0; }
+.booking-withdraw label { display: block; font-weight: 650; }
+.booking-withdraw input {
+  width: 100%;
+  box-sizing: border-box;
+  min-height: 44px;
+  font: inherit;
+  background: var(--surface);
+  color: var(--ink);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r2);
+  padding: var(--s2);
+  margin-top: var(--s1);
+}
+.booking-withdraw button.cal-btn { color: var(--red); border-color: var(--red); }
+.booking-withdraw button.cal-btn:hover { background: var(--red-bg); }
+body:has(.booking-page) .sf-float { position: static; display: flex; width: fit-content; min-width: 44px; margin: 0 1rem 1rem auto; }
+@media (min-width: 850px) {
+  .booking-manage .booking-layout { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s5); }
+}
+@media (max-width: 849px) {
+  .booking-manage { max-width: 38rem; }
+  .booking-page .cal-btn { width: 100%; }
+  .booking-summary header, .booking-facts, .booking-task, .booking-tools h2, .booking-withdraw summary { padding: var(--s4); }
+  .booking-tools h2, .booking-task { padding-block: var(--s3); }
+  .booking-withdraw form { padding-inline: var(--s4); }
+  .booking-summary h1.page { font-size: 1.34rem; }
+  .booking-facts dl { grid-template-columns: minmax(0, 5.7rem) minmax(0, 1fr); }
+}
+@media (max-width: 359px) {
+  .booking-facts dl { grid-template-columns: minmax(0, 1fr); gap: .15rem; }
+  .booking-facts dd + dt { margin-top: var(--s2); }
+}

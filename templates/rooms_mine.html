@@ -1,81 +1,133 @@
 {% extends "dash_layout.html" %}
-{% from "_components.html" import page_header, flash, empty_state %}
-{% from "_room_guidance.html" import reservation_guidance %}
+{% from "_components.html" import page_header, flash %}
 {% block title %}My room reservations{% endblock %}
-{% block head %}<link rel="stylesheet" href="/static/css/rooms.css?v=7.86">{% endblock %}
+{% block head %}
+<link rel="stylesheet" href="/static/css/rooms.css?v=7.86">
+<link rel="stylesheet" href="/static/css/room-reservations.css?v={{ APP_VERSION }}">
+{% endblock %}
 {% block content %}
-{{ page_header("Conference room", "Your requests and bookings.") }}
-{% include "_rooms_tabs.html" %}
-{{ flash(msg=msg, err=err) }}
-
-{% macro rows(items, can_act) %}
-<div class="table-wrap">
-<table class="list resp-table rm-mine">
-  <thead><tr><th>Ref</th><th>When</th><th>Meeting</th><th>Status and next step</th><th>History</th><th></th></tr></thead>
-  <tbody>
-  {% for r in items %}
-  <tr id="room-{{ r.id }}" tabindex="-1">
-    <td data-label="Ref"><code>{{ r.ref_code }}</code></td>
-    <td data-label="When"><strong>{{ r.day_date.strftime('%a') }} {{ r.day_date.day }} {{ r.day_date.strftime('%b %Y') }}</strong><br>{{ r.hours }}</td>
-    <td data-label="Meeting">{{ r.title }}{% if r.meals_requested %} <span class="badge grey">Meals</span>{% endif %}
-      {% if r.status in ('requested', 'approved') and r.day_date >= today %}<div class="rm-hint"><a href="/rooms/meals/{{ r.id }}">{{ 'Meal form' if r.meals_requested else 'Request meals' }}</a></div>{% endif %}
-      {% if r.series %}<div class="rm-hint">↻ Repeats: {{ r.series.total }} dates in this request{% if r.status in ('requested', 'approved') and r.day_date >= today %}.
-        <details class="rm-withdraw"><summary>Withdraw the whole series…</summary>
-          <form method="post" action="/rooms/{{ r.id }}/withdraw-series"><label>Reason <span class="opt">(optional)</span> <input name="reason" maxlength="200"></label>
-            <button class="btn danger small" type="submit">Yes, withdraw every remaining date</button></form></details>{% endif %}</div>{% endif %}
-      {% if r.activity %}<div class="rm-hint">CSS activity: <a href="/activities/{{ r.activity.token }}/manage">{{ r.activity.title }}</a></div>
-      {% elif r.linked %}<div class="rm-hint">{{ r.linked.kind }}: <a href="{{ r.linked.url }}">{{ r.linked.title }}</a></div>
-      {% elif r.status in ('requested', 'approved') and r.day_date >= today %}<div class="rm-hint"><a href="/create?from_room={{ r.id }}">Create a CSS activity for this</a></div>{% endif %}
-      {% if r.standby and r.status == 'requested' %}<div class="rm-hint">Those hours were already taken, so nothing is held. The Administrative Section can confirm it if the room frees up or in an emergency.</div>{% endif %}</td>
-    <td data-label="Status and next step"><span class="badge {{ r.badge[0] }}">{{ r.badge[1] }}</span>
-      {{ reservation_guidance(r.guidance) }}
-    </td>
-    <td data-label="History">{{ r.timeline }}{% if r.status in ('declined', 'cancelled') and r.decide_note %}<br><em>Reason: {{ r.decide_note }}</em>{% endif %}
-      {% if r.offers %}
-      <div class="rm-offers"><strong>{{ 'Your booking was cancelled. Choose a new time; it is booked at once if still free:' if r.was_bumped else 'Other times that are free. Ask again:' }}</strong>
-        {% for o in r.offers %}
-        <form method="post" action="/rooms/{{ r.id }}/take">
-          <input type="hidden" name="day" value="{{ o.day }}"><input type="hidden" name="slots" value="{{ o.slot_ids|join(',') }}">
-          <button class="btn ghost small" type="submit">{{ 'Book' if r.was_bumped else 'Request' }} {{ o.label }}</button>
-        </form>
-        {% endfor %}
-      </div>{% elif r.guidance.state == 'attention' %}<p><a href="/rooms">Check availability</a></p>{% endif %}</td>
-    <td class="actions" data-label="">
-      {% if can_act and r.status in ('requested', 'approved') %}
-      <details class="rm-withdraw">
-        <summary class="btn danger small" data-tour="rooms-mine-withdraw">Withdraw…</summary>
-        <form method="post" action="/rooms/{{ r.id }}/withdraw">
-          <label>Reason <span class="opt">(optional)</span>
-            <input name="reason" maxlength="200"></label>
-          {% if r.status == 'approved' %}<p class="rm-hint">This booking is approved. Withdrawing frees the hours for others.</p>{% endif %}
-          <button class="btn danger small" type="submit">Yes, withdraw</button>
-        </form>
-      </details>
-      {% endif %}
-    </td>
-  </tr>
-  {% endfor %}
-  </tbody>
-</table>
-</div>
+{% macro withdraw(r, whole=false) %}
+<details class="rv-withdraw" name="actions-{{ r.id }}">
+  <summary {% if not whole %}data-tour="rooms-mine-withdraw"{% endif %}>{{ 'Withdraw the whole series…' if whole else ('Withdraw this date' if r.series else 'Withdraw') }}</summary>
+  <form method="post" action="/rooms/{{ r.id }}/withdraw{{ '-series' if whole }}">
+    {% if whole %}
+    <strong>Withdraw all {{ r.remaining_dates|length }} remaining dates?</strong>
+    <p>This includes all pending and approved dates from today.</p>
+    <ul>{% for date in r.remaining_dates %}<li>{{ date.date }} · {{ 'Approved' if date.approved else 'Requested' }}</li>{% endfor %}</ul>
+    {% else %}
+    <strong>{{ r.day_date.strftime('%a') }} {{ r.day_date.day }} {{ r.day_date.strftime('%b %Y') }} · {{ r.hours }}</strong>
+    {% if r.series %}<p>Other dates in the series stay unchanged.</p>{% endif %}
+    {% if r.status == 'requested' %}<p>This removes the request from the approval queue.</p>{% endif %}
+    {% endif %}
+    {% if (whole and r.remaining_dates|selectattr('approved')|list) or r.status == 'approved' %}
+    <p>Withdrawing releases approved hours and removes pending moves. Within 24 hours of the start, an approved booking counts as a late withdrawal.</p>
+    {% endif %}
+    {% if (whole and r.remaining_dates|selectattr('meals')|list) or r.meals_requested %}<p>Pending and ordered meals are cancelled here. Check supplier orders with the Administrative Section.</p>{% endif %}
+    <label>Reason (optional)<input name="reason" maxlength="200" autocomplete="off"></label>
+    <button class="btn danger" type="submit">{{ 'Yes, withdraw every remaining date' if whole else ('Withdraw this date only' if r.series else 'Confirm withdrawal') }}</button>
+  </form>
+</details>
 {% endmacro %}
 
-{% if attention %}
-<section class="rm-mine-sec rm-attention">
-  <h2>Needs a new time</h2>
-  {{ rows(attention, false) }}
-</section>
-{% endif %}
-<section class="rm-mine-sec" data-tour="rooms-mine-upcoming">
-  <h2>Upcoming</h2>
-  {% if upcoming %}{{ rows(upcoming, true) }}
-  {% else %}<div class="card"><p>You have nothing coming up. <a href="/rooms">Request the conference room</a>.</p></div>{% endif %}
-</section>
-{% if earlier %}
-<section class="rm-mine-sec">
-  <h2>Earlier</h2>
-  {{ rows(earlier, false) }}
-</section>
-{% endif %}
-<script src="/static/js/rooms_mine.js?v=7.85" defer></script>
+{% macro reservation(r, upcoming=false) %}
+{% set g = r.guidance %}
+<article class="rv-item" id="room-{{ r.id }}" tabindex="-1" aria-labelledby="meeting-{{ r.id }}" data-room-state="{{ g.state }}">
+  <div class="rv-summary">
+    <div class="rv-head">
+      <span class="badge {{ r.badge[0] }}">{{ r.badge[1] }}</span>
+      <code>{{ r.ref_code }}</code>
+    </div>
+    <h3 id="meeting-{{ r.id }}">{{ r.title }}</h3>
+    <div class="rv-when"><time datetime="{{ r.day }}">{{ r.day_date.strftime('%a') }} {{ r.day_date.day }} {{ r.day_date.strftime('%b %Y') }}</time> · {{ r.hours }}</div>
+    {% if r.series %}<p class="rv-meta">Repeats: {{ r.series.total }} dates in this request</p>{% endif %}
+    <div class="rv-next" role="group" aria-label="Reservation next step">
+      {% if g.related %}<strong>{{ g.title }}</strong>{% endif %}
+      <p>{{ g.holding }}</p>
+      {% if g.state == 'waiting' and not g.related %}<p>The Administrative Section {{ 'must confirm standby.' if r.standby else 'will decide.' }}</p>{% endif %}
+      {% if g.related %}<a href="{{ g.related.href }}">{{ g.related.label }}</a>{% endif %}
+    </div>
+    {% if r.status in ('declined','cancelled') and r.decide_note %}<p class="rv-reason"><strong>Reason</strong> · {{ r.decide_note }}</p>{% endif %}
+    {% if r.activity %}<p>CSS activity: <a href="/activities/{{ r.activity.token }}/manage">{{ r.activity.title }}</a></p>
+    {% elif r.linked %}<p>Calendar item: <a href="{{ r.linked.url }}">{{ r.linked.title }}</a></p>
+    {% elif r.calendar_entry_id %}<p class="rv-meta">The linked calendar item is unavailable.</p>{% endif %}
+  </div>
+  {% if r.offers %}
+  <div class="rv-offers">
+    <h4>Other times that are free</h4>
+    <p>{{ 'If still free, your choice is booked at once.' if r.was_bumped else 'Each choice sends a new request for approval.' }}</p>
+    <div class="rv-options">
+      {% for o in r.offers %}
+      <form method="post" action="/rooms/{{ r.id }}/take">
+        <input type="hidden" name="day" value="{{ o.day }}"><input type="hidden" name="slots" value="{{ o.slot_ids|join(',') }}">
+        <button class="btn ghost" type="submit"><strong>{{ 'Book' if r.was_bumped else 'Request' }}</strong> <span>{{ o.label }}</span></button>
+      </form>
+      {% endfor %}
+    </div>
+  </div>
+  {% elif g.state == 'attention' %}
+  <div class="rv-offers"><p>{{ g.step }}</p><a class="btn ghost" href="/rooms">Check availability</a></div>
+  {% endif %}
+  <div class="rv-actions">
+    {% if upcoming %}
+      {% if r.meals_requested %}<a href="/rooms/meals/{{ r.id }}">Meal form</a>
+      {% elif not r.meal_closed %}<a href="/rooms/meals/{{ r.id }}">Request meals</a>
+      {% else %}<span class="rv-meta">Meal requests closed</span>{% endif %}
+      {% if can_create and not r.activity and not r.calendar_entry_id %}<a href="/create?from_room={{ r.id }}">Create CSS activity</a>{% endif %}
+    {% endif %}
+    <details class="rv-history" name="actions-{{ r.id }}">
+      <summary>History</summary>
+      <div>
+        <p>{{ r.timeline }}</p>
+        {% if r.meals_requested %}<p>Meals · <a href="/rooms/meals/{{ r.id }}">View meal form</a></p>{% endif %}
+        {% if not r.offers and g.state != 'attention' %}<p>{{ g.step }}</p>{% endif %}
+      </div>
+    </details>
+    {% if upcoming %}
+      {{ withdraw(r) }}
+      {% if r.series and r.remaining_dates|length > 1 %}{{ withdraw(r, true) }}{% endif %}
+    {% endif %}
+  </div>
+</article>
+{% endmacro %}
+
+<div class="rv-page">
+  {{ page_header("Conference room") }}
+  {% include "_rooms_tabs.html" %}
+  {{ flash(msg=msg, err=err) }}
+  {% set total = attention|length + upcoming|length + earlier|length %}
+  {% if total %}
+  <div class="rv-toolbar">
+    {% if earlier or attention %}
+    <nav aria-label="Reservation sections">
+      {% if attention %}<a href="#attention">Needs a new time <b>{{ attention|length }}</b></a>{% endif %}
+      <a href="#upcoming">Upcoming <b>{{ upcoming|length }}</b></a>
+      {% if earlier %}<a href="#earlier">Earlier <b>{{ earlier|length }}</b></a>{% endif %}
+    </nav>
+    {% endif %}
+    {% if total >= 4 %}
+    <div class="rv-search" hidden>
+      <input type="search" aria-label="Find a meeting or reference" placeholder="Find a meeting or reference" autocomplete="off">
+      <button type="button" hidden>Clear</button>
+    </div>
+    {% endif %}
+  </div>
+  <p id="rv-results" role="status" aria-live="polite"></p>
+  {% endif %}
+  {% for key, label, items in [('attention','Needs a new time',attention), ('upcoming','Upcoming',upcoming), ('earlier','Earlier',earlier)] %}
+  {% if items or key == 'upcoming' %}
+  <section class="rv-section" id="{{ key }}" {% if key == 'upcoming' %}data-tour="rooms-mine-upcoming"{% endif %}>
+    <h2>{{ label }}</h2>
+    {% for r in items %}{{ reservation(r, key == 'upcoming') }}
+    {% else %}
+    <div class="rv-empty">
+      <h3>No upcoming reservations</h3>
+      <p>Pick a date and time on the availability board. The Administrative Section reviews each request.</p>
+      <a class="btn" href="/rooms">Request the conference room</a>
+    </div>
+    {% endfor %}
+  </section>
+  {% endif %}
+  {% endfor %}
+</div>
+<script src="/static/js/rooms_mine.js?v={{ APP_VERSION }}" defer></script>
 {% endblock %}

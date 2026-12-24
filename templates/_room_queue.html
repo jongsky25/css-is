@@ -1,0 +1,127 @@
+{% macro decision(r, kind, label, action, submit) %}
+  {% set requires_reason = kind in ('decline', 'standby') %}
+  <details class="rq-action rq-{{ kind }}" name="decision-{{ r.id }}">
+    <summary>{{ label }}<span class="sr-only"> for {{ r.ref_code }}</span></summary>
+    <form method="post" action="/rooms/{{ r.id }}/decide">
+      {% if kind == 'approve' %}
+      <p>Approve to reserve these hours{% if r.series %} for this date only{% endif %}.</p>
+      {% if r.rivals %}
+      <input type="hidden" name="reviewed" value="{{ r.rivals|map(attribute='id')|sort|join(',') }}">
+      <label class="rq-check"><input type="checkbox" name="decline_rivals" value="1">
+        <span>Also decline the {{ r.rivals|length }} competing request{{ '' if r.rivals|length == 1 else 's' }} listed above</span>
+      </label>
+      {% endif %}
+      {% elif kind == 'standby' %}
+      <input type="hidden" name="reviewed" value="{{ r.bookings|map(attribute='id')|join(',') }}">
+      <p><strong>This cancels {{ r.bookings|length }} approved booking{{ 's' if r.bookings|length > 1 }}.</strong>
+        The affected requesters will receive your reason.</p>
+      {% elif kind == 'series' %}
+      <p><strong>Repeating request:</strong> {{ r.series.open }} of {{ r.series.total }} dates are waiting.</p>
+      <ul>
+        {% for date in r.series.dates %}
+        <li>{{ date.when }}{% if not date.available %} · Cannot approve{% elif date.competing %} · {{ date.competing }} competing{% endif %}</li>
+        {% endfor %}
+      </ul>
+      <p>Approval skips unavailable dates and leaves competing requests open.</p>
+      {% else %}
+      <p>{% if r.series %}This declines only this date. {% endif %}The requester will receive your reason.</p>
+      {% endif %}
+      {% if kind != 'series' or r.series.dates|selectattr('available')|list %}
+      <label for="rq-{{ kind }}-{{ r.id }}">{{ 'Reason (required)' if requires_reason else 'Note (optional)' }}</label>
+      <textarea id="rq-{{ kind }}-{{ r.id }}" name="note" maxlength="200" rows="2" {% if requires_reason %}required{% endif %}
+        {% if kind == 'approve' %}aria-label="Note or reason for {{ r.ref_code }}"{% endif %}></textarea>
+      <button class="btn {{ 'danger' if requires_reason }}" name="action" value="{{ action }}" type="submit">{{ submit }}</button>
+      {% endif %}
+    </form>
+    {% if kind == 'series' %}
+    <details class="rq-bulk-decline">
+      <summary>Decline all {{ r.series.open }} dates</summary>
+      <form method="post" action="/rooms/{{ r.id }}/decide">
+        <label for="rq-all-{{ r.id }}">Reason for declining every waiting date (required)</label>
+        <textarea id="rq-all-{{ r.id }}" name="note" rows="2" maxlength="200" required></textarea>
+        <button type="submit" class="btn danger" name="action" value="decline_series">Confirm decline of {{ r.series.open }} dates</button>
+      </form>
+    </details>
+    {% endif %}
+  </details>
+{% endmacro %}
+
+<header class="rq-top">
+  <h2 id="rooms-h">Conference room</h2>
+  <a href="/rooms">Availability <span aria-hidden="true">→</span></a>
+</header>
+{% if room_feedback %}{{ flash(msg=ok, err=err) }}{% endif %}
+{% if queue %}
+<p class="rq-intro"><span class="sr-only">Next: Administrative Section. </span>Only the first decision is saved.</p>
+{% set ready = queue|selectattr('ready')|list|length %}
+<div class="rq-tools" hidden>
+  <div role="group" aria-label="Filter room requests">
+    {% for value, label, count in [('all','All',queue|length),('ready','Ready',ready),('review','Needs review',queue|length - ready)] %}
+    <button type="button" data-filter="{{ value }}" aria-pressed="{{ 'true' if value == 'all' else 'false' }}">{{ label }} <span>{{ count }}</span></button>
+    {% endfor %}
+  </div>
+  <input type="search" id="rq-search" autocomplete="off" aria-label="Find a meeting, requester or reference" placeholder="Find a request">
+</div>
+<p id="rq-results" role="status"></p>
+{% for r in queue %}
+<article class="rq-item" id="room-{{ r.id }}" tabindex="-1" aria-labelledby="rq-title-{{ r.id }}" data-group="{{ 'ready' if r.ready else 'review' }}">
+  <div class="rq-time">
+    <time datetime="{{ r.day }}">{{ r.when }}</time>
+    <strong>{{ r.hours }}</strong>
+    <span class="rq-state">
+      {% if r.past %}Date passed{% elif r.blocked %}Room closed{% elif r.can_confirm_standby %}Standby · provisional{% elif r.held_by %}Already booked{% elif r.rivals %}{{ r.rivals|length }} competing{% elif r.move_of %}Move requested{% elif r.standby %}Standby · now free{% else %}Ready{% endif %}
+    </span>
+  </div>
+  <div class="rq-info">
+    <h3 id="rq-title-{{ r.id }}">{{ r.title }}</h3>
+    <p class="rq-person">{{ r.requester_name }}{% if r.is_external %} · Guest{% endif %}{% if r.requester_unit %} · {{ r.requester_unit }}{% endif %}</p>
+    <p>{{ room_modalities.get(r.modality, r.modality) }}{% if r.attendees %} · {{ r.attendees }} attending{% endif %}{% if r.meals_requested %} · Meals requested{% endif %}</p>
+    {% if r.purpose %}<p>{{ r.purpose }}</p>{% endif %}
+    {% if r.linked %}<a href="{{ r.linked.url }}">{{ r.linked.kind }} · {{ r.linked.title }}</a>{% endif %}
+    <details class="rq-contact">
+      <summary><code>{{ r.ref_code }}</code> · {{ 'Contact & filing' if r.is_external else 'Filing details' }}</summary>
+      {% if r.is_external %}
+        {% if r.ext_email %}<p>{{ r.ext_email }}{% if r.email_unconfirmed %} · email not confirmed{% endif %}</p>{% endif %}
+        {% if r.ext_phone %}<p>{{ r.ext_phone }}</p>{% endif %}
+      {% endif %}
+      <p>Filed {{ (r.created_at or '')|replace('T',' ') }}</p>
+    </details>
+    {% if r.move_of %}
+    <p class="rq-notice">Move from {{ r.move_of.when }} · {{ r.move_of.ref }}.
+      {% if r.move_of.status == 'approved' %}Approving releases the old hours. Until then the original booking stays in place.
+      {% else %}The earlier reservation is {{ r.move_of.status }}.{% endif %}</p>
+    {% endif %}
+    {% if r.past %}<p class="rq-notice">This date has passed. You can still decline with a reason.</p>
+    {% elif r.blocked %}<p class="rq-notice">{{ r.blocked }} · <a href="/rooms/blocks">Review room closures</a> before approval.</p>
+    {% endif %}
+    {% if r.bookings %}
+    <div class="rq-notice">
+      <strong>{{ 'Bookings this would cancel' if r.can_confirm_standby else 'Already booked' }}</strong>
+      {% for b in r.bookings %}
+      <p><b>{{ b.title }}</b> · {{ b.hours }}<br>{{ b.who }} · {{ b.ref }}{% if b.meals %} · Meals requested{% endif %}</p>
+      {% endfor %}
+    </div>
+    {% endif %}
+    {% if r.rivals %}
+    <div class="rq-notice">
+      <strong>Competing requests</strong>
+      {% for o in r.rivals %}
+      <p><a href="#room-{{ o.id }}">{{ o.title }}</a> · {{ o.hours }}<br>{{ o.who }} · {{ o.ref }}</p>
+      {% endfor %}
+    </div>
+    {% endif %}
+  </div>
+  <div class="rq-decisions" role="group" aria-label="Decide {{ r.ref_code }}">
+    {% if r.can_approve %}{{ decision(r, 'approve', 'Approve', 'approve', 'Confirm approval') }}{% endif %}
+    {% if r.can_confirm_standby %}{{ decision(r, 'standby', 'Confirm standby', 'confirm_standby', 'Cancel bookings and confirm' if r.bookings|length > 1 else 'Cancel booking and confirm') }}{% endif %}
+    {{ decision(r, 'decline', 'Decline', 'decline', 'Confirm decline') }}
+    {% if r.series and r.series.open > 1 %}
+    {% set available = r.series.dates|selectattr('available')|list|length %}
+    {{ decision(r, 'series', 'Review ' ~ r.series.open ~ ' dates', 'approve_series', 'Approve all ' ~ available ~ ' dates' if available == r.series.open else 'Approve available dates') }}
+    {% endif %}
+  </div>
+</article>
+{% endfor %}
+{% else %}
+<p class="rq-empty">No conference room requests right now.</p>
+{% endif %}
