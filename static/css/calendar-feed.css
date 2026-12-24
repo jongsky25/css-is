@@ -6,9 +6,11 @@
 #calendar-feed:target { min-height:calc(100svh - var(--topnav-h, 64px) - var(--s4)); }
 #calendar-feed .panel { padding:clamp(.875rem, 4vw, 1.5rem); }
 #calendar-feed p { margin:var(--s3) 0; }
-.feed-heading { display:flex; gap:var(--s3); align-items:center; margin-bottom:var(--s4); }
+.feed-heading { display:flex; flex-wrap:wrap; gap:var(--s3); align-items:center; margin-bottom:var(--s4); }
+/* rem basis: enlarged text moves the heading below the icon instead of widening the page. */
+.feed-heading > div { flex:1 1 10rem; min-width:0; }
 .feed-heading svg, .feed-privacy svg { flex:none; }
-#calendar-feed h2 { margin:0; font-size:1.25rem; line-height:1.25; }
+#calendar-feed h2 { margin:0; font-size:1.25rem; line-height:1.25; overflow-wrap:anywhere; }
 #calendar-feed h3 { font-size:1.04rem; margin:0; }
 .feed-state { display:inline-flex; align-items:center; gap:.4rem; font-size:.875rem; font-weight:600; color:var(--soft); }
 .feed-state::before { content:""; width:.5rem; height:.5rem; background:currentColor; border-radius:50%; flex:none; }

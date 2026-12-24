@@ -184,6 +184,7 @@ def test_subscription_settings_are_explicit_and_token_revocation_is_real(calenda
     expect(box.locator('.feed-help')).to_contain_text('Subscribe with the link for updates')
     box.locator('.feed-manage summary').click()
     off = box.get_by_role('button',name='Turn the link off',exact=True)
+    page.wait_for_load_state('load')  # the confirmation is attached by a deferred script
     page.once('dialog', lambda dialog: dialog.dismiss())
     off.click()
     assert st.feed_owner(c,old)

@@ -1,3 +1,18 @@
+## Combined review batches — December 24, 2026
+
+The 35 open UX and search reviews are combined into three branches from main
+`4677907a`, each keeping the original commits and release notes:
+
+1. Home, navigation and calendar: #939 to #968, `claude/relaxed-cannon-e97fyt`.
+2. Conference room and meals: #970 to #994 except #990, `claude/relaxed-cannon-e97fyt-rooms-meals`.
+3. Search, wellness and work arrangements: #990 to #1000,
+   `claude/relaxed-cannon-e97fyt-wellness-work-search`.
+
+Batch 1 also fixes the calendar subscription heading, which widened a 320 px
+page with enlarged text. Next, check CI and review each batch on a phone, then
+merge one at a time. This file conflicts after each merge, so update the next
+batch from main first. No production release is authorized for the batches.
+
 ## Live pickleball rally review and playtesting — December 23, 2026
 
 [PR #998](https://github.com/jongsky25/css-is/pull/998) merged at
