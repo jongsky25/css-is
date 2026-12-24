@@ -2082,6 +2082,35 @@ workspace doctor, Python compilation, JavaScript syntax, release
 note, lock inputs and whitespace. No physical phone acceptance, full
 release suite, shared preview change, merge or deployment.
 Next proposed feature is the weekly roster at `/work-arrangement/roster`.
+## UX review 29 — Conference room closures, December 23, 2026
+
+Branch `ux/room-closures` from `ca35dbb1`. Implementation `60f7366c`.
+The [six-page comparison](design/room-closures.pdf) uses synthetic data.
+At `/rooms/blocks`, administrators choose a whole day or specific hours.
+A reversed range keeps the entries for correction. The separate review
+shows full meeting times, alternative slots and how many approved bookings
+will be cancelled. Confirmation rechecks the booking IDs under a write lock.
+Staff can edit or discard the closure without cancelling anything.
+
+Separate intervals with the same reason keep their own Reopen actions.
+Confirmation checks that the selected closure still matches the list.
+Removing a closure leaves other closures and earlier cancellations in place.
+
+142 tests passed, including keyboard recovery at 320 pixels and the full
+review with JavaScript disabled. A width assertion originally measured
+before styles loaded. It now checks after load with large text and high
+contrast retained across redirects. One Starlette test client deprecation
+warning remains. Before the rebase onto the search and pypdf update,
+45 tests passed in a temporary copy with the 26 earlier UX branches.
+The local copy retained both sets of notes where the Team branch overlapped
+with existing status updates. Application code combined cleanly.
+
+Checked 30 Chromium layouts from 320 to 1366 pixels including dark mode
+and high contrast. Verified the interactive comparison at five widths,
+PDF page count, release note, dependency locks and whitespace.
+No physical phone test, shared preview change, merge or deployment.
+Next proposed feature is Conference room → Door display setup
+(`/rooms/display-setup`).
 
 ## Garden office through phase 10 — December 18, 2026
 

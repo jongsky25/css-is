@@ -348,23 +348,23 @@ def make_router(templates, get_conn, today_local, *, base_url=None, qr_data_uri=
                                     status_code=303)
         return RedirectResponse("/rooms/mine?" + urlencode({"ok": new["ref_code"], "took": new["status"]}), status_code=303)
 
+    def _blocks_page(request, conn, *, f=None, error="", field="", confirm=None, status_code=200):
+        today = today_local()
+        return templates.TemplateResponse(request, "rooms_blocks.html", {
+            "nav_active": "rooms", "tab": "blocks", "blocks": rooms.list_blocks(conn, today),
+            "slots": rooms.list_slots(conn), "error": error, "field": field, "f": f or {}, "confirm": confirm,
+            "msg": (request.query_params.get("msg") or "")[:200] if not f and not error else "",
+            "room_pending": rooms.pending_count(conn),
+            "mine_open": len(rooms.list_for_user(conn, request.state.user["id"], upcoming_only=True, today=today)),
+            "min_day": today}, status_code=status_code)
+
     @router.get("/rooms/blocks", response_class=HTMLResponse)
     def rooms_blocks(request: Request):
-        return _blocks_page(request)
-
-    def _blocks_page(request, *, error="", msg="", f=None, confirm=None, status_code=200):
         conn = get_conn()
         try:
             if not rooms.is_room_admin(conn, request.state.user):
                 return _forbidden(request)
-            slots = rooms.list_slots(conn)
-            return templates.TemplateResponse(request, "rooms_blocks.html", {
-                "nav_active": "rooms", "tab": "blocks", "blocks": rooms.list_blocks(conn, today_local()),
-                "slots": slots, "error": error, "msg": msg, "f": f or {}, "confirm": confirm,
-                "room_pending": rooms.pending_count(conn),
-                "mine_open": len(rooms.list_for_user(conn, request.state.user["id"], upcoming_only=True,
-                                                     today=today_local())),
-                "min_day": today_local()}, status_code=status_code)
+            return _blocks_page(request, conn)
         finally:
             conn.close()
 
@@ -376,43 +376,58 @@ def make_router(templates, get_conn, today_local, *, base_url=None, qr_data_uri=
         try:
             if not rooms.is_room_admin(conn, user):
                 return _forbidden(request)
+            if f.get("edit"):
+                return _blocks_page(request, conn, f=f)
+            field = "day"
             try:
                 day = _date_or_none(f.get("day"))
                 if day is None:
                     raise rooms.RoomError("Pick a date.")
-                ids = None if f.get("whole_day") else rooms.slot_range(conn, f.get("from_slot"), f.get("to_slot"))
-                out = rooms.add_block(conn, user["username"], day, ids, f.get("reason"),
-                                      confirm=bool(f.get("confirm")), today=today_local())
+                if day < today_local():
+                    raise rooms.RoomError("That date has already passed.")
+                ids = None
+                if not f.get("whole_day"):
+                    field = "to" if f.get("from_slot") else "from"
+                    ids = rooms.slot_range(conn, f.get("from_slot"), f.get("to_slot"))
+                    if ids[0] != int(f["from_slot"]):
+                        raise rooms.RoomError("Choose an end time later than the start time.")
+                field = "reason"
+                if not f.get("reason") or len(f["reason"]) > 200:
+                    raise rooms.RoomError("Enter a reason of up to 200 characters.")
+                field = ""
+                reviewed = [int(i) for i in f.get("reviewed", "").split(",") if i.isdecimal()]
+                out = rooms.add_block(conn, user["username"], day, ids, f["reason"],
+                                      confirm=f.get("confirm") == "1", reviewed=reviewed, today=today_local())
             except rooms.NeedsBump as e:
-                conn.close()
-                return _blocks_page(request, f=f, confirm=e.affected, status_code=409,
-                                    error="Approved bookings are in the way. Nothing has changed yet.")
+                review = {"bookings": e.affected, "when": rooms.queue_when({"day": day.isoformat()}),
+                          "hours": rooms.hours_text(conn, {"slot_ids": ids}) if ids else "Whole day",
+                          "changed": bool(f.get("confirm"))}
+                return _blocks_page(request, conn, f=f, confirm=review, status_code=409)
             except rooms.RoomError as e:
-                conn.close()
-                return _blocks_page(request, f=f, error=str(e), status_code=400)
+                return _blocks_page(request, conn, f=f, error=str(e), field=field, status_code=400)
         finally:
-            try:
-                conn.close()
-            except Exception:
-                pass
-        msg = "Room closed." + (f" {len(out['cancelled'])} booking(s) cancelled." if out["cancelled"] else "")
+            conn.close()
+        count = len(out["cancelled"])
+        msg = "Room closed." + (f" {count} booking{'s' if count != 1 else ''} cancelled." if count else "")
         return RedirectResponse("/rooms/blocks?" + urlencode({"msg": msg}), status_code=303)
 
     @router.post("/rooms/blocks/reopen")
     async def rooms_block_reopen(request: Request):
-        raw = parse_qs((await request.body()).decode("utf-8"), keep_blank_values=True)
+        f = await _posted(request)
         user = request.state.user
         conn = get_conn()
         try:
             if not rooms.is_room_admin(conn, user):
                 return _forbidden(request)
             try:
-                rooms.remove_block(conn, user["username"], [i for i in (raw.get("ids", [""])[0]).split(",") if i.isdigit()])
+                reviewed = (f["day"], f.get("hours"), f.get("reason")) if "day" in f else None
+                rooms.remove_block(conn, user["username"], [i for i in f.get("ids", "").split(",") if i.isdecimal()],
+                                   reviewed=reviewed, today=today_local())
             except rooms.RoomError as e:
-                return RedirectResponse("/rooms/blocks?" + urlencode({"msg": str(e)}), status_code=303)
+                return _blocks_page(request, conn, error=str(e), status_code=409)
         finally:
             conn.close()
-        return RedirectResponse("/rooms/blocks?" + urlencode({"msg": "Room reopened."}), status_code=303)
+        return RedirectResponse("/rooms/blocks?" + urlencode({"msg": "Closure removed. Other closures still apply."}), status_code=303)
 
     # ---- decide by email link (public: the signed token IS the credential) ----
     def _link_approver(conn, rid, token):

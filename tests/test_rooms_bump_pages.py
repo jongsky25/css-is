@@ -157,8 +157,10 @@ def test_closing_over_a_booking_asks_then_cancels(admin, encoder, conn):
     d = day(conn)
     r = admin.post("/rooms/blocks", data={"day": d.isoformat(), "whole_day": "1", "reason": "Fumigation"})
     assert r.status_code == 409 and "Section planning" in r.text and "will be cancelled" in r.text
+    assert f'name="reviewed" value="{old["id"]}"' in r.text
     assert rooms.get_reservation(conn, old["id"])["status"] == "approved" and rooms.list_blocks(conn) == []
-    r = admin.post("/rooms/blocks", data={"day": d.isoformat(), "whole_day": "1", "reason": "Fumigation", "confirm": "1"})
+    r = admin.post("/rooms/blocks", data={"day": d.isoformat(), "whole_day": "1", "reason": "Fumigation",
+                                          "confirm": "1", "reviewed": str(old["id"])})
     assert rooms.get_reservation(conn, old["id"])["status"] == "cancelled"
     assert "Fumigation" in encoder.get("/rooms/mine").text
 
