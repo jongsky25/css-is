@@ -810,18 +810,20 @@ def make_router(templates, get_conn, today_local, *, base_url=None, qr_data_uri=
             try:
                 if f.get("action") == "approve":
                     res = rooms.approve(conn, rid, user["username"], f.get("note"), today=today_local(),
-                                        decline_rivals=bool(f.get("decline_rivals")))
+                                        decline_rivals=f.get("decline_rivals") == "1", reviewed=f.get("reviewed", ""))
                     q = {"ok": f"Approved {res['ref_code']}: {res['title']}."}
                 elif f.get("action") == "confirm_standby":
-                    res = rooms.confirm_standby(conn, rid, user["username"], f.get("note"), today=today_local())
+                    res = rooms.confirm_standby(conn, rid, user["username"], f.get("note"), today=today_local(),
+                                                reviewed=f.get("reviewed", ""))
                     q = {"ok": f"Confirmed {res['ref_code']}: {res['title']}."
                          + (f" {len(res['bumped'])} booking(s) released." if res["bumped"] else "")}
                 elif f.get("action") == "decline":
                     res = rooms.decline(conn, rid, user["username"], f.get("note"))
                     q = {"ok": f"Declined {res['ref_code']}."}
                 elif f.get("action") == "approve_series":
-                    out = rooms.approve_series(conn, rid, user["username"], f.get("note"), today=today_local(),
-                                               decline_rivals=bool(f.get("decline_rivals")))
+                    if f.get("decline_rivals"):
+                        raise rooms.RoomError("Review competing requests one date at a time.")
+                    out = rooms.approve_series(conn, rid, user["username"], f.get("note"), today=today_local())
                     msg = f"Approved {len(out['approved'])} date(s)."
                     if out["skipped"]:
                         msg += " Not approved: " + "; ".join(f"{m['day']} ({why.rstrip('.')})" for m, why in out["skipped"]) + "."
@@ -835,6 +837,6 @@ def make_router(templates, get_conn, today_local, *, base_url=None, qr_data_uri=
                 q = {"err": str(e)}
         finally:
             conn.close()
-        return RedirectResponse("/approvals?" + urlencode(q) + "#rooms", status_code=303)
+        return RedirectResponse("/approvals?" + urlencode(q) + "&queue=rooms#rooms", status_code=303)
 
     return router
