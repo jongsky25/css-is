@@ -15,6 +15,15 @@
   .deadline.soon { color:var(--amber); font-weight:700; }
   .deadline.gone { color:var(--red); font-weight:700; }
   .current { display:flex; gap:.9rem; align-items:center; margin-bottom:.9rem; }
+  .wa-week { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); margin:.75rem 0; gap:.25rem; }
+  .wa-week div { text-align:center; border:1px solid var(--line); border-radius:.5rem; padding:.5rem .12rem; }
+  .wa-week dt { font-size:.8rem; }
+  .wa-week dd { margin:.2rem 0 0; font-size:.84rem; font-weight:650; overflow-wrap:anywhere; }
+  .wa-week [aria-current] { box-shadow:inset 0 0 0 2px currentColor; }
+  @media (max-width:440px) {
+    .wa-week { display:block; }
+    .wa-week div { display:flex; align-items:baseline; justify-content:space-between; padding:.32rem .7rem; margin-top:.2rem; }
+  }
   .current .ic { width:52px; height:52px; flex:0 0 auto; }
   .current .code { font-weight:800; font-size:1rem; }
   .current .rem { color:var(--soft); font-size:.85rem; }
@@ -133,6 +142,18 @@
   <p class="note" style="margin-top:.7rem;">Nothing was filed for this period before its deadline —
   you're on the regular on-site schedule for {{ current.label }} unless your section says otherwise.</p>
   {% endif %}
+{% if week %}
+<h4 style="margin:.8rem 0 .25rem">This week · {{ week.label }}</h4>
+<dl class="wa-week" aria-label="Approved work arrangements">
+  {% for entry in week.days %}
+  <div{% if entry.today %} aria-current="date"{% endif %}>
+    <dt><time datetime="{{ entry.day }}">{{ entry.day.strftime('%a %d') }}</time></dt>
+    <dd>{{ entry.label }}</dd>
+  </div>
+  {% endfor %}
+</dl>
+<p class="note">Only approved arrangements appear here. Attendance is tracked separately.</p>
+{% endif %}
 </div>
 
 {% if periods %}

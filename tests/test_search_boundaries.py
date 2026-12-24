@@ -21,6 +21,18 @@ AMBIGUOUS = (
     "Mga tasks na due ngayon sa team A",
     "Pa-track ng document para kay Noel",
     "Show me our reports and survey ratings",
+    "Compare survey ratings for team A",
+    "My unused wellness hours, for Pia",
+    "Which documents do I need to act on by the end of Friday?",
+    "Document actions due tomorrow, for Paolo",
+    "Sa mga docs ko, ano ang due bukas o ngayon?",
+    "Am I on site or working from home next week?",
+    "Who is on site or working from home this week?",
+    "My shared tasks or my room bookings",
+    "My shared tasks in Cebu",
+    "Review my documents by the end of today REF-448",
+    "How many unused wellness hours did I have last week?",
+    "Do not open the work schedule for this week",
 )
 
 

@@ -1075,8 +1075,16 @@ def search_index_for(user, is_chief=False, records_access=False):
                     out[-1]["page_intents"] = search_intents.RULES[it["key"]]
                 if it["key"] in search_sources.PAGE_PATTERNS:
                     out[-1]["page_pattern"] = search_sources.PAGE_PATTERNS[it["key"]]
+    # Only a complete request can promote a filtered queue. Its title
+    # must not compete with ordinary pages, records or typo suggestions.
+    for period, label in (("today", "today"), ("tomorrow", "tomorrow"), ("week", "this week")):
+        out.append({"title": "Document steps due " + label, "section": "Office", "mod": "office",
+                    "url": "/documents/actions?deadline=" + period, "exact_only": True,
+                    "page_intents": search_intents.RULES["documents_" + period],
+                    "hint": "My next steps · Due " + label, "kw": ""})
     out.append({"title": "Document records", "url": "/documents", "section": "Office", "mod": "office",
                 "page_intents": search_intents.RULES["document_register"],
+                "spelling_topic": "documents",
                 "page_pattern": search_sources.PAGE_PATTERNS["document_register"],
                 "hint": "Search the document register", "kw": "correspondence tracking registry",
                 "aliases": ("document register", "register", "records", "track document", "find a document",
@@ -4722,12 +4730,25 @@ def ux_insights_handoff(request: Request, days: int = UI_INSIGHTS_WINDOW_DAYS_DE
     is audited like the Spot Feedback XLSX export, and is strictly MORE private
     than what's stored (user ids dropped, sessions pseudonymized)."""
     days = max(1, min(days, 365))
-    fmt = fmt if fmt in ("md", "json") else "md"
+    fmt = fmt if fmt in ("md", "json", "search") else "md"
     conn = get_conn()
     try:
         since = (_now_local() - timedelta(days=days)).isoformat(timespec="seconds")
         until = _now_local().isoformat(timespec="seconds")
         events = st.list_ui_events(conn, since=since, until=until, version=version, limit=None)
+        if fmt == "search":
+            # Use a positive list even for legacy events. No free text,
+            # selections, session identifiers or individual events leave here.
+            labels = set(search_sources.category_options("all").values())
+            counts = [dict(category=c["category"], views=c["views"], empty=c["empty"])
+                      for c in ui_tel.search_stats(events)["by_category"] if c["category"] in labels]
+            _audit(request, conn, "export", target_type="ui_event", target_id="search",
+                   summary=f"Exported search category counts ({days} days, {len(counts)} categories).")
+            return JSONResponse({
+                "window": {"days": days, "from": since, "to": until, "version": version},
+                "search": {"by_category": counts},
+            }, headers={"Cache-Control": "private, no-store",
+                        "Content-Disposition": f'attachment; filename="Office_Search_{days}d.json"'})
         feedback = st.list_spot_feedback(conn)
         retention_days = int(st.get_setting(
             conn, "ui_telemetry_retention_days", str(ret.UI_EVENT_RETENTION_DAYS_DEFAULT)))
@@ -6940,6 +6961,7 @@ async def avatar_care(request: Request):
 
 templates.env.globals["search_categories"] = search_sources.category_options
 templates.env.globals["search_phrases"] = search_rules.PHRASES
+templates.env.globals["search_claim_rules"] = search_rules.CLAIM_RULES
 templates.env.globals["search_vocabulary"] = search_intents.VOCABULARY
 
 
@@ -6975,7 +6997,7 @@ def search_page(request: Request, q: str = "", scope: str = "all", category: str
     if not ctx["rule"] and not section and category in ("all", "pages"):
         for it in idx:
             hay = " ".join(it[k] for k in ("title", "hint", "kw", "section")).lower()
-            if search_sources.exact_page(it, ql) or all(t in hay for t in terms):
+            if search_sources.exact_page(it, ql) or (not it.get("exact_only") and all(t in hay for t in terms)):
                 results.append(it)
         # As in live search, prefer a term in a page title to one in a hint
         # or keyword when the two pages have the same match strength.
@@ -7003,7 +7025,7 @@ def search_page(request: Request, q: str = "", scope: str = "all", category: str
     response = templates.TemplateResponse(request, "search.html", {
         "q": q.strip(), "scope": scope, "category": category, "results": results,
         "groups": groups, "close_results": close_results, "hits": hits,
-        "recovery_words": [q.split()[i] for i in search_sources.recovery_indexes(q.strip())]
+        "recovery_words": search_sources.recovery_phrases(q.strip())
                           if not (hits or ctx["rule"] or limited or ctx.get("partial") or section) else [],
         "filter_message": ctx["rule"].message(_humandaterange, not hits) if ctx["rule"] else "",
         "section": section, "page": page,
@@ -18212,6 +18234,7 @@ def work_arrangement_hub(request: Request, ok: str = "", err: str = "", info: st
         # cards outright — there is no arrangement to file or be in force while
         # it stands, so either would only lead to a refusal.
         noawa = st.get_work_arrangement_noawa(conn, user["id"])
+        week = None if noawa else st.personal_work_week(conn, user["id"], _today_local())
         now_ps = st.work_arrangement_schedule_period()
         current = {
             "period_start": now_ps,
@@ -18275,7 +18298,7 @@ def work_arrangement_hub(request: Request, ok: str = "", err: str = "", info: st
     history = [h for h in history if h["period_start"] not in open_keys]
     return templates.TemplateResponse(request, "work_arrangement_hub.html", {
         "nav_active": "work_arrangement", "show_scope": False,
-        "current": current, "periods": periods, "history": history,
+        "current": current, "week": week, "periods": periods, "history": history,
         "approver": approver,
         "is_chief": is_chief, "can_schedule": can_schedule,
         "legend": st.WORK_ARRANGEMENT_LEGEND,

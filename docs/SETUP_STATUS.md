@@ -103,6 +103,79 @@ Next, try one automatic and one called rally with four people on phones.
 Check whether everyone understands the switch before the opponent hits.
 No physical-device acceptance, shared preview or production release yet.
 
+## Office Search wording and preview bundle — December 23, 2026
+
+[PR #990](https://github.com/jongsky25/css-is/pull/990) on
+`feat/search-review-recovery` recognizes more English, Filipino and
+Taglish requests. Unknown words still prevent a shortcut. The runtime
+bundle now includes `search_lookups.py`, which was missing in preview
+and import checks. All 18 setup and preview checks and four bundle tests
+passed locally.
+
+In the [known-query retest](../evaluations/search/README.md#retest-of-49-navigation-misses)
+all 49 selected searches ranked first on mobile, desktop and Full results.
+Both 300-query sets scored 293 on each interface. After the targeted
+replays, the latest set reached 295. The older set stayed at 293.
+The initial search suite passed 99 checks. A later deadline change failed
+an ambiguity check. After narrowing it, all 59 checks in the final
+focused run passed, including the replays and restricted records.
+
+Next, check PR validation and use an independent set to measure the
+98% goal. These results used isolated synthetic fixtures and Chromium.
+No physical phone acceptance, merge or deployment in this round.
+
+## Office Search independent evaluation — December 23, 2026
+
+[PR #990](https://github.com/jongsky25/css-is/pull/990) remains open on
+`feat/search-review-recovery`. The [independent comparison](../evaluations/search/README.md#independent-comparison)
+used 300 new synthetic phrases, separate from a 300-case retest. First
+links improved from 79 to 196 on both mobile and desktop and from 81 to 198
+on Full results. The target remains 294. The retest scored 293/300.
+No staff data or AI answer service was used.
+
+Implementation `1230d241` added conversational matching, scoped record
+lookups, spelling suggestions and personal claim deadlines. A follow-up
+at `a895f0bb` restored a supplies shortcut. All 49 follow-up checks
+passed, including permissions, ambiguous requests and calendar boundaries.
+The targeted replay scored 23/24 per interface. The first-run scores
+above include the original regression.
+
+Next, review the remaining wording gaps. Consider labeled suggestions
+for near matches that preserve ownership, date and other qualifiers.
+Use another independent set for the next first-run estimate. Check CI
+before merging. No production release or physical phone test in this round.
+
+## Office Search review and recovery — December 23, 2026
+
+[PR #985](https://github.com/jongsky25/css-is/pull/985) merged as `b15ce301`
+and [deployed 13.16](https://github.com/jongsky25/css-is/actions/runs/51243746800).
+[PR #990](https://github.com/jongsky25/css-is/pull/990) on
+`feat/search-review-recovery` adds dated personal document
+steps, a weekday schedule, spelling tie handling, empty search recovery and
+a category-only download in Admin → UX Insights. The three known misses
+now rank first, including the newly filtered destination for review today.
+
+The [300-query comparison](../evaluations/search/README.md#round-12-with-300-new-queries)
+scored 250/300 on mobile and 251/300 in Full results before the follow-up
+in `36730bc7`. Neither met the 98% goal. This was a seeded synthetic sample.
+Preserve the first attempts separately from regression results. Local
+checks covered phone navigation, permissions, date boundaries, individual
+step deadlines, the half-month schedule boundary and the admin download. The 300 familiar
+requests scored 298/300 after fixes on both interfaces. A desktop Chromium
+Control+K retest matched every mobile first link and target rank. Two
+Linux WebKit checks passed. The old overdue browser journey now uses the
+deadline menu and still checks the legacy return URL and keyboard path.
+
+Closed 16 superseded search drafts while retaining the branches. [PR #934](https://github.com/jongsky25/css-is/pull/934)
+explicitly replaced #929–933. The commits for #938, #940, #942, #944, #946,
+#948, #950, #952, #954, #957 and #958 are in main through
+[PR #963](https://github.com/jongsky25/css-is/pull/963).
+
+Next, verify CI on the current branch and review before any release.
+An independently authored staff sample, a physical phone check and the
+aggregate staff results are outstanding. No staff export was available.
+Use the category counts for a dated version window to prioritize common
+empty searches. Keep individual queries and identifiers out of Git.
 ## Live pickleball phase 3 — December 22, 2026
 
 Branch `review/pickleball-partner-history` at implementation `94b84e07`

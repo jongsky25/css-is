@@ -214,3 +214,52 @@ def test_badge_reads_only_an_index_the_for_me_page_built(registry):
     assert actions.badge_count(c,u[0],today=TODAY)==counts['all']==3
     c.execute('UPDATE document_step_generation SET token=? WHERE id=1',('changed',));c.commit()
     assert actions.badge_count(c,u[0],today=TODAY) is None  # stale generations are not shown
+
+
+def test_personal_deadlines_keep_counts_cards_and_cursor_in_sync(registry):
+    c,users,unit,_=registry
+    user=users[0]
+    ids=seed_many(c,user,unit,5)
+    for did,due in zip(ids,[TODAY,TODAY,'2026-11-08','2026-11-09',None]):
+        configure(c,user['id'],did,'ready',due)
+    # A different deadline on a child must neither hide a valid hit nor
+    # bring a sibling onto the wrong date, even above the display limit.
+    for _ in range(actions.CHILD_LIMIT+1):
+        contribution(c,user['id'],ids[3],'2026-11-06')
+    contribution(c,user['id'],ids[3],TODAY)
+    contribution(c,user['id'],ids[0],'2026-11-08')
+    c.commit()
+    for period,expected,dates in [
+        ('today',{ids[0],ids[1],ids[3]},{TODAY}),
+        ('tomorrow',{ids[0],ids[2]},{'2026-11-08'}),
+        ('week',set(ids[:4]),{'2026-11-06',TODAY,'2026-11-08'}),
+    ]:
+        seen=set()
+        cursor={}
+        while True:
+            result=actions.page(c,user,today=TODAY,deadline=period,limit=1,**cursor)
+            assert result['counts']['all']==len(expected)
+            assert {card['due'] for card in result['cards']} <= dates
+            did,={card['document_id'] for card in result['cards']}
+            assert did not in seen
+            seen.add(did)
+            if not result['more']:
+                break
+            cursor={'before':result['next_before'],'before_due':result['next_due']}
+        assert seen==expected
+
+
+def test_personal_deadline_route_and_return(detail_record,viewer):
+    c,user,doc,url=detail_record
+    today=actions.tzutil.now_local().date().isoformat()
+    c.execute("UPDATE document SET due_date=? WHERE id=?",(today,doc['id']))
+    c.commit()
+    response=viewer.get('/documents/actions?deadline=today')
+    assert response.status_code==200 and '1 matching documents' in response.text
+    assert 'value="today" selected' in response.text
+    assert 'Steps due '+today in response.text
+    link=next(unescape(x) for x in re.findall(r'href="([^"]+)"',response.text) if x.startswith(url+'?return_to='))
+    assert 'deadline=today' in parse_qs(urlsplit(link).query)['return_to'][0]
+    assert '0 matching documents' in viewer.get('/documents/actions?deadline=tomorrow').text
+    for params in ('deadline=unknown','deadline=week&overdue=1','deadline=today&view=division','deadline=today&view=work'):
+        assert viewer.get('/documents/actions?'+params).status_code==400

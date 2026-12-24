@@ -11248,6 +11248,23 @@ def _wa_day_state(row, day):
     return "onsite"
 
 
+def personal_work_week(conn, user_id, today):
+    """Read the approved schedule for each weekday, including split periods."""
+    monday = today - timedelta(days=today.weekday())
+    approvals = {}
+    days = []
+    labels = {"unfiled": "No approved filing", "onsite": "On site", "dayoff": "Day off", "wfh": "WFH"}
+    for i in range(5):
+        day = monday + timedelta(days=i)
+        period = work_arrangement_period(day)
+        if period not in approvals:
+            approvals[period] = my_work_arrangement_for(conn, user_id, period)
+        row = approvals[period]
+        state = _wa_day_state(dict(row, filed=True) if row else {}, day)
+        days.append({"day": day, "today": day == today, "label": labels[state]})
+    return {"label": work_arrangement_week_label(monday), "days": days}
+
+
 def work_arrangement_day_step(day, delta):
     """The next or previous WORKING day — Friday steps to Monday, never into a
     weekend nobody is scheduled for."""

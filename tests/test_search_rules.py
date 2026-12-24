@@ -45,6 +45,9 @@ def test_year_boundary(phrase, dates):
 
 
 @pytest.mark.parametrize("query,subject,period", [
+    ("Which of my documents are due next week?", "documents", "next week"),
+    ("Mga tasks ko na due bukas", "tasks", "tomorrow"),
+    ("Ano ang mga claims na due ngayon?", "claims", "today"),
     ("Which travel claims are due tomorrow?", "claims", "tomorrow"),
     ("Ano pa ang due bukas?", "all", "tomorrow"),
     ("Mga documents na due ngayong linggo", "documents", "this week"),

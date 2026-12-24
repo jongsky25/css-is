@@ -340,7 +340,7 @@ TOURS = {
         {"target": "[data-tour='documents-filter']",
          "title": "Narrow the list",
          "body": "Show only steps that are ready for you, waiting on someone else or needing attention. "
-                 "Tick Overdue only to see what is late, then tap Apply filters."},
+                 "Choose Overdue only for late steps. In My next steps you can also choose today, tomorrow or this week. Tap Apply filters."},
         {"target": "[data-tour='documents-work-views']",
          "title": "Your shared work",
          "body": "Needs my action lists work tasks and decisions waiting for you. Waiting for review lists "
