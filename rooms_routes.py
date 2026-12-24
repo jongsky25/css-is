@@ -12,6 +12,7 @@ from fastapi import APIRouter, Request
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 
 import auth
+import office_calendar
 import ratelimit as rl
 import rooms
 import rooms_notify
@@ -155,6 +156,15 @@ def make_router(templates, get_conn, today_local, *, base_url=None, qr_data_uri=
             rooms_notify.mark_seen(conn, user["id"], rooms_notify.REQUESTER_KINDS)
             rows = rooms.list_for_user(conn, user["id"])
             relationships = rooms_guidance.relationship_index(rows)
+            # Match withdraw_series: include live dates from today, even before the selected date.
+            remaining = {}
+            for member in reversed(rows):
+                if (member["series_id"] and member["status"] in ("requested", "approved")
+                        and member["day"] >= today.isoformat()):
+                    remaining.setdefault(member["series_id"], []).append({
+                        "date": rooms.queue_when(member), "approved": member["status"] == "approved",
+                        "meals": member["meals_requested"],
+                    })
             for r in rows:
                 r["hours"] = rooms.hours_text(conn, r)
                 r["timeline"] = rooms.timeline(conn, r)
@@ -162,7 +172,14 @@ def make_router(templates, get_conn, today_local, *, base_url=None, qr_data_uri=
                 r["day_date"] = date.fromisoformat(r["day"])
                 ev = conn.execute("SELECT event_token, title FROM event WHERE id=?", (r["event_id"],)).fetchone() if r["event_id"] else None
                 r["activity"] = {"token": ev[0], "title": ev[1]} if ev else None
-                r["linked"] = rooms.linked_to(conn, r)
+                # A room requester may have lost access to the associated calendar item.
+                r["linked"] = None
+                if not ev and r["calendar_entry_id"]:
+                    entry = office_calendar.viewable_entry(conn, user, r["calendar_entry_id"])
+                    if entry:
+                        r["linked"] = {"title": entry["title"], "url": f"/calendar/entries/{entry['id']}"}
+                r["meal_closed"] = bool(rooms.meal_request_reason(r["day"], today))
+                r["remaining_dates"] = remaining.get(r["series_id"], [])
                 if r["status"] == "requested" and r["standby"]:
                     r["badge"] = ("amber", "○ Provisional (standby)")
                 r["offers"] = rooms.suggestions_for(conn, r, today=today)
@@ -194,7 +211,7 @@ def make_router(templates, get_conn, today_local, *, base_url=None, qr_data_uri=
             return templates.TemplateResponse(request, "rooms_mine.html", {
                 "room_pending": rooms.pending_count(conn) if rooms.is_room_admin(conn, user) else None,
                 "nav_active": "rooms", "tab": "mine", "upcoming": upcoming, "earlier": earlier,
-                "attention": attention,
+                "attention": attention, "can_create": auth.can(user["role"], "create_activity"),
                 "msg": msg, "err": err, "mine_open": len(upcoming), "today": today})
         finally:
             conn.close()

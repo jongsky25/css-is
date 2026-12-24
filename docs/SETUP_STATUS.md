@@ -1614,6 +1614,29 @@ Next, review draft CI and check timing and trail visibility on
 physical phones. The shared preview is unchanged. Team Chemistry
 awaits separate merge authorization.
 
+## UX review 22 — Conference room → My reservations, December 22, 2026
+
+Review branch `ux/room-reservations` from `079ba9d4`. Implementation
+`a99dca45`. The [before and after comparison](design/room-reservations.pdf)
+uses synthetic bookings. Cards group meetings that need a new time, upcoming
+reservations and earlier records. Search appears at four records. History and
+withdrawal reviews open on demand. A series review lists every affected date
+and status. Replacement buttons distinguish immediate booking after displacement
+from a new request for approval. The existing submission routes and rules apply.
+
+The list checks calendar visibility before showing a linked title. It respects
+activity creation permissions and the deadline for starting a meal request,
+while keeping existing meal forms accessible.
+
+123 room and calendar tests and 14 Chromium tests passed. A temporary local
+combination with the other 19 pending UX branches passed 21 checks. The test
+client emitted a Starlette deprecation warning.
+Chromium showed no horizontal overflow in 25 captures at widths from
+320 to 1366 pixels, including dark mode and larger high contrast text. Checked
+the interactive comparison, six-page PDF, release note, dependency lock inputs,
+JavaScript syntax and whitespace. No physical phone test, hosted preview, merge
+or deployment. Next proposed feature is Conference room → Meal request form.
+
 ## Live Doubles — December 19, 2026
 
 [Live Tournaments #901](https://github.com/jongsky25/css-is/pull/901)
