@@ -637,7 +637,43 @@ a.cal-tt:focus-visible { outline:none; }
 .cal-mdots i[data-tone="teal"] { --tone:var(--cal-teal); }
 .cal-mdots b { font-size:.62rem; color:var(--ink-soft); }
 .cal-mdots em { font-style:normal; font-size:.62rem; color:var(--red); }
-@media (max-width:760px) { .cal-mgrid { display:block; } .cal-month { display:none; } }
+.cal-month-preview { display:none; }
+.cal-month .cal-bar-title, .cal-month .cal-bar-owner { overflow:hidden; text-overflow:ellipsis; }
+.cal-month .cal-bar-owner { max-width:35%; flex-shrink:0; }
+.cal-month .cal-bar-item { align-self:start; padding:.28rem .4rem; }
+.cal-month .cal-num { position:relative; min-height:2rem; padding:.35rem .55rem; }
+.cal-month .cal-num::after { content:"+"; position:absolute; right:.6rem; top:.15rem; color:var(--accent); font-size:1.1rem; visibility:hidden; }
+.cal-month .cal-num:is(:hover,:focus-visible)::after { visibility:visible; }
+.cal-month .cal-num:is(:hover,:focus-visible) { background:var(--accent-bg); }
+.cal-month .cal-dow { background:var(--surface-2); }
+.cal-month .cal-cell.today { background:var(--accent-bg); }
+.cal-month .cal-hol { overflow-wrap:anywhere; }
+.cal-month .cal-more { padding:.2rem; font-size:.8rem; }
+@media (max-width:760px) {
+  .cal-mgrid { display:block; }
+  .cal-month { display:none; }
+  .cal-mdow { background:var(--surface-2); }
+  .cal-mday[aria-selected=true] { box-shadow:inset 0 0 0 2px var(--accent); background:var(--accent-bg); }
+  .cal-mlink { height:100%; }
+  .cal-mdots { gap:.14rem; }
+  .cal-mdots i { width:.38rem; height:.38rem; }
+  .cal-mdots b { font-size:.72rem; line-height:1; }
+  .cal-month-preview:not([hidden]) { display:block; margin:.75rem 0; padding:0 .85rem; border:1px solid var(--line);
+    background:var(--surface); border-radius:14px; overflow-wrap:anywhere; }
+  .cal-month-preview header { display:flex; align-items:center; gap:.5rem; padding:.4rem 0; flex-wrap:wrap; }
+  .cal-month-preview h2 { margin:0 auto 0 0; font-size:1rem; }
+  .cal-preview-list, .cal-month-preview button { display:inline-flex; align-items:center; justify-content:center;
+    min-height:2.75rem; font:inherit; color:var(--accent); font-size:.86rem; font-weight:700; }
+  .cal-month-preview button { min-width:2.75rem; font-size:1.3rem; border-radius:10px; background:var(--accent-bg); border:0; cursor:pointer; }
+  .cal-preview-row:not([hidden]) { display:grid; grid-template-columns:4.4rem minmax(0,1fr); gap:.5rem; align-items:baseline;
+    padding:.7rem 0; min-height:2.75rem; border-top:1px solid var(--line); color:var(--ink); text-decoration:none; }
+  .cal-preview-when { color:var(--accent); font-size:.82rem; font-weight:700; font-variant-numeric:tabular-nums; }
+  .cal-preview-row strong { font-size:.94rem; }
+  a.cal-preview-row:hover strong { text-decoration:underline; }
+  .cal-preview-row small, .cal-preview-empty { color:var(--ink-soft); font-weight:400; font-size:.82rem; }
+  .cal-preview-row small { display:block; margin-top:.12rem; }
+  .cal-preview-row em { font-size:.78rem; }
+}
 
 /* Week and Timeline: on a narrow screen they scroll sideways inside their own box. Shadows at the
    edges show there is more, and the hint says how. The names stay put (sticky). */
