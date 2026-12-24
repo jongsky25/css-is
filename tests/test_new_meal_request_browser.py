@@ -84,6 +84,7 @@ def test_server_date_error_clears_on_correction_without_resubmitting(room_page):
     # Simulate a stale client missing the current minimum date.
     page.locator('#meal-day').evaluate('input => input.form.submit()')
     expect(page.locator('#nm-error')).to_contain_text('2 calendar days')
+    page.wait_for_load_state('load')  # the correction handler is a deferred script
     expect(page.locator('#meal-day')).to_have_attribute('aria-invalid', 'true')
     expect(page.locator('#want-lunch')).to_be_checked()
     page.get_by_role('link', name='Change date').click()
