@@ -1,0 +1,93 @@
+/* Full calendar form. Room requests keep their own controls and validation. */
+.cf-page { max-width:76rem; margin-inline:auto; }
+.cf-intro {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  flex-wrap:wrap;
+  gap:.25rem;
+  margin-bottom:.75rem;
+}
+.cf-intro h1.page { margin:0; font-size:1.55rem; letter-spacing:-.035em; }
+.cf-intro a { display:inline-flex; align-items:center; min-height:44px; font-weight:650; font-size:.9rem; }
+.cf-page .cf-sectioned { max-width:none; gap:.65rem; }
+.cf-page .cf-card { border-radius:1rem; gap:.65rem; padding:1.1rem; }
+.cf-page .cf-h {
+  display:flex;
+  align-items:center;
+  gap:.5rem;
+  text-transform:none;
+  font-size:1.1rem;
+  font-weight:750;
+  color:var(--ink);
+  letter-spacing:-.015em;
+}
+.cf-h svg {
+  width:1.25rem;
+  height:1.25rem;
+  fill:none;
+  stroke:var(--accent);
+  stroke-width:1.8;
+  stroke-linecap:round;
+  stroke-linejoin:round;
+}
+.cf-card :is(input:not([type=checkbox]), select, textarea, .datefix-disp) {
+  min-width:0;
+  min-height:44px;
+  font-size:max(1rem,16px);
+  scroll-margin-block:5rem 7rem;
+}
+.cf-page .datefix-disp { padding-inline:.6rem; }
+.cf-card input::placeholder { color:var(--soft); opacity:1; }
+.cf-page .cf-explain summary, .cf-page .cf-fold summary, .cf-page .cf-more summary {
+  min-height:44px; cursor:pointer; align-content:center;
+}
+.cf-page .cf-explain summary { color:var(--accent); font-size:.9rem; font-weight:700; }
+.cf-page .cf-fold { margin:0; }
+.cf-page .cf-h .opt { font-size:.85rem; }
+.cf-page .cf-sectioned .cf-audience { grid-template-columns:minmax(0,1fr); }
+.cf-page #people { scroll-margin-top:6rem; }
+.cf-page .cf-people > legend { padding-bottom:.45rem; }
+.cf-page .cf-checks label {
+  min-height:44px;
+  display:flex;
+  align-items:center;
+  gap:.55rem;
+  overflow-wrap:anywhere;
+  padding:.35rem .45rem;
+  border-radius:.6rem;
+  font-weight:500;
+  cursor:pointer;
+}
+.cf-page .cf-checks input { flex:none; margin:0; accent-color:var(--accent); }
+.cf-page .cf-checks label:has(input:checked) { background:var(--accent-bg); color:var(--accent-ink); }
+.cf-page .cf-chip { min-height:44px; overflow-wrap:anywhere; }
+.cf-page .cf-record { margin:0; }
+.cf-page .cf-sectioned > .cf-actions {
+  position:sticky;
+  bottom:0;
+  z-index:5;
+  background:var(--bg);
+  border-top:1px solid var(--line);
+  padding:.65rem 10.5rem calc(.65rem + env(safe-area-inset-bottom)) 0;
+  margin:0;
+}
+@media (min-width:1100px) {
+  .cf-page .cf-cols { grid-template-columns:minmax(0,1.18fr) minmax(0,1fr); }
+  .cf-page .cf-sectioned .cf-audience { grid-template-columns:minmax(0,1fr) minmax(17rem,1.3fr); }
+}
+@media (max-width:640px) {
+  .cf-intro { margin-bottom:.45rem; }
+  .cf-intro h1.page { font-size:1.25rem; }
+  .cf-page .cf-card { padding:.8rem; gap:.55rem; }
+  .cf-page .cf-sectioned > .cf-actions { padding-right:3.6rem; }
+  .cf-page .cf-cancel { flex-shrink:0; }
+  .cf-page .cf-row-4 input[type=time] { padding-inline:.3rem; }
+  .cf-page .datefix-disp::after { content:none; }
+  .cf-page .cf-row:has(select[name=kind] option:not([value=meeting], [value=deadline]):checked) {
+    grid-template-columns:minmax(0,1fr);
+  }
+}
+@media (max-width:359px) {
+  .cf-page .cf-sectioned .cf-row { grid-template-columns:minmax(0,1fr); }
+}
