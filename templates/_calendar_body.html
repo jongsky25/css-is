@@ -7,34 +7,8 @@
 {% set n_f = [f.kind, f.status, f.tag, f.unit]|select|list|length %}
 {% set team_layout = layout in ("week", "timeline") %}
 {% set kind_icon = {"meeting": "👥", "training": "🎓", "travel": "🧳", "audit_mr": "📋", "banner": "📣", "deadline": "⏰", "activity": "★", "leave": "🌴", "birthday": "🎂", "room": "🏢"} %}
-<div class="cal-bar">
-  {#-- The names people see: List (agenda), People (week: who is where), Timeline, Week (schedule: the
-       hour grid) and Month. The links keep their old `view=` values, so saved links still work. --#}
-  <nav class="cal-pills cal-views" aria-label="Layout" data-tour="cal-views">
-    <a href="{{ qs(layout='', month='', day='') }}" {% if layout == "agenda" %}aria-current="true"{% endif %}>List</a>
-    <a href="{{ qs(layout='week', month='', day='') }}" {% if layout == "week" %}aria-current="true"{% endif %}>People</a>
-    <a href="{{ qs(layout='timeline', month='', day='') }}" {% if layout == "timeline" %}aria-current="true"{% endif %}>Timeline</a>
-    <a href="{{ qs(layout='schedule', month='', day='') }}" {% if layout == "schedule" %}aria-current="true"{% endif %}>Week</a>
-    <a href="{{ qs(layout='month', month='', day='') }}" {% if layout == "month" %}aria-current="true"{% endif %}>Month</a>
-  </nav>
-  <span class="cal-actions">
-    <a class="cal-btn primary cal-add" data-tour="cal-add" href="/calendar/new?day={{ add_day }}">+ Add</a>
-    <details class="cal-more" data-tour="cal-more">
-      <summary class="cal-btn" aria-label="More: quick add, birthdays{% if can_import %}, import{% endif %}">⋯<span class="cal-more-t"> More</span></summary>
-      <div class="cal-menu">
-        <button class="cal-menu-item cal-quick-open" type="button" data-quick data-date="{{ add_day }}" hidden>⚡ Quick add</button>
-        <a class="cal-menu-item" href="/rooms?week={{ add_day }}">🏢 Reserve the conference room</a>
-        <a class="cal-menu-item" href="/calendar/birthdays">🎂 Birthdays</a>
-        <a class="cal-menu-item" href="/me#calendar-feed">Calendar subscription and sync help</a>
-        {% if can_import %}<a class="cal-menu-item" href="/calendar/import">Import from Word</a>{% endif %}
-      </div>
-    </details>
-  </span>
-</div>
-
-<form id="cal-f" class="cal-ctl" method="get" action="{{ form_action }}" aria-label="Move through the calendar, choose whose, and filter">
-  {% for name, value in hidden %}{% if not (name == "scope" and not team_layout) %}<input type="hidden" name="{{ name }}" value="{{ value }}">{% endif %}{% endfor %}
-  {% if f.unit %}<input type="hidden" name="unit" value="{{ f.unit }}">{% endif %}
+{# Home pairs the arrows with Add, leaving a full row for the five layouts on phones. #}
+{% set date_links %}
   <nav class="cal-nav" aria-label="Move through the calendar">
     {% if layout in ("week", "schedule") %}
     <a class="cal-hop" href="{{ qs(day=prev_day if layout == "schedule" else week.prev) }}"><span class="cal-hop-i" aria-hidden="true">‹</span><span class="cal-hop-t">← Last week</span></a>
@@ -54,14 +28,45 @@
     <a class="cal-hop" href="{{ qs(day=next_day) }}"><span class="cal-hop-t">{% if searching %}{{ year + 1 }} →{% else %}Later →{% endif %}</span><span class="cal-hop-i" aria-hidden="true">›</span></a>
     {% endif %}
   </nav>
+{% endset %}
+<div class="cal-bar">
+  {#-- The names people see: List (agenda), People (week: who is where), Timeline, Week (schedule: the
+       hour grid) and Month. The links keep their old `view=` values, so saved links still work. --#}
+  <nav class="cal-pills cal-views" aria-label="Layout" data-tour="cal-views">
+    <a href="{{ qs(layout='', month='', day='') }}" {% if layout == "agenda" %}aria-current="true"{% endif %}>List</a>
+    <a href="{{ qs(layout='week', month='', day='') }}" {% if layout == "week" %}aria-current="true"{% endif %}>People</a>
+    <a href="{{ qs(layout='timeline', month='', day='') }}" {% if layout == "timeline" %}aria-current="true"{% endif %}>Timeline</a>
+    <a href="{{ qs(layout='schedule', month='', day='') }}" {% if layout == "schedule" %}aria-current="true"{% endif %}>Week</a>
+    <a href="{{ qs(layout='month', month='', day='') }}" {% if layout == "month" %}aria-current="true"{% endif %}>Month</a>
+  </nav>
+  {% if home_calendar %}{{ date_links }}{% endif %}
+  <span class="cal-actions">
+    <a class="cal-btn primary cal-add" data-tour="cal-add" href="/calendar/new?day={{ add_day }}">+ Add</a>
+    <details class="cal-more" data-tour="cal-more">
+      <summary class="cal-btn" aria-label="More: quick add, birthdays{% if can_import %}, import{% endif %}">⋯<span class="cal-more-t"> More</span></summary>
+      <div class="cal-menu">
+        <button class="cal-menu-item cal-quick-open" type="button" data-quick data-date="{{ add_day }}" hidden>⚡ Quick add</button>
+        <a class="cal-menu-item" href="/rooms?week={{ add_day }}">🏢 Reserve the conference room</a>
+        <a class="cal-menu-item" href="/calendar/birthdays">🎂 Birthdays</a>
+        <a class="cal-menu-item" href="/me#calendar-feed">Calendar subscription and sync help</a>
+        {% if can_import %}<a class="cal-menu-item" href="/calendar/import">Import from Word</a>{% endif %}
+      </div>
+    </details>
+  </span>
+</div>
+
+<form id="cal-f" class="cal-ctl" method="get" action="{{ form_action }}" aria-label="Move through the calendar, choose whose, and filter">
+  {% for name, value in hidden %}{% if not (name == "scope" and not team_layout) %}<input type="hidden" name="{{ name }}" value="{{ value }}">{% endif %}{% endfor %}
+  {% if f.unit %}<input type="hidden" name="unit" value="{{ f.unit }}">{% endif %}
+  {% if not home_calendar %}{{ date_links }}{% endif %}
   <span class="cal-range">{{ range_label }}{% if filtered %} · filtered{% endif %}</span>
-  <input class="cal-q" data-tour="cal-search" type="search" name="q" value="{{ f.q }}" placeholder="Search titles, places, people…" aria-label="Search the calendar"
+  <input class="cal-q" data-tour="cal-search" type="search" name="q" value="{{ f.q }}" placeholder="{{ 'Search' if home_calendar else 'Search titles, places, people…' }}" aria-label="Search the calendar"
          maxlength="80" enterkeyhint="search" autocomplete="off">
 
   {% if not team_layout %}
   <label class="cal-scope">Whose
     <select name="scope" class="cal-auto" aria-label="Whose calendar">
-      {% for s in scopes %}<option value="{{ s.key }}" {{ "selected" if s.key == scope }}>{{ s.label }}</option>{% endfor %}
+      {% for s in scopes %}<option value="{{ s.key }}" {{ "selected" if s.key == scope }}>{{ 'All visible' if home_calendar and s.key == 'bureau' else s.label }}</option>{% endfor %}
     </select></label>
   {% endif %}
 

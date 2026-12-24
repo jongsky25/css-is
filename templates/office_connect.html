@@ -628,7 +628,7 @@
   {% if view == "calendar" %}
   {#-- ---------------- the Calendar tab ---------------- #}
   <section class="cal-tab" aria-label="Office calendar">
-    {% if cal_page %}{% include "_calendar_body.html" %}{% else %}
+    {% if cal_page %}{% with home_calendar=true %}{% include "_calendar_body.html" %}{% endwith %}{% else %}
     <p class="cal-wk-empty">The calendar couldn't be loaded just now. <a href="/calendar">Open the full calendar</a>.</p>{% endif %}
   </section>
   {% else %}
