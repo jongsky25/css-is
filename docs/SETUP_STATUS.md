@@ -956,6 +956,25 @@ The full suite was not run locally for the music change.
 
 The adaptive music release is recorded above.
 
+## UX review 12 — Calendar Week and Month, December 22, 2026
+
+Branch `ux/calendar-week-month` from `079ba9d4`. Implementation `1c4a50ee`.
+The [before and after comparison](design/calendar-week-month.pdf) shows the
+shared Week and Month views with synthetic staff data. Week has day shortcuts
+on phones and switches between the hour grid and full list. Month previews all
+filtered events for the selected day below the compact grid. Date links still
+open List without scripts. The desktop month retains its Quick Add links.
+Selecting a date updates Add, Quick Add and the date in the filter form.
+
+153 targeted calendar tests passed, plus a new visibility test and 14 Chromium
+checks. The holiday label test passed again after the accessibility refinement.
+The nine pending UX branches from Team through People and Timeline combined
+cleanly in an isolated checkout. All six combined checks passed.
+JavaScript syntax, dependency lock inputs, release note and whitespace passed.
+The comparison covers light, dark, high contrast and larger text. No physical
+phone testing, hosted preview, merge or deployment. Review the comparison next.
+The next proposed feature is Calendar Birthdays.
+
 ## Mastery Gauntlet — December 20, 2026
 
 [Shot Mastery #921](https://github.com/jongsky25/css-is/pull/921)
