@@ -1317,6 +1317,31 @@ Next, review draft CI and try the switch, smash and block on physical
 phones. The shared preview is unchanged. Merging Kitchen Battles
 requires separate authorization.
 
+## UX review 20 — Calendar conference room bookings, December 22, 2026
+
+Review branch `ux/calendar-room-booking` from `079ba9d4`. Implementation
+`69355d1a`. The [phone and desktop comparison](design/calendar-room-booking.pdf)
+uses synthetic bookings and accounts. The page puts the reservation status,
+reference, date and hours together. Members of the Administrative Section
+can follow a pending request to its highlighted row in Approvals. The meal
+deadline uses the existing room service rule. Existing meal forms remain
+available after the deadline. Bookers can expand the withdrawal review
+before confirming. The native form works with JavaScript disabled.
+
+Access rules and redirects to existing calendar items and CSS activities
+are unchanged. Opening your own unlinked booking still creates the meeting
+and takes you to it. The room board opens on the booking week.
+
+157 focused checks passed, including two Chromium journeys. The initial
+deadline assertions also matched the global meal link. The final run checks
+the booking-specific link. A temporary combination with all 17 pending UX
+branches passed 21 booking checks.
+Reviewed 320, 390, 768 and 1366 pixel layouts with light, dark and
+high contrast themes, including larger text. Checked the six-page PDF,
+comparison controls, release note, dependency lock inputs and whitespace.
+No physical phone test, hosted preview, merge or deployment. Next proposed
+feature is the conference room availability board and request panel.
+
 ## Live Clutch — December 19, 2026
 
 [Live Rivalries #911](https://github.com/jongsky25/css-is/pull/911)

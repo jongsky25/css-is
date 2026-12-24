@@ -43,7 +43,9 @@
   .qhead { display:flex; align-items:baseline; gap:.8rem; flex-wrap:wrap; margin:0 0 .7rem; }
   .qhead h2 { margin:0; font-size:1.1rem; }
   .qhead .links { font-size:.85rem; display:flex; gap:.8rem; }
-  .panel { scroll-margin-top:5rem; }
+  .panel, #rooms tr[id] { scroll-margin-top:5rem; }
+  #rooms tr:target { outline:2px solid var(--accent); outline-offset:-2px; }
+  #rooms tr:target code { background:var(--accent-bg); color:var(--accent-ink); font-weight:700; }
 </style>
 {% endmacro %}
 
