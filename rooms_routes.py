@@ -502,20 +502,39 @@ def make_router(templates, get_conn, today_local, *, base_url=None, qr_data_uri=
     # ====================================================================
     # Guests: the permanent QR page (/room) and their tracking link. No login.
     # ====================================================================
-    def _public_page(request, conn, *, f=None, error="", status_code=200, sent=False):
-        f = f or {}
+    def _public_page(request, conn, *, f=None, error="", field="", status_code=200, sent=False, changed=False):
         today = today_local()
         days = rooms.public_days(conn, today)
-        wanted = (request.query_params.get("date") or f.get("day") or "").strip()
+        wanted = (f.get("day") if f is not None else request.query_params.get("date")) or ""
         picked = next((d for d in days if d["day"] == wanted), None)
+        if wanted and not picked and not error:
+            error = "That day is unavailable. Pick another day."
+        form = {"modality": "f2f", **(f or {})}
+        avail = rooms.public_day(conn, wanted, today) if picked else None
         slots = rooms.list_slots(conn)
-        form = {"from_slot": str(slots[2]["id"]) if len(slots) > 2 else "", "modality": "f2f", **f}
-        form.setdefault("to_slot", form["from_slot"])
+        periods = []
+        if avail:
+            # Compress adjacent hours into readable ranges without exposing internal booking data.
+            states = {h["id"]: h["state"] for h in avail["hours"]}
+            for slot in slots:
+                state = states[slot["id"]]
+                slot["state"] = state
+                if periods and periods[-1]["state"] == state and periods[-1]["end"] == slot["start_time"]:
+                    periods[-1]["end"] = slot["end_time"]
+                else:
+                    periods.append({"state": state, "start": slot["start_time"], "end": slot["end_time"]})
+        later = {}
+        for day in days[6:]:
+            month = date.fromisoformat(day["day"]).strftime("%B %Y")
+            later.setdefault(month, []).append(day)
+        meal_notice = rooms.meal_request_reason(wanted, today) if picked else None
         return templates.TemplateResponse(request, "room_public.html", {
-            "days": days, "soon": days[:14], "later": days[14:], "picked": picked,
-            "avail": rooms.public_day(conn, wanted, today) if picked else None,
-            "f": form, "error": error, "sent": sent, "slots": slots,
-            "earliest": rooms.earliest_bookable(conn, today), "show_scope": False}, status_code=status_code)
+            "days": days, "soon": days[:6], "later": later, "picked": picked, "avail": avail,
+            "periods": periods, "today": today.isoformat(), "meal_notice": meal_notice,
+            "meal_days": rooms.MEAL_LEAD_DAYS, "horizon": rooms.GUEST_MAX_DAYS_AHEAD,
+            "f": form, "error": error, "field": field, "sent": sent, "slots": slots,
+            "carry": f is not None, "changed": changed, "show_scope": False},
+            status_code=status_code, headers={"Cache-Control": "no-store"})
 
     @router.get("/room", response_class=HTMLResponse)
     @router.get("/room/", response_class=HTMLResponse)
@@ -548,18 +567,32 @@ def make_router(templates, get_conn, today_local, *, base_url=None, qr_data_uri=
         try:
             if f.get("website"):                       # the hidden field only a bot fills in: look like it worked
                 return RedirectResponse("/room?sent=1", status_code=303)
+            if "change_day" in f:
+                # Keep personal details out of URLs and never file a request while browsing dates.
+                if not rl.allow("room_view", ip):
+                    return _public_page(request, conn, f=f, status_code=429, error="Please wait before changing days again.")
+                f["day"] = f.pop("change_day")
+                f.pop("from_slot", None)
+                f.pop("to_slot", None)
+                return _public_page(request, conn, f=f, changed=True)
             if not rl.allow("room", ip):
                 return _public_page(request, conn, f=f, status_code=429, error=(
                     "You've sent several requests in a short time. Please wait a while, or call the "
                     "Administrative Section."))
+            field = ""
             try:
                 day = _date_or_none(f.get("day"))
                 if day is None:
                     raise rooms.RoomError("Pick a day first.")
+                field = "to" if f.get("from_slot") else "from"
                 ids = rooms.slot_range(conn, f.get("from_slot"), f.get("to_slot"))
+                if ids[0] != int(f["from_slot"]):
+                    raise rooms.RoomError("Choose an end time later than the start time.")
+                field = "attendees"
                 attendees = f.get("attendees", "")
-                if attendees and not attendees.isdigit():
-                    raise rooms.RoomError("Attendees must be a number.")
+                if attendees and (not attendees.isdecimal() or len(attendees) > 3 or not 1 <= int(attendees) <= 500):
+                    raise rooms.RoomError("Enter a number of people from 1 to 500.")
+                field = "title" if not f.get("title") else ""
                 res = rooms.request_external(
                     conn, name=f.get("name"), org=f.get("org"), email=f.get("email"), phone=f.get("phone"),
                     title=f.get("title"), day=day, slot_ids=ids, consent=bool(f.get("consent")),
@@ -567,7 +600,13 @@ def make_router(templates, get_conn, today_local, *, base_url=None, qr_data_uri=
                     modality=f.get("modality") or "f2f", meals_requested=bool(f.get("meals")),
                     today=today_local())
             except rooms.RoomError as e:
-                return _public_page(request, conn, f=f, error=str(e), status_code=400)
+                if isinstance(e, rooms.GuestFieldError):
+                    field = e.field
+                elif isinstance(e, rooms.SlotTaken):
+                    field = "from"
+                    f.pop("from_slot", None)
+                    f.pop("to_slot", None)
+                return _public_page(request, conn, f=f, error=str(e), field=field, status_code=400)
         finally:
             conn.close()
         return RedirectResponse(f"/room/t/{quote(auth.make_room_track_token(res['id']))}?new=1", status_code=303)
