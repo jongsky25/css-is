@@ -1,20 +1,75 @@
 {% extends "dash_layout.html" %}
-{% from "_components.html" import page_header %}
-{% block title %}New on your calendar{% endblock %}
-{% block head %}<link rel="stylesheet" href="/static/css/calendar.css?v={{ APP_VERSION }}">{% endblock %}
+{% block title %}Calendar updates{% endblock %}
+{% block head %}<link rel="stylesheet" href="/static/css/calendar-updates.css?v={{ APP_VERSION }}">{% endblock %}
+
+{% macro schedule(parts) -%}
+  {%- for part in parts -%}
+    {% if not loop.first %} · {% endif %}<span>{{ part }}</span>
+  {%- endfor -%}
+{%- endmacro %}
+
 {% block content %}
-{{ page_header("New on your calendar", "Things you are on that were added, moved or cancelled since you last looked. Opening this page marks them as seen.") }}
-<p class="cal-back"><a href="/calendar?scope=mine">← Back to my calendar</a></p>
-{% if items %}
-<ul class="cal-wk-list">
-  {% for i in items %}
-  <li class="cal-wk-item" data-status="{{ 'cancelled' if i.kind == 'cancelled' else 'confirmed' }}">
-    <span class="cal-wk-when">{{ labels[i.kind] }}</span>
-    <span class="cal-wk-main"><a href="/calendar/entries/{{ i.entry_id }}">{{ i.title }}</a><small>{{ i.when }}</small></span>
-  </li>
-  {% endfor %}
-</ul>
-{% else %}
-<p class="cal-wk-empty">You're all caught up.</p>
-{% endif %}
+<div class="cal-updates">
+  {% if items %}<a class="cu-back" href="/calendar?scope=mine">← My calendar</a>{% endif %}
+  <h1>Calendar updates</h1>
+  {% if items %}
+  <p class="cu-note">{{ 'This update is' if items|length == 1 else 'These ' ~ items|length ~ ' updates are' }} now marked as seen.</p>
+  {% if counts.values()|select|list|length > 1 %}
+  <div class="cu-filters" role="group" aria-label="Filter calendar updates" hidden>
+    <button type="button" data-filter="all" aria-pressed="true">All <span>{{ items|length }}</span></button>
+    {% for kind, label in labels.items() if counts[kind] %}
+    <button type="button" data-filter="{{ kind }}" aria-pressed="false">{{ label }} <span>{{ counts[kind] }}</span></button>
+    {% endfor %}
+  </div>
+  <p class="sr-only" role="status" id="cu-count"></p>
+  <script src="/static/js/calendar-updates.js?v={{ APP_VERSION }}" defer></script>
+  {% endif %}
+  <ul class="cu-list">
+    {% for item in items %}
+    <li data-kind="{{ item.kind }}">
+      <a href="{{ item.url }}">
+        <span class="cu-kind">
+          <svg width="16" height="16" viewBox="0 0 20 20" aria-hidden="true">
+            {% if item.kind == 'new' %}<path d="M3 10h14M10 3v14"/>
+            {% elif item.kind == 'changed' %}<path d="M3 6h14l-4-4m4 12H3l4 4"/>
+            {% else %}<path d="M4 4l12 12M4 16 16 4"/>{% endif %}
+          </svg>
+          {{ labels[item.kind] }}
+        </span>
+        <span class="cu-info">
+          <strong>{{ item.title }}</strong>
+          {% if item.status in ('tentative', 'postponed') or (item.status_changed and item.status == 'confirmed') %}
+          <span class="cu-status">{{ item.status|capitalize }}</span>
+          {% endif %}
+          {% if item.when %}<span class="cu-when">{{ schedule(item.when) }}</span>{% endif %}
+          {% if item.was %}<span class="cu-old">Previously {{ schedule(item.was) }}</span>{% endif %}
+          {% if item.series and not item.when and item.kind != 'cancelled' %}<span>No upcoming dates</span>{% endif %}
+          {% if item.series %}<span class="cu-series">{{ item.series }}</span>{% endif %}
+        </span>
+        <svg class="cu-arrow" width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><path d="M7 4l6 6-6 6"/></svg>
+      </a>
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <div class="cu-empty">
+    <svg viewBox="0 0 156 106" width="156" height="106" fill="none" aria-hidden="true">
+      <ellipse cx="78" cy="95" rx="60" ry="7" fill="var(--accent)" opacity=".1"/>
+      <circle cx="76" cy="52" r="50" fill="var(--accent-bg)"/>
+      <g stroke="var(--accent)" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+        <rect x="35" y="24" width="76" height="63" rx="9" fill="var(--surface)"/>
+        <path d="M35 42h76M52 17v13m42-13v13"/>
+        <path stroke-width="6" d="M50 55h3m14 0h3m14 0h3M50 70h3m14 0h3"/>
+        <circle cx="106" cy="74" r="20" fill="var(--accent)"/>
+        <path d="M96 74l7 7 14-15" stroke="var(--on-accent)" stroke-width="4"/>
+        <path d="M128 22v14m-7-7h14M18 59v10m-5-5h10" stroke="var(--green)"/>
+        <path d="M19 28l4 4m114 26 5-4" stroke="var(--amber)"/>
+      </g>
+    </svg>
+    <h2>You're all caught up.</h2>
+    <p>When someone adds you to an event, changes its schedule or cancels it, you’ll see it here.</p>
+    <a class="btn" href="/calendar?scope=mine">Open my calendar</a>
+  </div>
+  {% endif %}
+</div>
 {% endblock %}

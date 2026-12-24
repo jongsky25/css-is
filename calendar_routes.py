@@ -792,22 +792,47 @@ def make_router(templates, get_conn, today_local, *, can_manage_event=None, noti
 
     @router.get("/calendar/updates", response_class=HTMLResponse)
     def calendar_updates(request: Request):
-        """What is new or changed for you, newest schedule first. Opening it is what clears the
-        bell row, so the count in the bell and the list here can never disagree."""
-        user = request.state.user
+        """Show this account's unseen schedules and clear only the corresponding bell row."""
+        uid = request.state.user["id"]
+        today = today_local()
         conn = get_conn()
         try:
-            unseen = st.cal_unseen_for_user(conn, user["id"], today_local())
-            st.cal_mark_seen(conn, user["id"], [u["entry_id"] for u in unseen])
+            items = st.cal_unseen_for_user(conn, uid, today, schedules=True)
+            labels = {"new": "New", "changed": "Changed", "cancelled": "Cancelled"}
+            counts = {kind: 0 for kind in labels}
+            for item in items:
+                counts[item["kind"]] += 1
+                item["url"] = f"/calendar/entries/{item['entry_id']}"
+                series = _series_ctx(item, "")
+                if series:
+                    item["series"] = series["text"]
+                    if series["next"] and item["kind"] != "cancelled":
+                        first = series["next"]
+                        span = date.fromisoformat(item["end"]) - date.fromisoformat(item["start"])
+                        item.update(start_date=first.isoformat(), end_date=(first + span).isoformat())
+                        item["url"] += f"?date={first}"
+                    else:
+                        item["start_date"] = None
+                if item["start_date"]:
+                    item["when"] = calendar_guidance.schedule_parts(item, current_year=today.year)
+                if item.get("previous"):
+                    previous = calendar_guidance.schedule_parts(item["previous"], current_year=today.year)
+                    if previous != item["when"]:
+                        item["was"] = (previous[1],) if previous[0] == item["when"][0] else previous
+                    if item["previous"]["status"] != item["status"]:
+                        item["status_changed"] = True
+            items.sort(key=lambda i: (i["start_date"] or "9999-12-31", i["start_time"] or "", i["entry_id"]))
+
+            # Authentication computes the dropdown before the page acknowledges these rows.
+            request.state.notifications = [n for n in request.state.notifications if n["url"] != "/calendar/updates"]
+            request.state.notif_count = sum(n["count"] for n in request.state.notifications)
+            response = templates.TemplateResponse(request, "calendar_updates.html", {
+                "nav_active": "calendar", "show_scope": False, "items": items,
+                "labels": labels, "counts": counts})
+            st.cal_mark_updates_seen(conn, uid, items)
+            return response
         finally:
             conn.close()
-        for u in unseen:
-            a = date.fromisoformat(u["start"])
-            b = date.fromisoformat(u["end"])
-            u["when"] = f"{a:%a, %b} {a.day}" + (f" – {b:%a, %b} {b.day}" if b != a else "")
-        return templates.TemplateResponse(request, "calendar_updates.html", {
-            "nav_active": "calendar", "show_scope": False, "items": unseen,
-            "labels": {"new": "New", "changed": "Changed", "cancelled": "Cancelled"}})
 
     @router.get("/calendar/birthdays", response_class=HTMLResponse)
     def calendar_birthdays(request: Request, month: str = ""):

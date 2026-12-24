@@ -186,3 +186,94 @@ def test_opening_an_item_clears_just_that_one(app_mod, viewer, page):
     made += [a, b]
     assert viewer.get(f"/calendar/entries/{a}").status_code == 200
     assert [u["title"] for u in st.cal_unseen_for_user(c, uid, TODAY)] == ["BELLTEST B"]
+
+
+def test_updates_compare_against_the_last_seen_schedule_and_keep_other_alerts(viewer, page, app_mod, monkeypatch):
+    c, uid, made = page
+    st.cal_mark_seen(c, uid)
+    item = st.cal_create(c, "Planning review", D(4), start_time="09:00", end_time="10:00",
+                         people=[(uid, "attending")], by="editor@x")
+    made.append(item)
+    st.cal_mark_seen(c, uid)
+    st.cal_update(c, item, start_date=D(5), start_time="10:30", end_time="11:30")
+    st.cal_update(c, item, start_date=D(6), start_time="14:00", end_time="15:00")
+    st.cal_update(c, item, note="Private revision text")
+    made.append(st.cal_create(c, "Unrelated item", D(5), audience="people", by="editor@x"))
+    notifications = app_mod._notification_items
+
+    def with_other_alert(*args, **kwargs):
+        return notifications(*args, **kwargs) + [{"url": "/my/feedback", "count": 1, "text": "Other alert"}]
+
+    monkeypatch.setattr(app_mod, "_notification_items", with_other_alert)
+    html = viewer.get("/calendar/updates").text
+    assert "Planning review" in html and "14:00–15:00" in html
+    assert "Previously " in html and "09:00–10:00" in html and "10:30" not in html
+    assert "Private revision text" not in html and "Unrelated item" not in html
+    assert "Other alert" in html and "new or changed calendar item" not in html
+    assert not st.cal_unseen_for_user(c, uid, TODAY)
+
+
+def test_updates_link_to_the_next_unskipped_occurrence(viewer, page):
+    import recurrence
+
+    c, uid, made = page
+    first = TODAY - timedelta(days=7)
+    rule = recurrence.build("weekly", first, TODAY + timedelta(days=14))
+    item = st.cal_create(c, "Team series", first.isoformat(), rrule=rule, exdates=D(0),
+                         people=[(uid, "attending")], by="editor@x")
+    made.append(item)
+    html = viewer.get("/calendar/updates").text
+    assert f'href="/calendar/entries/{item}?date={D(7)}"' in html
+    assert recurrence.describe(rule, first) in html
+
+
+def test_marking_the_rendered_updates_does_not_swallow_a_later_edit(world):  # noqa: F811
+    c, uid = world["conn"], world["s1"]["id"]
+    item = add(world)
+    rendered = st.cal_unseen_for_user(c, uid, TODAY, schedules=True)
+    st.cal_update(c, item, start_time="13:30", by="editor@x")
+    st.cal_mark_updates_seen(c, uid, rendered)
+    assert unseen(world) == [("Planning", "changed")]
+    st.cal_mark_seen(c, uid)
+    st.cal_mark_updates_seen(c, uid, rendered)
+    assert unseen(world) == []
+
+
+def test_missing_history_omits_the_previous_label(viewer, page):
+    c, uid, made = page
+    item = st.cal_create(c, "Retreat", D(2), people=[(uid, "attending")], by="editor@x")
+    made.append(item)
+    st.cal_mark_seen(c, uid)
+    st.cal_update(c, item, start_time="09:00")
+    c.execute("DELETE FROM calendar_entry_revision WHERE entry_id=?", (item,))
+    c.commit()
+    html = viewer.get("/calendar/updates").text
+    assert "Retreat" in html and "09:00" in html and "Previously " not in html
+
+
+def test_inconsistent_history_still_shows_the_current_time(world):  # noqa: F811
+    c, uid = world["conn"], world["s1"]["id"]
+    item = add(world, start_time="08:00")
+    st.cal_mark_seen(c, uid)
+    st.cal_update(c, item, start_time="10:00")
+    for raw in ('{"start_time":["07:00","08:30"]}', 'broken'):
+        c.execute("UPDATE calendar_entry_revision SET diff_json=? WHERE entry_id=? AND sequence=1",
+                  (raw, item))
+        c.commit()
+        entry, = st.cal_unseen_for_user(c, uid, TODAY, schedules=True)
+        assert entry["start_time"] == "10:00" and "previous" not in entry
+
+
+def test_all_future_dates_skipped_and_postponed_item_are_explicit(viewer, page):
+    import recurrence
+
+    c, uid, made = page
+    first = TODAY - timedelta(days=7)
+    rule = recurrence.build("weekly", first, TODAY)
+    item = st.cal_create(c, "Team series", first.isoformat(), rrule=rule, exdates=D(0),
+                         people=[(uid, "attending")], by="editor@x")
+    made.append(item)
+    made.append(st.cal_create(c, "Planning", D(2), status="postponed", people=[(uid, "attending")]))
+    html = viewer.get("/calendar/updates").text
+    assert "No upcoming dates" in html and "Postponed" in html
+    assert f'href="/calendar/entries/{item}"' in html
