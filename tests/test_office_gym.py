@@ -10698,3 +10698,266 @@ def test_private_play_on_phones(gym_server, monkeypatch, doubles):
         expect(b.locator("#gy-partner-empty" if doubles else "#gy-live-rivals-empty")).to_be_visible()
         assert not errors
         browser.close()
+
+
+def test_rally_review_classic_side_out_fault_and_privacy(monkeypatch):
+    now = [100.]
+    monkeypatch.setattr(gym, "_now", lambda: now[0])
+    stream, second, watcher = _award_match(monkeypatch, classic=True)
+    m = gym.match_state()
+    assert "review" not in m
+    assert gym.miss(1, m["id"], 0, shot=m["shot"]) == "not_your_turn"
+    now[0] += .5
+    _link_hit(2, lane=1)
+    now[0] += .5
+    _link_hit(1, grade="weak", choice="drop")
+    _link_hit(1, grade="weak", lane=-1)
+    for _ in range(10):
+        _award_miss()
+    review = _award_events(stream)["review"]
+    assert review == _award_events(second)["review"]
+    assert "review" not in _award_events(watcher)
+    assert review["active_ms"] == 1000 and review["total"] == 12
+    first, out = review["recent"][:2]
+    assert first["change"] == "side_out" and first["fault"] == "net"
+    assert first["score"] == [0, 0] and first["returns"] == 1 and first["receiver"] == 1
+    assert out["fault"] == "out" and out["aim"] == -1 and out["score"] == [0, 1]
+    rows = review["games"][0]["players"]
+    assert rows[1]["turns"] == 12 and rows[1]["missed_openings"] == 11
+    assert rows[2]["turns"] == rows[2]["made"] == 1
+
+
+@pytest.mark.parametrize("mode", ["single", "showdown", "round_robin"])
+def test_rally_review_doubles_opportunities(monkeypatch, mode):
+    monkeypatch.setattr(gym, "ACTION_GAP_SECONDS", 0)
+    monkeypatch.setattr(gym, "READY_SECONDS", 0)
+    monkeypatch.setattr(gym, "GAME_BREAK_SECONDS", 0)
+    monkeypatch.setattr(gym, "WIN_POINTS", 1)
+    streams = _play_pairs(round_robin=mode == "round_robin", showdown=mode == "showdown")
+    for uid in (3, 2, 4, 1, 3):
+        _link_hit(uid)
+    _award_miss()
+    while gym.match_state():
+        _rotation_point(0)
+    review = _award_events(streams[1])["review"]
+    assert len(review["games"]) == (1 if mode == "single" else 3)
+    first = review["games"][0]["players"]
+    assert first[3]["turns"] == first[3]["made"] == 2
+    assert first[2]["turns"] == 2 and first[2]["made"] == 1
+    assert first[4]["gap"] == 1
+    assert review["recent"][0]["returns"] == 5
+    for i, (game, line) in enumerate(zip(review["games"], review["recent"], strict=True)):
+        assert line["game"] == i and line["score"] == ([0, 1] if i == 0 else [1, 0])
+        assert sum(p["turns"] for p in game["players"].values()) == line["returns"] + 1
+    if mode == "round_robin":
+        assert len({tuple(next(t for t in g["teams"] if 1 in t)) for g in review["games"]}) == 3
+
+
+def test_rally_review_classic_limit_and_full_counts(monkeypatch):
+    stream, *_ = _award_match(monkeypatch, classic=True)
+    for _ in range(24):
+        _link_hit(gym.match_state()["turn"])
+        _award_miss()
+    for _ in range(11):
+        _award_miss()
+    review = _award_events(stream)["review"]
+    assert review["total"] == 35 and len(review["recent"]) == 32
+    assert review["recent"][0]["number"] == 4
+    assert sum(row["turns"] for row in review["games"][0]["players"].values()) == 59
+
+
+@pytest.mark.parametrize("doubles", [False, True])
+def test_rally_review_on_phone(gym_server, monkeypatch, doubles):
+    from playwright.sync_api import sync_playwright, expect
+
+    origin, cookies = gym_server
+    monkeypatch.setattr(gym, "ACTION_GAP_SECONDS", 0)
+    monkeypatch.setattr(gym, "READY_SECONDS", 0)
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch()
+        errors = []
+        page = _doubles_phone(browser, cookies[0], origin, errors)
+        me = int(page.locator("#gym").get_attribute("data-me"))
+        enter(101, "Mint")
+        expect(page.locator("#gy-people li")).to_have_count(2)
+        if doubles:
+            enter(102, "Pip")
+            enter(103, "Clover")
+            lineup = [me, 101, 102, 103]
+            for i, uid in enumerate(lineup):
+                assert gym.pairs_action(uid, "join", i // 2) is None
+            for uid in lineup:
+                assert gym.pairs_action(uid, "ready", call=_pairs()["call"]) is None
+        else:
+            assert gym.challenge(101, me, classic=True) is None
+            assert gym.accept(me, 101, classic=True) is None
+        expect(page.locator("#gy-live")).to_be_visible()
+        if doubles:
+            for _ in range(7):
+                _link_hit(gym.match_state()["turn"], lane=1)
+            _award_miss()
+            for side in (0, 0, 1, 1, 0, 0, 0):
+                _rotation_point(side)
+        else:
+            _link_hit(me, lane=1)
+            _link_hit(101, grade="weak", choice="drop")
+            _link_hit(101, grade="weak", lane=1)
+            for _ in range(10):
+                _award_miss()
+        expect(page.locator("#gy-result")).to_be_visible()
+        page.tap("#gy-coach-open")
+        page.tap("#gy-review-open")
+        expect(page.locator("#gy-review-score")).to_have_text("5 – 3" if doubles else "11 – 0")
+        expect(page.locator("#gy-review-next")).to_be_disabled()
+        expect(page.locator("#gy-review-turns progress")).to_have_count(2 if doubles else 1)
+        page.tap("#gy-review-prev")
+        page.locator("#gy-review-strip button").first.tap()
+        expect(page.locator("#gy-review-game")).to_have_text("7 returns" if doubles else "1 return")
+        expect(page.locator("#gy-review-prev")).to_be_disabled()
+        if doubles:
+            expect(page.locator("#gy-review-turns")).to_contain_text("Mint")
+        else:
+            expect(page.locator("#gy-review-verdict")).to_have_text("Side out")
+            expect(page.locator("#gy-review-reason")).to_have_text("Mint hit the net on a soft shot.")
+            page.keyboard.press("ArrowRight")
+            expect(page.locator("#gy-review-reason")).to_have_text("Mint sent a sideline shot wide.")
+        for size in [(320, 568), (568, 320)]:
+            page.set_viewport_size({"width": size[0], "height": size[1]})
+            assert page.locator("#gy-review").evaluate("el => el.scrollWidth <= el.clientWidth")
+            page.tap("#gy-review-next")
+        page.set_viewport_size({"width": 390, "height": 844})
+        page.tap("#gy-review-test")
+        assert page.evaluate("Object.keys(localStorage).every(key => !key.includes('gym.playtest'))")
+        page.tap("#gy-playtest-start")
+        expect(page.locator("#gy-playtest-note")).to_contain_text("Counting live play")
+        page.tap("#gy-review-back")
+        page.tap("#gy-review-close")
+        page.tap("#gy-coach-close")
+        if doubles:
+            page.tap("#gy-pairs-next")
+            expect(page.locator("#gy-vote")).to_be_visible()
+            assert not _pairs()["rematch"]["votes"]
+        else:
+            with page.expect_response("**/office/gym/challenge"):
+                page.tap("#gy-rematch")
+            assert gym.accept(101, me, classic=True) is None
+            expect(page.locator("#gy-review-open")).to_be_hidden()
+            for _ in range(11):
+                _award_miss()
+            expect(page.locator("#gy-review-open small")).to_have_text("11 rallies")
+            assert page.evaluate("JSON.parse(localStorage.getItem('office.gym.playtest.v1.' + document.querySelector('#gym').dataset.me)).singles") == 1
+        assert not errors
+        browser.close()
+
+
+def test_local_playtest_time_limits_and_lineups(gym_server):
+    from playwright.sync_api import sync_playwright, expect
+
+    origin, cookies = gym_server
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch()
+        ctx = browser.new_context(viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True)
+        ctx.add_cookies([cookies[0]])
+        ctx.route("**/office_gym.js?*", lambda route: route.fulfill(body="", content_type="application/javascript"))
+        page = ctx.new_page()
+        errors = []
+        page.on("pageerror", lambda e: errors.append(str(e)))
+        page.goto(origin + "/office/gym")
+        page.evaluate("""() => {
+          window.startTime = Date.now();
+          window.tick = 0;
+          Date.now = () => startTime + tick;
+          window.readTest = () => JSON.parse(localStorage.getItem("office.gym.playtest.v1.1"));
+          window.playtest = pickleRallyReview(1, () => "Clover");
+          window.singles = {a:1,b:2};
+          window.same = {teams:[[1,2],[3,4]]};
+          window.shuffle = {teams:[[1,3],[4,2]]};
+          window.fourth = {teams:[[1,3],[4,5]]};
+          window.game = (match, id, reason="points") => playtest.finish({match, reason,result_id:id,
+            review:reason !== "points" ? null : {active_ms:7200, recent:[], games:[{players:{
+              1:{turns:id==="c"?0:3, made:id==="c"?0:2, gap:match.teams?2:0,
+                 openings:id==="c"?0:1, missed_openings:id==="h"?1:0}
+            }}]}});
+          game(singles, "off");
+        }""")
+        assert page.evaluate("readTest()") is None
+        page.evaluate("document.getElementById('gy-playtest-open').click()")
+        page.tap("#gy-playtest-start")
+        page.evaluate("""() => {
+          game(singles, "a");
+          tick = 90000;
+          playtest.start(singles);
+          tick = 600000;
+          game(singles, "b"); game(singles, "b");
+          tick += 600001;
+          game({...same, rotation:{games:[shuffle,fourth,same]}}, "c");
+          playtest.start(same); game(same, "d");
+          playtest.start(shuffle); game(shuffle, "e");
+          playtest.start(fourth); game(fourth, "f");
+          tick += 90001;
+          playtest.start(fourth); game(fourth, "g", "left");
+          tick += 86400000;
+          game(singles, "h"); playtest.start({...singles,king:true});
+        }""")
+        saved = page.evaluate("readTest()")
+        assert saved["singles"] == 3 and saved["doubles"] == 4 and saved["zero"] == 1
+        assert saved["same"] == saved["shuffle"] == saved["replacement"] == saved["quick"] == 1
+        assert saved["follow"] == 4 and saved["exits"] == 1
+        assert saved["gap"] == 2 and saved["turns"] == 18 and saved["made"] == 12
+        assert len(saved["days"]) == 2 and saved["misses"] == 1 and saved["openings"] == 6
+        assert "teams" not in saved and "players" not in saved and "Clover" not in str(saved)
+        page.evaluate("document.getElementById('gy-playtest-open').click()")
+        page.evaluate("tick=7*86400000; game(singles, 'expired'); document.getElementById('gy-playtest-open').click()")
+        assert page.evaluate("readTest()") == saved
+        expect(page.locator("#gy-playtest-note")).to_contain_text("Counting has stopped")
+        page.tap("#gy-playtest-stop")
+        page.tap("#gy-playtest-cancel")
+        assert page.evaluate("readTest()") == saved
+        page.tap("#gy-playtest-stop")
+        page.tap("#gy-playtest-erase")
+        assert page.evaluate("readTest()") is None
+        page.evaluate("() => { Storage.prototype.setItem=()=>{throw new Error('blocked')}; }")
+        page.tap("#gy-playtest-start")
+        expect(page.locator("#gy-playtest-error")).to_contain_text("Unable to save")
+        assert not errors
+        browser.close()
+
+
+def test_rally_review_reconnect_and_second_server(monkeypatch):
+    import asyncio
+
+    async def play():
+        now = [100.]
+        monkeypatch.setattr(gym, "_now", lambda: now[0])
+        monkeypatch.setattr(gym, "ACTION_GAP_SECONDS", 0)
+        monkeypatch.setattr(gym, "READY_SECONDS", 0)
+        streams = _play_pairs(classic=True)
+        for _ in range(2):
+            _link_hit(gym.match_state()["turn"])
+            _award_miss()
+        m = gym.match_state()
+        gym.leave(3, streams[3], reconnect=True)
+        now[0] += 8
+        restored = enter(3)
+        assert gym.miss(m["turn"], m["id"], 0, shot=m["shot"]) == "stale"
+        for _ in range(11):
+            now[0] += .5
+            _award_miss()
+        review = _award_events(restored)["review"]
+        assert review["active_ms"] == 5500
+        assert [line["change"] for line in review["recent"][:3]] == ["side_out", "second", None]
+        assert sum(row["turns"] for row in review["games"][0]["players"].values()) == 15
+
+    asyncio.run(play())
+
+
+def test_rally_review_zero_turns_and_forfeit(monkeypatch):
+    streams, _, _ = _finish_pairs_for_vote(monkeypatch)
+    review = _award_events(streams[1])["review"]
+    rows = review["games"][0]["players"]
+    assert rows[1]["turns"] == rows[2]["turns"] == rows[4]["turns"] == 0
+    assert rows[3]["turns"] == 1 and rows[3]["made"] == 0
+    assert rows[4]["gap"] == 1
+    assert gym.challenge(1, 2) is None and gym.accept(2, 1) is None
+    assert gym.forfeit(1, gym.match_state()["id"]) is None
+    assert "review" not in _award_events(streams[1])

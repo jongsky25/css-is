@@ -45,6 +45,7 @@
   const training = pickleTrainingHistory(ME, drill => beginSolo({title:"Aim for gold", drill, adaptive:true}));
   const highlights = pickleHighlights(court, sound, say, training.record);
   const coach = pickleCoach(menu, highlights.train);
+  const review = pickleRallyReview(ME, nameOf);
   const victory = pickleVictory();
   const retry = pickleRetry();
   let localHit = null;
@@ -199,11 +200,13 @@
     $("gy-court-label").textContent = match ? "Watch live" : "Pickleball";
   }
   function view(which, keepRally = false) {
+    review.close();
     training.close();
     victory.reset();
     if (!keepRally) {
       highlights.reset();
       coach.reset();
+      review.reset();
       combo.reset();
     } else combo.breakRun();
     clearLive();
@@ -1196,7 +1199,7 @@
     pairs(ev) {
       pairs.sync(ev.pairs, ev.departed);
       if (invite !== null && pairs.blocked(invite)) closeInvite();
-      if (pairs.called()) { liveRivals.close(); highlights.stop(); }
+      if (pairs.called()) { review.close(); liveRivals.close(); highlights.stop(); }
       if (rematchId && !$("gy-result").hidden) offerRematch();
       drawPeople();
     },
@@ -1257,6 +1260,7 @@
       $("gy-kitchen").close();
       $("gy-signature-lab").close();
       $("gy-workshop").close();
+      review.close();
       $("gy-coach").close();
       highlights.stop();
       workouts.pause();
@@ -1297,6 +1301,7 @@
       coop.close();
       closeInvite();
       receive(ev.match);
+      if (playing() && !match.coop) review.start(match);
       for (const id of players(match)) if (people.has(id)) people.get(id).activity = "court";
       const soloResult = (!$("gy-result").hidden || !$("gy-retry-result").hidden || highlights.active()) && !$("gy-again").hidden;
       if (!playing() && (root.dataset.view === "workout" || solo || soloResult)) drawPeople();
@@ -1342,6 +1347,7 @@
     point(ev) { updateShot(ev.match, ev.to); },
     match_end(ev) {
       if (ev.match.id !== match?.id) return;
+      if (playing() && !ev.match.coop) review.finish(ev);
       if (ev.reason === "points" && players(ev.match).includes(ME)) {
         if (ev.match.shot === match.shot && ev.match.turn === ME) coach.record(null, highlights.latest());
         medals.record(ev.result_id, ev.match.awards);

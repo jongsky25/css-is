@@ -668,6 +668,10 @@ WELCOME = [
 # `cap` (app._cap_ok) to reach only the people it concerns. Add new entries at
 # the top.
 WHATS_NEW = [
+    {"id": "2026-12-23-pickleball-review", "title": "See how each rally ended",
+     "body": "After live singles or doubles, open Shot coach and tap Rally review. Check the last shot, "
+             "the call and the score. In doubles, see how many balls each partner received.",
+     "url": "/office/gym"},
     {"id": "2026-12-23-pickleball-private", "title": "Find a time to play pickleball",
      "body": "Open Play time & records in Live Rivalries. Choose each other to see when you’re both free. "
              "You can also sync future singles and doubles results across your devices.",

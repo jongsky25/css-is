@@ -1,3 +1,25 @@
+## Live pickleball rally review and playtesting — December 23, 2026
+
+[PR #998](https://github.com/jongsky25/css-is/pull/998) merged at
+`6793ee39`. The [automatic deployment](https://github.com/jongsky25/css-is/actions/runs/51370778418)
+verified a fresh backup and 13.20 on the sign-in page. The public service
+and database health checks both passed.
+
+The next phase is on `review/pickleball-rally-review` at implementation
+`4826b02e`. See [the review, phone captures and four-player checklist](OFFICE_GYM_PLAN.md#rally-review-and-a-private-playtest).
+Shot coach now shows recent rally endings and game-level receiving
+opportunities to participants. A separate seven-day playtest is opt-in,
+browser-only and removable. It has no effect on scoring, XP or invitations.
+
+All ten new cases passed locally with isolated data. Checks cover both
+phone modes, Classic calls, partner rotations, zero turns, reconnects,
+time limits, duplicate events and clearing. JavaScript syntax, Python
+compilation, vendor files, lock inputs, whitespace and release note checks
+passed. The version dry run showed 13.21. See the branch PR for wider test
+results and CI. Next, run a voluntary phone playtest with four people.
+No shared preview, production release or real player feedback for this
+phase. Synthetic results cannot establish a change in retention.
+
 ## Private pickleball play times and account records — December 23, 2026
 
 [PR #996](https://github.com/jongsky25/css-is/pull/996) merged at

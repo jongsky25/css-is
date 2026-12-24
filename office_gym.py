@@ -76,10 +76,12 @@ def _now() -> float:
     return time.monotonic()
 
 
-def _publish(event: dict, *, recipient: int | None = None) -> None:
+def _publish(event: dict, *, recipient: int | None = None, review=None) -> None:
+    # Keep the review out of snapshots, shared histories and spectator streams.
+    personal = dict(event, review=review.results()) if review else None
     for q, uid in _subs.items():
         if (recipient is None or uid == recipient) and q.qsize() < QUEUE_LIMIT:
-            q.put_nowait(event)
+            q.put_nowait(personal if review and uid in review.players else event)
 
 
 def companions():
@@ -744,6 +746,52 @@ def _opponent(uid):
     return _match["b"] if _side(uid) == _match["a"] else _match["a"]
 
 
+class _RallyReview:
+    """Only resolved turns count. Keep full game totals but bound long Classic games."""
+
+    def __init__(self, players):
+        self.players = players
+        self.games = []
+        self.recent = []
+        self.total = self.active_ms = 0
+
+    def turn(self, m, uid, fault=None, aim=0):
+        game = len(m.get("series", m.get("rotation", ())))
+        if game == len(self.games):
+            teams = m.get("teams") or ((m["a"],), (m["b"],))
+            self.games.append(dict(teams=teams, players={
+                p: dict(turns=0, made=0, gap=0, openings=0, missed_openings=0) for p in self.players}))
+            self.wait = dict.fromkeys(self.players, 0)
+        current = self.games[game]
+        side = int(uid in current["teams"][1])
+        for p in current["teams"][side]:
+            row = current["players"][p]
+            self.wait[p] = 0 if p == uid else self.wait[p] + 1
+            row["gap"] = max(row["gap"], self.wait[p])
+        own = current["players"][uid]
+        own["turns"] += 1
+        own["made"] += int(not fault)
+        if not m["rally"]:
+            own["openings"] += 1
+            own["missed_openings"] += int(bool(fault))
+        # Exclude countdowns, intermissions and reconnect pauses.
+        self.active_ms += round(1000 * max(0, min(TURN_TIMEOUT, _now() - m["launch_at"])))
+        if not fault:
+            return
+        self.total += 1
+        self.recent.append(dict(number=self.total, game=game, server=m["server"], receiver=uid,
+                                score=[m["score"][m["a"]], m["score"][m["b"]]],
+                                change=m["last"]["change"] if m.get("classic") else None,
+                                fault=fault, aim=aim, returns=m["rally"], origin=m["origin"], lane=m["lane"],
+                                style=m["style"], target=m["target"], source=m["source"], cord=m.get("cord", False),
+                                drop=m.get("drop", False), serve_aim=m.get("serve_aim")))
+        if len(self.recent) > 32:
+            self.recent.pop(0)
+
+    def results(self):
+        return dict(games=self.games, recent=self.recent, total=self.total, active_ms=self.active_ms)
+
+
 class _MatchAwards:
     """Keep only counters during play. Publish tied leaders once, at the finish."""
 
@@ -983,6 +1031,7 @@ def match_state() -> dict | None:
         return None
     state = dict(_match, score={str(k): v for k, v in _match["score"].items()})
     state.pop("awards", None)
+    state.pop("review", None)
     state.pop("tactics", None)
     if "tempo" in state:
         state["exposed"] = _exposed_lanes()
@@ -1291,6 +1340,7 @@ def _start(from_id: int, user_id: int, *, king: bool = False, mode: str = "singl
               "shot": 0, "longest": 0, "cheers": 0}
     if not coop:
         _match["awards"] = _MatchAwards(players)
+        _match["review"] = _RallyReview(players)
     if mode == "classic":
         _match["classic"] = True
         if teams:
@@ -1547,6 +1597,7 @@ def hit(user_id: int, match_id: int, rally: int, *, shot: int, day: str = "",
     if not _match["coop"]:
         defending = kitchen and kitchen["action"] in ("reach", "block")
         _match["awards"].contact(user_id, fast, pressure or bool(defending))
+        _match["review"].turn(_match, user_id)
     other = _opponent(user_id)
     # Only opponents looking down opposite sides of the court reverse lanes.
     # The browser reports timing and intent. Derive special hits here so clients
@@ -1721,6 +1772,7 @@ def _lose_rally(user_id, fault="miss", lane=0):
         _match["last"] = dict(reason=fault, lane=lane, loser=user_id, scored=scored, change=change, shot=_match["shot"])
     if scored:
         _match["score"][other] += 1
+    _match["review"].turn(_match, user_id, fault, lane)
     # Keep the largest deficit through reconnects, even if a player later ties the score.
     side = _side(user_id)
     gap = _match["score"][other] - _match["score"][side]
@@ -1789,6 +1841,7 @@ def _end(winner: int | None, reason: str, *, departed: int | None = None) -> Non
     global _match
     _cancel_deadline()
     done = match_state()
+    review = _match.get("review") if reason == "points" else None
     if reason == "points" and not done["coop"]:
         if "tactics" in _match:
             done["tactics"] = {str(uid): row.copy() for uid, row in _match["tactics"].items()}
@@ -1815,7 +1868,7 @@ def _end(winner: int | None, reason: str, *, departed: int | None = None) -> Non
             _pairs.publish()
     # One result across tabs, even when the process restarts and match numbers repeat.
     _publish({"type": "match_end", "match": done, "winner": winner, "reason": reason,
-              "king": _king.state(), "result_id": uuid.uuid4().hex})
+              "king": _king.state(), "result_id": uuid.uuid4().hex}, review=review)
     if done.get("tournament"):
         _tournament.finish(winner if winner not in _away else None, reason, done["score"])
     for uid, handle in _away.items():

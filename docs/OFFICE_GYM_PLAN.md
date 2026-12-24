@@ -3141,3 +3141,73 @@ be saved, the game still finishes and the player sees a warning.
 Captures use synthetic accounts and isolated Chromium sessions at
 390 × 844. The settings panel was also checked at 320 × 568 and
 568 × 320. Real phone usability remains to be verified.
+
+## Rally review and a private playtest
+
+After a live match that ends on points, tap **Coach → Rally review**.
+Use the numbered rallies, arrows or left and right arrow keys. The
+review opens on the final rally. Your score comes first and your
+side is at the bottom of the court.
+
+- The dashed line shows the incoming ball. A coral line and cross
+  mark a failed return into the net or beyond a sideline. The drawing
+  uses shot lanes and depth categories, so treat it as a guide to
+  position rather than an exact measurement of the bounce.
+- Check who received the ball, the call and the score after that rally.
+  Classic 11 distinguishes a point, a second server and a side out.
+  Each rally offers a short tip to try next time.
+- The **Game total** panel covers the game containing that rally.
+  In singles, check returns and opening balls. In doubles, the bars
+  show how the team split receiving turns. The numbers show how many
+  each partner returned successfully. The longest wait counts consecutive
+  turns that went to your partner, including misses. Automatic serves
+  are not receiving turns.
+- Showdown and Round Robin start a new count each game. Each rotation
+  shows its own partner. The room keeps the most recent 32 rally endings
+  plus full game totals. Only participants receive the review at the
+  finish. It is available on the result screen until you move on.
+  Spectators, solo play, co-op and unfinished games have no rally review.
+
+### My seven-day playtest
+
+Open **My seven-day playtest** from the review, or from **Live Rivalries →
+Play time & records** before a match. Tap **Start seven-day playtest**.
+The first eligible result after opting in starts the counts. Recording
+ends seven days after opting in. Use **Stop and clear my playtest** and
+confirm to remove the totals. Clearing never changes XP or game history.
+
+| Measure | What counts |
+| --- | --- |
+| Finishes | Live singles and doubles matches decided by points. A series or full rotation counts once. Games cut short are separate. |
+| Days played | Office calendar days with a finish. Two or more days means you returned on another day during the test. |
+| Active rally time | Approximate server time from launch to a resolved turn, capped at the turn timeout. Excludes the lobby, breaks, countdowns and pauses. |
+| Next finish within 10 minutes | A completed match followed by another completed match within ten minutes, regardless of mode or opponent. |
+| Back within 90 seconds | A new start in the same tab with the same rival, same teams, shuffled teams or three returning players and one replacement. Compares the last lineup to the next opening lineup. Excludes automatic bracket and King of the Court games. |
+| Receiving | Successful returns over assigned turns, misses on opening balls, doubles finishes with zero turns and the longest run of partner turns in a single game. |
+
+Playtest totals are off by default and stay under the current account in
+this browser. They do not sync with account records. The browser stores
+counters, time boundaries, days played and the five latest result references
+to avoid double counting. It compares lineups in memory. Reloading or
+changing tabs can lose a pending rematch comparison. No player names, court
+paths or feedback are saved in this log. The totals remain until cleared.
+No reward, reminder or automatic invitation is attached.
+
+### Four-player phone check
+
+Use synthetic accounts. Compare matches with and without opening the
+review, alternating which comes first. Play singles, then doubles with
+the same four, swap partners and try replacing one player. Include a
+slower connection. Let each person decide whether to rematch. Ask privately
+who had the last ball, why the rally ended and what they would try next.
+Check missed opening balls, zero-turn games and early exits alongside repeat
+finishes. Use only voluntarily shared anonymous totals. Small samples can
+surface usability problems but cannot establish a retention improvement.
+
+| Singles fault | Partner participation | Optional playtest |
+| --- | --- | --- |
+| ![Sideline fault after a Classic serve](evidence/gym/rally-review-singles.webp) | ![Five receiving turns and three for the partner](evidence/gym/rally-review-doubles.webp) | ![Example local totals from simulated results](evidence/gym/playtest-totals.webp) |
+
+These 390 × 844 Chromium captures use synthetic data. The review was also
+checked at 320 × 568 and 568 × 320. Physical phone play and player feedback
+are pending.
