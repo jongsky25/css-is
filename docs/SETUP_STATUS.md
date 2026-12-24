@@ -1263,6 +1263,31 @@ Next, review draft CI and try the playback controls on physical
 phones. The shared preview is unchanged. Merging Interactive
 Replays requires separate authorization.
 
+## UX review 19 — Calendar cancellation review, December 22, 2026
+
+Review branch `ux/calendar-cancellation` from `079ba9d4`. Implementation `b5035d6e`.
+The [phone and desktop comparison](design/calendar-cancellation.pdf) uses
+synthetic events and accounts. The review keeps the selected occurrence
+in view and links back to the controls for skipping one date. It flags
+whole-series cancellation, active room requests and separate CSS activity
+controls. The restore guidance follows the existing cancellation window.
+
+The native form checks the reviewed revision in the cancellation transaction.
+If the entry changed, the reviewer sees the current details before trying
+again. Existing callers without a revision retain the previous POST behavior.
+Entry visibility, room and travel workflows and notification rules are unchanged.
+
+157 focused tests passed, plus four Chromium journeys including the
+JavaScript-disabled path. The dark desktop preview timed out before
+cancellation on the parallel run and passed unchanged in isolation.
+All 19 checks on a temporary combination with the 16 pending UX branches
+passed. After the final feedback button sizing adjustment the three
+cancellation tests, narrow browser journey and screenshot check passed.
+Reviewed 320, 390, 768 and 1366 pixel layouts, including dark mode and
+high contrast with larger text. Checked the release note, dependency lock
+inputs and whitespace. No physical phone test, hosted preview, merge or
+deployment. Next proposed feature is Calendar conference room booking details.
+
 ## Live Kitchen Battles — December 20, 2026
 
 [Live Clutch #912](https://github.com/jongsky25/css-is/pull/912)
