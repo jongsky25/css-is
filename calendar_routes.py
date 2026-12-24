@@ -1760,14 +1760,15 @@ def make_router(templates, get_conn, today_local, *, can_manage_event=None, noti
 
     # ── unit colours: chosen by each section head, first come, first served ──
 
-    def _colours_page(request, conn, error="", ok="", status_code=200):
+    def _colours_page(request, conn, error="", unit_id=None, status_code=200):
         user = request.state.user
         units, palette = ctones.board(conn)
         for u in units:
             u["mine"] = ctones.may_choose(conn, user, u["id"])
+        edited = next((u for u in units if u["id"] == unit_id and u["mine"]), None)
         return templates.TemplateResponse(request, "calendar_colours.html", {
             "nav_active": "calendar", "units": units, "palette": palette,
-            "error": error, "ok": ok, "any_mine": any(u["mine"] for u in units),
+            "tones": {t["key"]: t for t in palette}, "error": error, "edited": edited,
             "is_admin": (user or {}).get("role") == "admin",
         }, status_code=status_code)
 
@@ -1789,15 +1790,13 @@ def make_router(templates, get_conn, today_local, *, can_manage_event=None, noti
             try:
                 if f.get("tone") == "release":
                     ctones.release(conn, request.state.user, unit)
-                    msg = "Back on the default colour."
                 else:
-                    tone = ctones.choose(conn, request.state.user, unit, f.get("tone", ""))
-                    msg = f"{ctones.PALETTE[tone]['label']} is now your calendar colour."
+                    ctones.choose(conn, request.state.user, unit, f.get("tone", ""))
             except PermissionError as e:
-                return _colours_page(request, conn, error=str(e), status_code=403)
+                return _colours_page(request, conn, error=str(e), unit_id=unit, status_code=403)
             except ValueError as e:
-                return _colours_page(request, conn, error=str(e), status_code=409)
-            return _colours_page(request, conn, ok=msg)
+                return _colours_page(request, conn, error=str(e), unit_id=unit, status_code=409)
+            return _colours_page(request, conn, unit_id=unit)
         finally:
             conn.close()
 
