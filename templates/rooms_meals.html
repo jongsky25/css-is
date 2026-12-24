@@ -1,79 +1,135 @@
 {% extends "dash_layout.html" %}
-{% from "_components.html" import page_header, flash, empty_state %}
+{% from "_components.html" import flash %}
 {% block title %}Conference room meals{% endblock %}
-{% block page_width %}full{% endblock %}
-{% block head %}<link rel="stylesheet" href="/static/css/rooms.css?v=7.86">{% endblock %}
+{% block head %}
+<link rel="stylesheet" href="/static/css/rooms.css?v=7.86">
+<link rel="stylesheet" href="/static/css/room-meal-orders.css?v={{ APP_VERSION }}">
+{% endblock %}
 {% block content %}
-{{ page_header("Conference room meals", "Order from the filled-up forms, then tag each meal as requested, delivered, not delivered or cancelled.") }}
-{% include "_rooms_tabs.html" %}
-<p><a href="/meals">Manage independent meal requests</a> · <a href="/meals/new">Request meals for any activity</a></p>
-{{ flash(msg=msg, err=err) }}
-
-<form method="get" action="/rooms/meals" class="rm-mfilter card">
-  <label>From <input type="date" name="from" value="{{ start.isoformat() }}"></label>
-  <label>To <input type="date" name="to" value="{{ end.isoformat() }}"></label>
-  <label>Show <select name="show"><option value="action" {{ 'selected' if show == 'action' }}>Needs ordering or tagging</option>
-    <option value="all" {{ 'selected' if show == 'all' }}>Everything in these dates</option></select></label>
-  <label class="rm-chk"><input type="checkbox" name="waiting" value="1" {{ 'checked' if include_waiting }}> Include rooms still awaiting approval</label>
-  <button class="btn small" type="submit">Show</button>
-</form>
-{% if waiting and not include_waiting %}<p class="rm-hint">{{ waiting }} meal form{{ '' if waiting == 1 else 's' }} in these dates {{ 'is' if waiting == 1 else 'are' }} waiting for the room to be approved first.</p>{% endif %}
-
-{% for f in forms %}
-{% set r = f.reservation %}
-<section class="rm-mcard card" id="r{{ r.id }}" aria-labelledby="t{{ r.id }}">
-  <header class="rm-mhead">
-    <div>
-      <h2 id="t{{ r.id }}">{{ f.title }}</h2>
-      <p class="rm-hint"><strong>{{ f.when }}</strong> · {{ f.hours }} · <code>{{ r.ref_code }}</code> ·
-        {{ f.requester_name }}{% if f.requester_unit %} ({{ f.requester_unit }}){% endif %}{% if f.is_external %} <span class="badge amber">Guest</span>{% endif %}
-        {% if f.awaiting_room %}· <span class="badge amber">○ room awaiting approval</span>{% endif %}</p>
-    </div>
-    <div class="rm-mfacts"><span><b>{{ f.pax if f.pax is not none else '?' }}</b> pax</span>
-      <a href="/rooms/meals/{{ r.id }}/form.pdf" target="_blank" rel="noopener">PDF</a> · <a href="/rooms/meals/{{ r.id }}">Form</a></div>
+{% macro filters() %}
+  <input type="hidden" name="from" value="{{ start.isoformat() }}">
+  <input type="hidden" name="to" value="{{ end.isoformat() }}">
+  <input type="hidden" name="show" value="{{ show }}">
+  {% if include_waiting %}<input type="hidden" name="waiting" value="1">{% endif %}
+{% endmacro %}
+<div class="ro-page">
+  <header class="ro-header">
+    <h1 class="page">Conference room meals</h1>
+    <nav aria-label="Meal requests">
+      <a href="/meals">Manage requests</a>
+      <a href="/meals/new">Request meals</a>
+    </nav>
+    <details class="ro-nav">
+      <summary>Room links</summary>
+      {% include "_rooms_tabs.html" %}
+    </details>
   </header>
-  {% if f.special_request %}<p class="rm-special"><strong>Special request:</strong> {{ f.special_request }}</p>{% endif %}
-  <div class="table-wrap"><table class="list resp-table resp-table-wide">
-    <thead><tr><th>Meal</th><th>Deliver at</th><th>Status</th><th>Tag it</th></tr></thead>
-    <tbody>
-    {% for i in f["items"] if i.wanted %}
-    <tr>
-      <td data-label="Meal"><strong>{{ i.label }}</strong></td>
-      <td data-label="Deliver at">{{ meal_clock(i.deliver_at) }}</td>
-      <td data-label="Status"><span class="badge {{ meal_status_badge[i.status] }}">{{ meal_status_label[i.status] }}</span>
-        {% if i.status_at and i.status != 'pending' %}<div class="rm-hint">{{ (i.status_by or '') }} · {{ i.status_at[:16].replace('T', ' ') }}{% if i.status_note %}<br>{{ i.status_note }}{% endif %}</div>
-        {% elif i.status_note %}<div class="rm-hint">{{ i.status_note }}</div>{% endif %}</td>
-      <td data-label="Tag it" class="actions">
-        <form method="post" action="/rooms/meals/{{ r.id }}/tag" class="rm-tagform">
-          <input type="hidden" name="meal" value="{{ i.meal }}">
-          <input type="hidden" name="from" value="{{ start.isoformat() }}"><input type="hidden" name="to" value="{{ end.isoformat() }}"><input type="hidden" name="show" value="{{ show }}">{% if include_waiting %}<input type="hidden" name="waiting" value="1">{% endif %}
-          <input name="note" maxlength="200" placeholder="note (optional)" aria-label="Note for {{ i.label }}">
-          {% if i.status == 'pending' %}
-            <button class="btn small" name="status" value="requested" {{ 'disabled title="Approve the room first"' if r.status != 'approved' }}>Mark requested</button>
-            <button class="btn ghost small" name="status" value="cancelled">Cancel</button>
-          {% elif i.status == 'requested' %}
-            {% set future = f.reservation.day > today.isoformat() %}
-            <button class="btn small" name="status" value="delivered" {{ 'disabled title="Not before the day"' if future }}>Delivered</button>
-            <button class="btn ghost small" name="status" value="not_delivered" {{ 'disabled title="Not before the day"' if future }}>Not delivered</button>
-            <button class="btn ghost small" name="status" value="cancelled">Cancel</button>
-            <button class="btn ghost small" name="status" value="pending" title="Undo: it was not actually requested">Undo</button>
-          {% elif i.status == 'cancelled' %}
-            <button class="btn ghost small" name="status" value="pending">Reopen</button>
-          {% else %}
-            <button class="btn ghost small" name="status" value="requested">Reopen</button>
+  {% if not updated %}{{ flash(msg=msg, err=err) }}{% endif %}
+  <details class="ro-filter">
+    <summary>Filters <span>{{ start.strftime('%d %b %Y') }} – {{ end.strftime('%d %b %Y') }} · {{ 'Needs action' if show == 'action' else 'All forms' }}{% if include_waiting %} · Including unapproved rooms{% endif %}</span></summary>
+    <form method="get" action="/rooms/meals">
+      <label>From<input type="date" name="from" value="{{ start.isoformat() }}"></label>
+      <label>To<input type="date" name="to" value="{{ end.isoformat() }}"></label>
+      <label>Show<select name="show">
+        <option value="action"{% if show == 'action' %} selected{% endif %}>Needs action</option>
+        <option value="all"{% if show == 'all' %} selected{% endif %}>All forms</option>
+      </select></label>
+      <label class="ro-check"><input type="checkbox" name="waiting" value="1"{% if include_waiting %} checked{% endif %}>Include rooms awaiting approval</label>
+      <div class="ro-actions"><button class="btn" type="submit">Apply filters</button><a href="/rooms/meals">Reset</a></div>
+    </form>
+  </details>
+  {% if waiting and not include_waiting %}
+  <p class="ro-waiting">{{ waiting }} meal form{{ '' if waiting == 1 else 's' }} {{ 'is' if waiting == 1 else 'are' }} waiting for the room to be approved.
+    <a href="/rooms/meals?from={{ start }}&amp;to={{ end }}&amp;show={{ show }}&amp;waiting=1">Include waiting rooms</a>
+  </p>
+  {% endif %}
+  {% for f in forms %}
+  {% set r = f.reservation %}
+  {% set approved = r.status == 'approved' %}
+  {% set future = r.day > today.isoformat() %}
+  <section class="ro-card" id="r{{ r.id }}" tabindex="-1" aria-labelledby="t{{ r.id }}">
+    {% if r.id == updated %}{{ flash(msg=msg, err=err) }}{% endif %}
+    <div class="ro-grid">
+      <div class="ro-info">
+        <div class="ro-top">
+          <span class="badge {{ 'green' if approved else 'amber' if f.awaiting_room else 'grey' }}">{{ 'Room approved' if approved else 'Awaiting room approval' if f.awaiting_room else 'Room ' ~ r.status }}</span>
+          <code>{{ r.ref_code }}</code>
+        </div>
+        <h2 id="t{{ r.id }}">{{ f.title }}</h2>
+        <p><strong><time datetime="{{ r.day }}">{{ f.when }}</time></strong> · {{ f.hours }}</p>
+        <p>{{ f.pax ~ (' person' if f.pax == 1 else ' people') if f.pax else 'Headcount missing' }} · {{ f.requester_name }}{% if f.requester_unit %} ({{ f.requester_unit }}){% endif %}{% if f.is_external %} <span class="badge amber">Guest</span>{% endif %}</p>
+        {% if f.special_request %}<p class="ro-special"><strong>Special request</strong><br>{{ f.special_request }}</p>{% endif %}
+        <div class="ro-actions">
+          <a href="/rooms/meals/{{ r.id }}">View form<span class="sr-only"> for {{ f.title }}</span></a>
+          <a href="/rooms/meals/{{ r.id }}/form.pdf" target="_blank" rel="noopener">Open PDF<span class="sr-only"> for {{ f.title }} in a new tab</span></a>
+        </div>
+        {% if f.awaiting_room %}<p class="ro-hint">Approve the room before ordering meals. <a href="/approvals#rooms">Review room requests</a></p>
+        {% elif not approved %}<p class="ro-hint">This booking is closed. Check for any outstanding supplier orders.</p>
+        {% elif future and f.wanted|selectattr('status','equalto','requested')|list %}
+          <p class="ro-hint">Record delivery from {{ f.when }}.</p>
+        {% endif %}
+      </div>
+      <div class="ro-schedule">
+        {% for i in f.wanted %}
+        <article class="ro-meal" aria-labelledby="meal-{{ r.id }}-{{ i.meal }}">
+          <div class="ro-row">
+            <h3 id="meal-{{ r.id }}-{{ i.meal }}"><time datetime="{{ i.deliver_at }}">{{ meal_clock(i.deliver_at) }}</time> {{ i.label }}</h3>
+            <span class="badge {{ meal_status_badge[i.status] }}">{{ meal_status_label[i.status] }}</span>
+          </div>
+          {% if i.status_note %}<p>{{ i.status_note }}</p>{% endif %}
+          {% if i.status_at %}<p class="ro-meta">{{ i.status_by or '' }} · {{ i.status_at[:16].replace('T', ' ') }}</p>{% endif %}
+          {% if approved or f.awaiting_room %}
+          <details class="ro-edit">
+            <summary>
+              {% if approved and i.status == 'pending' %}Record order{% elif i.status == 'requested' and not future %}Record delivery{% else %}Update status{% endif %}
+              <span class="sr-only"> for {{ i.label }} · {{ f.title }}</span>
+            </summary>
+            <form method="post" action="/rooms/meals/{{ r.id }}/tag">
+              {{ filters() }}
+              <input type="hidden" name="meal" value="{{ i.meal }}">
+              <label for="status-{{ r.id }}-{{ i.meal }}">Status for {{ i.label }}</label>
+              <select id="status-{{ r.id }}-{{ i.meal }}" name="status" required>
+                <option value="" selected disabled>Choose status</option>
+                {% for status in moves[i.status] %}
+                  {% set locked = (status == 'requested' and not approved) or (status in ('delivered','not_delivered') and future) %}
+                  <option value="{{ status }}"{% if locked %} disabled{% endif %}>
+                    {% if status == 'requested' %}{{ 'Mark requested' if i.status == 'pending' else 'Reopen as requested' }}
+                    {% elif status == 'pending' %}{{ 'Reopen' if i.status == 'cancelled' else 'Undo order' }}
+                    {% elif status == 'cancelled' %}Cancel meal
+                    {% else %}{{ meal_status_label[status] }}{% endif %}
+                  </option>
+                {% endfor %}
+              </select>
+              <label>Note for {{ i.label }} (optional)<input name="note" maxlength="200"></label>
+              {% if i.status == 'requested' %}<p class="ro-meta">If cancelling, contact the supplier separately.</p>{% elif i.status == 'pending' and approved %}<p class="ro-meta">Mark requested after placing the order with the supplier.</p>{% endif %}
+              <button class="btn" type="submit">Update {{ i.label }}</button>
+            </form>
+          </details>
           {% endif %}
-        </form>
-      </td>
-    </tr>
-    {% endfor %}
-    </tbody></table></div>
-  {% if f["items"]|selectattr('wanted')|selectattr('status', 'equalto', 'pending')|list|length > 1 and r.status == 'approved' %}
-  <form method="post" action="/rooms/meals/{{ r.id }}/tag-all" class="rm-tagall">
-    <input type="hidden" name="from" value="{{ start.isoformat() }}"><input type="hidden" name="to" value="{{ end.isoformat() }}"><input type="hidden" name="show" value="{{ show }}">{% if include_waiting %}<input type="hidden" name="waiting" value="1">{% endif %}
-    <button class="btn small" type="submit">Mark everything still pending as requested</button>
-  </form>{% endif %}
-</section>
-{% else %}
-{{ empty_state("Nothing to order", "No meal forms need ordering or tagging in these dates." if show == 'action' else "No meal forms in these dates.", "🍽") }}
-{% endfor %}
+        </article>
+        {% endfor %}
+        {% if approved and f.pending|length > 1 %}
+        <details class="ro-batch">
+          <summary>Review {{ f.pending|length }} pending meals<span class="sr-only"> for {{ f.title }}</span></summary>
+          <form method="post" action="/rooms/meals/{{ r.id }}/tag-all">
+            {{ filters() }}
+            <input type="hidden" name="reviewed" value="{{ f.reviewed }}">
+            <strong>Already ordered with the supplier?</strong>
+            <ul>{% for i in f.pending %}<li>{{ i.label }} · {{ meal_clock(i.deliver_at) }}</li>{% endfor %}</ul>
+            <p>Confirm only after ordering these meals. This update does not contact the supplier.</p>
+            <button class="btn" type="submit">Mark {{ f.pending|length }} meals as requested</button>
+          </form>
+        </details>
+        {% endif %}
+      </div>
+    </div>
+  </section>
+  {% else %}
+    <section class="ro-card ro-empty">
+      <h2>{{ 'No orders need an update' if show == 'action' else 'No meal forms in this view' }}</h2>
+      {% if show == 'action' %}<a href="/rooms/meals?from={{ start }}&amp;to={{ end }}&amp;show=all{% if include_waiting %}&amp;waiting=1{% endif %}">See all forms in these dates</a>
+      {% else %}<p>Change the dates or include rooms awaiting approval.</p>{% endif %}
+    </section>
+  {% endfor %}
+</div>
 {% endblock %}

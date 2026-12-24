@@ -252,11 +252,19 @@ def tag(conn, rid, meal, new_status, by, note=None, today=None):
     return get_form(conn, rid)
 
 
-def tag_all_requested(conn, rid, by, note=None):
+def pending_snapshot(form):
+    """Identify the form revision and the pending meals shown for group review."""
+    keys = sorted(i["meal"] for i in form["wanted"] if i["status"] == "pending")
+    return f'{form["version"]}:' + ",".join(keys)
+
+
+def tag_all_requested(conn, rid, by, note=None, *, reviewed=None):
     """The Administrative Section has placed the whole order: every wanted meal still pending becomes requested."""
     form = get_form(conn, rid)
     if form is None:
         raise MealError("There is no meal form for that reservation.")
+    if reviewed is not None and reviewed != pending_snapshot(form):
+        raise MealError("The meal form changed. Review the pending meals again before confirming.")
     n = 0
     for i in form["items"]:
         if i["wanted"] and i["status"] == "pending":
@@ -306,7 +314,7 @@ def list_for_admin(conn, start, end, show="action", include_unapproved=False):
         f["overall"] = overall(f)
         if show == "action" and not any(i["wanted"] and i["status"] in ("pending", "requested") for i in f["items"]):
             continue
-        if show == "action" and f["reservation"]["status"] not in ("approved",):
+        if show == "action" and not (approved or (include_unapproved and f["awaiting_room"])):
             continue
         out.append(f)
     return out

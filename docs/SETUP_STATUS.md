@@ -1855,6 +1855,38 @@ Next, check draft CI and verify the cabinet on physical phones.
 The shared preview is unchanged. Trophy Room awaits separate
 release authorization.
 
+## UX review 28 — Conference room meals, December 22, 2026
+
+Review branch `ux/room-meal-orders` from `06aba4ac`. Implementation
+`007071d1`. The [phone and desktop comparison](design/room-meal-orders.pdf)
+uses synthetic bookings. At `/rooms/meals`, the Administrative Section
+can see meal times, headcount, dietary notes and status together. Staff
+can open the filters or room navigation, record an individual update or
+review the pending meals for a booking before confirming a group order.
+
+The group review includes the form revision and pending meal keys. A
+changed selection or revised form triggers a fresh review on submission.
+The record still describes an order placed separately with a supplier.
+The waiting filter now shows unapproved bookings in Needs action without
+allowing staff to mark them ordered. Closed bookings display history
+without editing controls. The form, PDF and booking links are preserved.
+
+101 broader checks passed. In Chromium the original label wrapped the
+dropdown, so the test reported the dropdown state for disabled options.
+After linking the label explicitly, 25 focused checks passed, including
+keyboard navigation past disabled delivery choices and group review
+without scripts. A test client deprecation warning remains.
+35 tests passed in combination with the 25 earlier UX branches.
+The local test copy retained both sets of setup notes where Team and
+the search release overlapped. Application code combined cleanly.
+
+Checked 35 layouts across seven synthetic Chromium scenarios from 320
+to 1366 pixels, including dark mode and high contrast with larger text.
+Verified the interactive comparison at five widths, seven-page PDF,
+release note, dependency lock inputs and whitespace. No physical phone
+test, shared preview change, merge or deployment. Next proposed feature
+is Conference room → Closures (`/rooms/blocks`).
+
 ## Office release authorization — December 18, 2026
 
 The owner authorized merging [PR #892](https://github.com/jongsky25/css-is/pull/892)
