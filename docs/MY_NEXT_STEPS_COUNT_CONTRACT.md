@@ -277,10 +277,13 @@ These are source observations, not measured performance or staff-usability resul
    at least one visible eligible step. No-step candidates contribute zero.
 4. A document can match several states. Label the control group “Documents with…”
    and explain: “A document can appear in more than one group.”
-5. State options: All, Ready for you, Waiting, Needs attention. A separate
-   “Overdue only” checkbox intersects with state at the SAME STEP level.
-   Due today is not overdue; absent deadlines never count as overdue. Use one
-   application-local date and one database read snapshot per response.
+5. Choose All, Ready for you, Waiting or Needs attention. The deadline and
+   state must both match the same step. Personal deadlines include any date,
+   overdue, today, tomorrow and this week (Monday through Sunday in Manila).
+   A step due today is on time. Undated steps appear only under Any date.
+   Division follow-up keeps its Overdue only checkbox. Use one local date
+   and one database read snapshot per response. Dated personal requests
+   use the bounded scan with the same date window for summary and display.
 6. Counts on state controls reflect the selected deadline restriction but ignore
    the selected state. Thus Ready's badge equals the number of distinct documents
    reachable through every page of Ready with that deadline restriction.

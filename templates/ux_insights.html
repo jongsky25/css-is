@@ -192,9 +192,11 @@
       {% if digest.search.by_category %}
       <ul class="side-list">
         {% for c in digest.search.by_category %}
-        <li><span>{{ c.category }}</span><span class="v"><strong>{{ c.empty }}</strong> of {{ c.views }} empty</span></li>
+        <li><span>{{ c.category }}</span><span class="v"><strong>{{ c.empty }}</strong> of {{ c.views }} empty ({{ "%.1f"|format(100*c.empty/c.views) }}%)</span></li>
         {% endfor %}
       </ul>
+      <p><a href="/admin/ux-insights/handoff?days={{ days }}&amp;version={{ version_filter|urlencode }}&amp;fmt=search" download>Download search counts (JSON)</a></p>
+      <p class="hint">Includes the reporting window and category totals only. An empty result can be correct.</p>
       {% else %}<p class="empty">No category counts in this window.</p>{% endif %}
     </div>
     <div class="acard">

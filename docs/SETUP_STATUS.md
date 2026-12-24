@@ -118,6 +118,79 @@ Next, try one automatic and one called rally with four people on phones.
 Check whether everyone understands the switch before the opponent hits.
 No physical-device acceptance, shared preview or production release yet.
 
+## Office Search wording and preview bundle — December 23, 2026
+
+[PR #990](https://github.com/jongsky25/css-is/pull/990) on
+`feat/search-review-recovery` recognizes more English, Filipino and
+Taglish requests. Unknown words still prevent a shortcut. The runtime
+bundle now includes `search_lookups.py`, which was missing in preview
+and import checks. All 18 setup and preview checks and four bundle tests
+passed locally.
+
+In the [known-query retest](../evaluations/search/README.md#retest-of-49-navigation-misses)
+all 49 selected searches ranked first on mobile, desktop and Full results.
+Both 300-query sets scored 293 on each interface. After the targeted
+replays, the latest set reached 295. The older set stayed at 293.
+The initial search suite passed 99 checks. A later deadline change failed
+an ambiguity check. After narrowing it, all 59 checks in the final
+focused run passed, including the replays and restricted records.
+
+Next, check PR validation and use an independent set to measure the
+98% goal. These results used isolated synthetic fixtures and Chromium.
+No physical phone acceptance, merge or deployment in this round.
+
+## Office Search independent evaluation — December 23, 2026
+
+[PR #990](https://github.com/jongsky25/css-is/pull/990) remains open on
+`feat/search-review-recovery`. The [independent comparison](../evaluations/search/README.md#independent-comparison)
+used 300 new synthetic phrases, separate from a 300-case retest. First
+links improved from 79 to 196 on both mobile and desktop and from 81 to 198
+on Full results. The target remains 294. The retest scored 293/300.
+No staff data or AI answer service was used.
+
+Implementation `1230d241` added conversational matching, scoped record
+lookups, spelling suggestions and personal claim deadlines. A follow-up
+at `a895f0bb` restored a supplies shortcut. All 49 follow-up checks
+passed, including permissions, ambiguous requests and calendar boundaries.
+The targeted replay scored 23/24 per interface. The first-run scores
+above include the original regression.
+
+Next, review the remaining wording gaps. Consider labeled suggestions
+for near matches that preserve ownership, date and other qualifiers.
+Use another independent set for the next first-run estimate. Check CI
+before merging. No production release or physical phone test in this round.
+
+## Office Search review and recovery — December 23, 2026
+
+[PR #985](https://github.com/jongsky25/css-is/pull/985) merged as `b15ce301`
+and [deployed 13.16](https://github.com/jongsky25/css-is/actions/runs/51243746800).
+[PR #990](https://github.com/jongsky25/css-is/pull/990) on
+`feat/search-review-recovery` adds dated personal document
+steps, a weekday schedule, spelling tie handling, empty search recovery and
+a category-only download in Admin → UX Insights. The three known misses
+now rank first, including the newly filtered destination for review today.
+
+The [300-query comparison](../evaluations/search/README.md#round-12-with-300-new-queries)
+scored 250/300 on mobile and 251/300 in Full results before the follow-up
+in `36730bc7`. Neither met the 98% goal. This was a seeded synthetic sample.
+Preserve the first attempts separately from regression results. Local
+checks covered phone navigation, permissions, date boundaries, individual
+step deadlines, the half-month schedule boundary and the admin download. The 300 familiar
+requests scored 298/300 after fixes on both interfaces. A desktop Chromium
+Control+K retest matched every mobile first link and target rank. Two
+Linux WebKit checks passed. The old overdue browser journey now uses the
+deadline menu and still checks the legacy return URL and keyboard path.
+
+Closed 16 superseded search drafts while retaining the branches. [PR #934](https://github.com/jongsky25/css-is/pull/934)
+explicitly replaced #929–933. The commits for #938, #940, #942, #944, #946,
+#948, #950, #952, #954, #957 and #958 are in main through
+[PR #963](https://github.com/jongsky25/css-is/pull/963).
+
+Next, verify CI on the current branch and review before any release.
+An independently authored staff sample, a physical phone check and the
+aggregate staff results are outstanding. No staff export was available.
+Use the category counts for a dated version window to prioritize common
+empty searches. Keep individual queries and identifiers out of Git.
 ## Live pickleball phase 3 — December 22, 2026
 
 Branch `review/pickleball-partner-history` at implementation `94b84e07`
@@ -2729,6 +2802,122 @@ JavaScript syntax, release note, lock inputs and whitespace. No physical
 TV or QR scan test, full release suite, shared preview change, merge or
 deployment. Next proposed feature is the Wellness breaks approval queue
 at `/approvals#wellness`.
+## UX review 37 — Wellness break approvals, December 23, 2026
+
+Branch `ux/wellness-approval-queue` from `39774c94`, implementation
+`fde92b71`. The [six-page comparison](design/wellness-approval-queue.pdf)
+uses synthetic requests. At `/approvals#wellness`, chiefs can search by
+employee or section, filter today's breaks and late filings, and check
+the full time range and weekly total including pending requests. Both
+decisions have a review step with an optional message to the employee.
+The server checks that the request is still pending when it writes the
+decision. Confirmation and error messages appear in the wellness queue.
+
+110 targeted tests passed on the original base `7304ee7d`. In a temporary
+checkout with 34 earlier UX branches, 68 tests passed. Application changes
+combined cleanly. Eight overlapping status updates were retained locally.
+All four new tests passed again after rebasing onto the latest pickleball
+merge. The test client still reports a Starlette deprecation warning.
+
+Checked 30 pairs of Chromium captures across 320, 390, 768 and 1366 pixels,
+including dark mode and larger high-contrast text. The feedback shortcut
+moves below the content while confirming. Verified the comparison controls,
+PDF page count, workspace doctor, Python compilation, JavaScript syntax,
+release note, lock inputs and whitespace. No physical phone acceptance,
+full release suite, shared preview update, merge or deployment. Next
+proposed feature is the wellness decision page opened from email at
+`/wellness/decide/{claim_id}`.
+## UX review 38 — Wellness decisions by email, December 23, 2026
+
+Branch `ux/wellness-email-decision` from `afe28eb9`, implementation
+`b9ad77ad`. The [six-page comparison](design/wellness-email-decision.pdf)
+uses synthetic employees and requests. Opening `/wellness/decide/{claim_id}`
+still only previews the decision. The page identifies the approver, shows
+the full break time and pairs the selected action with its confirmation
+button. The employee message is optional and supports line breaks.
+Confirmation works without JavaScript. The receipt confirms the saved
+decision without asserting that the follow-up email was delivered.
+
+A concurrent decision or withdrawal prevents the update. Expired links
+and former approvers see no claim details. The signed page opts out of
+caching, indexing, referrer sharing and installation as a start URL.
+The manifest block matches room email decisions. The conditional update
+matches the Wellness approvals branch.
+
+208 targeted tests passed on the original base `39774c94`. A temporary
+checkout combining 35 earlier UX branches passed 42 checks. Application
+changes combined cleanly. Nine overlapping status entries were retained
+locally. After rebasing on the latest pickleball merge, 30 tests passed
+covering the email page and notifications. Starlette still reports a
+test client deprecation warning.
+
+Checked 30 before-and-after pairs in Chromium across 320, 390, 768 and
+1366 pixels. Verified the comparison controls at five widths, PDF page
+count, workspace doctor, Python compilation, release note, lock inputs
+and whitespace. No physical phone acceptance, live email delivery test,
+full release suite, shared preview update, merge or deployment. Next
+proposed feature is Work arrangements at `/approvals#awa`.
+## UX review 39 — Work arrangement approvals, December 23, 2026
+
+Branch `ux/work-arrangement-approvals` from `afe28eb9`, implementation
+`71598c76`. The [six-page comparison](design/work-arrangement-approvals.pdf)
+uses synthetic requests. At `/approvals#awa`, chiefs can search for an
+employee or section and filter by period, changes or staffing warnings.
+The queue compares the approved and requested schedules, shows the
+employee’s note once and links to each period. Coverage warnings remain
+advisory. The review explains whether the decision keeps or replaces a
+schedule and accepts an optional message to the employee. Confirming a
+decision works without JavaScript. Schedule and Annex C links follow
+the receipt for the period just decided.
+
+Both decisions and withdrawals now check that the request is still
+pending when saving. A failed approval rolls back any attempt to retire
+the existing schedule. The English and Filipino tours cover the new
+controls.
+
+265 targeted tests passed. In a temporary checkout with 36 earlier UX
+branches, 188 tests passed. Application changes combined cleanly.
+Ten overlapping status entries were retained locally. The Starlette
+test client deprecation warning remains.
+
+Checked 30 Chromium capture pairs at 320, 390, 768 and 1366 pixels,
+including dark mode and high contrast with larger text. Verified
+the comparison controls at five widths, PDF page count, workspace
+doctor, Python compilation, JavaScript syntax, release note, lock
+inputs and whitespace. No physical phone acceptance, full release
+suite, shared preview change, merge or deployment. Next proposed
+feature is the period schedule and Annex C downloads at
+`/work-arrangement/schedule`.
+## UX review 40 — Period schedule and Annex C, December 23, 2026
+
+Branch `ux/work-arrangement-schedule` from `afe28eb9`, implementation
+`f1e6dbf4`. The [six-page comparison](design/work-arrangement-schedule.pdf)
+uses synthetic staff and filings. At `/work-arrangement/schedule`, the
+selected period leads. The page groups PDF and Excel downloads by date
+and explains the bureau-wide scope of Annex C. The files use the existing
+exporters. Coverage estimates include pending changes. Search and filing
+status filters affect only the roster. The English and Filipino tours
+explain the new controls.
+
+Admin No AWA forms show the effective period and the reason printed on
+Annex C. Historical rosters link to the current period. Success and
+validation feedback return to the selected roster. The approvals link
+follows the same eligibility check as the queue.
+
+214 targeted tests passed, including checks of the exported workbook
+and PDF. Another 199 passed in a temporary checkout with 37 prior UX
+branches. Application changes combined cleanly. Eleven overlapping
+status entries were retained locally. The Starlette test client
+deprecation warning remains. All five schedule tests passed again
+after refining the narrow chart.
+
+Checked 30 Chromium capture pairs at 320, 390, 768 and 1366 pixels,
+including dark mode and high contrast with large text. Verified the
+comparison controls at five widths, PDF page count, workspace doctor,
+Python compilation, JavaScript syntax, release note, lock inputs and
+whitespace. No physical phone acceptance, full release suite, shared
+preview change, merge or deployment. Next proposed feature is
+Who’s in the office today at `/work-arrangement/day`.
 
 ## Garden office through phase 10 — December 18, 2026
 

@@ -1,55 +1,75 @@
 {% extends "public_layout.html" %}
+{% from "_wellness_icons.html" import activity_icon %}
 {% block title %}Wellness break decision — Office Connect{% endblock %}
+{# Keep the private email URL out of the installed app's launch settings. #}
+{% block public_manifest %}{% endblock %}
+{% block head %}
+<link rel="stylesheet" href="/static/css/wellness-email.css?v={{ APP_VERSION }}">
+{% endblock %}
+{% block public_brand %}
+<div class="we-brand"><span class="equity-mark sm" aria-hidden="true"></span> Office Connect</div>
+{% endblock %}
 
 {% block content %}
-<div class="pub-card" style="max-width:440px; margin:8vh auto 0;">
-  <div style="font-weight:800; font-size:1.1rem;">CSS<span style="color:var(--accent);">·</span>IS</div>
-
-  {% if settled %}
-    <h1 style="font-size:1.25rem; margin:.8rem 0 .2rem;">Nothing left to decide</h1>
-    <p class="muted small" style="margin:0 0 1.2rem;">
-      {{ claim.person_name }}'s wellness break on {{ claim.break_date }} at {{ claim.start_time }}.<br>
-      {{ err }}
-    </p>
-    <div class="small" style="text-align:center;"><a href="/approvals">Open your approvals</a></div>
-
-  {% elif not valid %}
-    <h1 style="font-size:1.25rem; margin:.8rem 0 .2rem;">This link isn't valid</h1>
-    <p class="muted small" style="margin:0 0 1.2rem;">
-      {{ err or "It may have expired, already been used, or the request may have already been decided by someone else." }}
-    </p>
-    <div class="small" style="text-align:center;"><a href="/login">Sign in to Office Connect</a></div>
-
-  {% elif done %}
-    <h1 style="font-size:1.25rem; margin:.8rem 0 .2rem;">
-      {{ "Approved" if verb == "approved" else "Denied" }}
-    </h1>
-    <p class="muted small" style="margin:0 0 1.2rem;">
-      {{ claim.person_name }}'s wellness break on {{ claim.break_date }} at {{ claim.start_time }}
-      was {{ verb }}. They've been notified by email.
-    </p>
-    <div class="small" style="text-align:center;"><a href="/login">Sign in for the full dashboard</a></div>
-
+<article class="pub-card we">
+  {% if pending %}
+    <h1>Wellness break</h1>
+  {% elif verb %}
+    <div class="we-result" role="status">
+      <h1>Break {{ verb }}</h1>
+      <p>Your decision is saved. You can close this page.</p>
+    </div>
+  {% elif settled %}
+    <div class="we-result" role="status">
+      <h1>Nothing left to decide</h1>
+      <p>{{ settled }}</p>
+      {% if request.method == 'POST' %}<p>Your submission didn’t change the request.</p>{% endif %}
+    </div>
   {% else %}
-    <h1 style="font-size:1.25rem; margin:.8rem 0 .2rem;">Confirm your decision</h1>
-    <p class="muted small" style="margin:0 0 1.2rem;">
-      <strong>{{ claim.person_name }}</strong>{% if claim.section %} · {{ claim.section }}{% endif %}<br>
-      {{ claim.break_date }} at {{ claim.start_time }} · {{ claim.hours }}h · {{ claim.activity_label }}
-      {% if claim.note %}<br><em>“{{ claim.note }}”</em>{% endif %}
-    </p>
-    <form method="post" action="/wellness/decide/{{ claim.id }}" data-loading="Saving…">
-      <input type="hidden" name="token" value="{{ token }}">
-      <div class="field" style="display:flex; gap:1.2rem; margin-bottom:.8rem;">
-        <label><input type="radio" name="action" value="approve" {% if action == 'approve' %}checked{% endif %}> Approve</label>
-        <label><input type="radio" name="action" value="deny" {% if action == 'deny' %}checked{% endif %}> Deny</label>
-      </div>
-      <div class="field">
-        <label for="note">Note (optional)</label>
-        <input id="note" name="note" type="text" maxlength="300" placeholder="Shown to the requester">
-      </div>
-      <button type="submit" class="btn block" style="font-size:1rem; padding:.7rem;">Confirm</button>
-    </form>
+    <h1>This link isn't valid</h1>
+    <p>The link may have expired or the request may have moved to another approver. Check your latest email or open Wellness approvals.</p>
   {% endif %}
-</div>
+
+  {% if pending or verb or settled %}
+  <section class="we-break" aria-label="Wellness break details">
+    <div class="we-person">
+      {% if pending %}<div class="we-icon">{{ activity_icon(activity) }}</div>{% endif %}
+      <div>
+        <h2>{{ employee }}</h2>
+        {% if pending %}<div>{{ section ~ ' · ' if section }}{{ activity_label }}</div>{% endif %}
+      </div>
+    </div>
+    <div class="we-date"><time datetime="{{ day }}">{{ date_label }}</time> · {{ hours }} hour{{ 's' if hours != 1 }}</div>
+    <strong class="we-time">{{ time_range }}</strong>
+    {% if filed_late %}<span class="we-late">Filed late</span>{% endif %}
+    {% if note %}<p class="we-note">“{{ note }}”</p>{% endif %}
+  </section>
+  {% endif %}
+
+  {% if pending %}
+  <form method="post" action="/wellness/decide/{{ claim_id }}" data-loading="Saving…">
+    <input type="hidden" name="token" value="{{ token }}">
+    <fieldset>
+      <legend>Deciding as <strong>{{ approver_name }}</strong></legend>
+      <div class="we-choices">
+        {% for value, label in [('approve', 'Approve'), ('deny', 'Deny')] %}
+        <label><input type="radio" name="action" value="{{ value }}" required {% if action == value %}checked{% endif %}>{{ label }}</label>
+        {% endfor %}
+      </div>
+    </fieldset>
+    <label class="we-label" for="note">Message to {{ employee }}</label>
+    <textarea id="note" name="note" rows="2" maxlength="300" aria-describedby="we-hint"></textarea>
+    <p id="we-hint">Optional · Up to 300 characters</p>
+    <button type="submit" class="btn block">
+      <span class="we-default">Confirm decision</span>
+      <span class="we-approve">Confirm approval</span>
+      <span class="we-deny">Confirm denial</span>
+    </button>
+  </form>
+  {% endif %}
+  <a class="we-queue" href="{{ '/approvals#wellness' if request.state.user else '/login?next=%2Fapprovals%23wellness' }}">
+    {{ 'Open Wellness approvals' if request.state.user else 'Sign in to Wellness approvals' }} <span aria-hidden="true">→</span>
+  </a>
+</article>
 {% endblock %}
 {% block foot %}{% endblock %}

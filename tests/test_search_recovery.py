@@ -153,6 +153,14 @@ def test_mobile_recovery_does_not_search_ahead(grid_browser, directory, app_mod,
             assert category.input_value() == "all" and field.input_value() == "Coral Bay"
             assert palette.locator("#cmdkResults a .pi-title").first.inner_text() == "Coral Bay"
             page.screenshot(path=str(tmp_path / "ranked.png"))
+            field.fill("Where can I find Coral Bay?")
+            pair = recovery.get_by_text("Try “Coral Bay”")
+            pair.wait_for(timeout=5000)
+            before = len(requests)
+            pair.tap()
+            palette.locator(".search-best").wait_for(timeout=5000)
+            assert field.input_value() == "Coral Bay"
+            assert [r["q"] for r in requests[before:]] == [["Coral Bay"]]
             field.fill("zxvnoresults")
             recovery.get_by_text("Edit search").tap(timeout=5000)
             assert field.evaluate("el => document.activeElement===el && el.selectionEnd===el.value.length && !el.selectionStart")
@@ -167,3 +175,14 @@ def test_mobile_recovery_does_not_search_ahead(grid_browser, directory, app_mod,
             assert requests[-1]["scope"] == ["css"] and requests[-1]["q"] == ["Coral"]
         finally:
             context.close()
+
+
+def test_question_recovery_preserves_pairs_and_checks_identifiers(directory, viewer):
+    q = "Where can I find Coral Bay?"
+    response = viewer.get("/search", params={"q": q, "category": "people"})
+    assert response.context["hits"] == 0
+    assert response.context["recovery_words"] == ["Coral Bay", "Coral", "Bay"]
+    assert "q=Coral+Bay&amp;category=people&amp;scope=all" in response.text
+    assert sources.recovery_phrases("Saan ko makikita ang Coral Bay?") == ["Coral Bay", "Coral", "Bay"]
+    assert sources.recovery_phrases("What is TF-2610-0001 for?") == []
+    assert sources.recovery_phrases("Which person uses x@example.org?") == []
