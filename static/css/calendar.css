@@ -436,12 +436,58 @@ a.cal-tt:focus-visible { outline:none; }
 .cal-tl-row .cal-more { font-size:.66rem; color:var(--soft); align-self:end; z-index:1; }
 
 /* quick-add sheet (H2) */
-.cal-quick { border:1px solid var(--line); border-radius:16px; padding:1.1rem 1.3rem; max-width:34rem; width:calc(100% - 2rem); background:var(--surface); color:var(--ink); }
-.cal-quick::backdrop { background:rgba(20,30,50,.45); }
-.cal-quick h2 { margin:0 0 .6rem; font-size:1.1rem; }
-.cal-quick label { display:block; font-size:.82rem; font-weight:600; margin:.4rem 0; }
-.cal-quick input:not([type=hidden]), .cal-quick select { width:100%; box-sizing:border-box; font:inherit; padding:.4rem .55rem; border:1px solid var(--line); border-radius:8px; }
-.cal-quick .cf-row { display:flex; gap:.7rem; flex-wrap:wrap; } .cal-quick .cf-row > label { flex:1 1 9rem; }
+/* Keep both exits and the primary action reachable when the keyboard shortens the viewport. */
+.cal-quick {
+  --cq-pad:clamp(.8rem, 4vw, 1.25rem);
+  border:1px solid var(--line);
+  border-radius:18px;
+  padding:0;
+  width:min(30rem, calc(100% - 1.25rem));
+  max-width:none;
+  max-height:calc(100% - 1.25rem);
+  background:var(--surface);
+  color:var(--ink);
+}
+.cal-quick::backdrop { background:rgba(15,25,46,.54); }
+.cal-quick form { display:flex; flex-direction:column; margin:0; max-height:calc(100dvh - 1.5rem); }
+.cal-quick .cq-head, .cal-quick .cf-actions {
+  display:flex; flex:none; justify-content:space-between; align-items:center;
+  padding:.45rem var(--cq-pad); margin:0; gap:.4rem;
+}
+.cal-quick .cq-head { border-bottom:1px solid var(--line); }
+.cal-quick h2 { margin:0; font-size:1.25rem; letter-spacing:-.025em; }
+.cal-quick .cq-body {
+  display:grid; grid-template-columns:minmax(0,1fr); gap:.75rem;
+  overflow-y:auto; overscroll-behavior:contain; padding:1rem var(--cq-pad);
+}
+.cal-quick label { display:grid; gap:.25rem; min-width:0; font-size:.875rem; font-weight:700; }
+.cal-quick .cf-row { grid-template-columns:repeat(2,minmax(0,1fr)); gap:.65rem; }
+.cal-quick input:not([type=hidden]), .cal-quick select, .cal-quick .datefix-disp {
+  width:100%; min-width:0; box-sizing:border-box; color:var(--ink); background:var(--bg);
+  font:inherit; font-size:max(1rem,16px); font-weight:400; padding:.45rem .6rem;
+  min-height:44px; border:1px solid var(--line); border-radius:10px;
+}
+.cal-quick .datefix { min-width:0; }
+.cal-quick .datefix-disp { display:flex; align-items:center; justify-content:space-between; }
+.cal-quick .datefix-disp.empty, .cal-quick input::placeholder { color:var(--soft); opacity:1; }
+.cal-quick .cal-hint { margin:0; }
+.cal-quick .cf-actions { border-top:1px solid var(--line); padding-block:.75rem; }
+.cal-quick .cal-btn, .cal-quick a[data-more] { display:inline-flex; align-items:center; min-height:44px; font-weight:700; }
+.cal-quick .cal-btn[hidden] { display:none; }
+.cal-quick .cq-head button { background:transparent; color:var(--accent); border:0; padding:0 .2rem; }
+.cal-quick [data-more] { font-size:.9rem; }
+.cal-quick .primary { padding:.6rem 1.3rem; border-radius:11px; }
+.cal-quick a.primary { width:100%; color:var(--on-accent); }
+@media (max-width:420px) {
+  .cal-quick .datefix-disp::after { content:none; }
+  .cal-quick .cf-row input[type=time] { padding-inline:.25rem; }
+  .cal-quick .primary { padding-inline:.8rem; }
+}
+@media (max-width:359px) {
+  .cal-quick .cf-row { grid-template-columns:minmax(0,1fr); }
+  .cal-quick .primary { padding-inline:.45rem; }
+}
+
 @media (max-width:760px) { .cal-timeline { font-size:.9rem; } }
 
 /* import review (P0.3): the "needs you" list, bulk tools, the sticky summary bar */
@@ -622,7 +668,6 @@ a.cal-tt:focus-visible { outline:none; }
   .cal-form { gap:.8rem; }
   .cf-row { grid-template-columns:minmax(0, 1fr); }
   .cf-row:has(input[type=time]) { grid-template-columns:repeat(2, minmax(0, 1fr)); }       /* From / To stay side by side */
-  .cf-row:has(input[type=time]) > label:last-child { grid-column:1 / -1; }                 /* ... the note gets its own line */
 }
 
 /* ---- Phase 3: a calmer, clearer look. Colours come only from the app's tokens, so light, dark,

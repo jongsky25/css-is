@@ -217,6 +217,21 @@ function tappedOutside(dialog, e) {
   var who = form.querySelector("[data-who]");
   var audience = form.querySelector("[data-audience]");
   var hasOwner = !!form.querySelector("[data-owner]").value;
+  var more = form.querySelector("[data-more]");
+  var submit = form.querySelector("button[type=submit]");
+  var needsPeople = form.querySelector("[data-needs-people]");
+  var moreLabel = more.textContent;
+
+  // People can only be picked in the full form. Never widen the audience to make a draft valid.
+  function syncAudience() {
+    var missing = audience.value === "people" && !people.querySelector("input[name=people]");
+    needsPeople.hidden = !missing;
+    submit.disabled = submit.hidden = missing;
+    more.textContent = missing ? "Choose people" : moreLabel;
+    more.classList.toggle("cal-btn", missing);
+    more.classList.toggle("primary", missing);
+  }
+  audience.addEventListener("change", syncAudience);
   var returnFocus = null, releaseFocus = null;
   dlg.addEventListener("close", function () {
     if (releaseFocus) { releaseFocus(); releaseFocus = null; }
@@ -252,11 +267,11 @@ function tappedOutside(dialog, e) {
       el.dispatchEvent(new Event("change", { bubbles: true }));
     });
     setPeople(uid || "", name || "");
-    if (uid && audience) audience.value = "people";
-    var more = form.querySelector("[data-more]");
+    syncAudience();
     more.href = "/calendar/new" + (date ? "?day=" + encodeURIComponent(date) : "");
     returnFocus = document.activeElement;
     dlg.showModal();
+    form.querySelector(".cq-body").scrollTop = 0;
     var first = form.querySelector("[data-first]");
     if (window.OfficeA11y) releaseFocus = OfficeA11y.open(dlg, {initialFocus:first, returnFocus:returnFocus, onDismiss:function () { dlg.close(); }});
     else if (first) first.focus();
@@ -264,7 +279,7 @@ function tappedOutside(dialog, e) {
 
   // "More options…" carries what is already typed into the full form (on a phone the sheet is
   // typed into first, so a bare link would throw that away).
-  form.querySelector("[data-more]").addEventListener("click", function () {
+  more.addEventListener("click", function () {
     var p = [];
     function add(k, v) { if (v) p.push(encodeURIComponent(k) + "=" + encodeURIComponent(v)); }
     ["title", "kind", "audience", "owner_org_id", "start_date", "end_date", "start_time", "end_time", "venue"].forEach(function (n) {
@@ -302,7 +317,10 @@ function tappedOutside(dialog, e) {
 
   form.querySelector("[data-start]").addEventListener("change", function () {
     var end = form.querySelector("[data-end]");
-    if (end.value && end.value < this.value) end.value = "";
+    if (end.value && end.value < this.value) {
+      end.value = "";
+      end.dispatchEvent(new Event("change", { bubbles: true }));
+    }
   });
   if (window.CalendarTimes) CalendarTimes.wire(form, function () { return ""; });
 })();
