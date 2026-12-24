@@ -4,6 +4,10 @@
 {% block title %}Approvals{% endblock %}
 {% block content %}
 {{ approvals_css() }}
+{% if show_chief %}
+<link rel="stylesheet" href="/static/css/wellness-queue.css?v={{ APP_VERSION }}">
+<script src="/static/js/wellness_queue.js?v={{ APP_VERSION }}" defer></script>
+{% endif %}
 
 {#-- One inbox for everything waiting on this approver. It replaced two
      separate pages that the same 13-14 chiefs reached from the same home
@@ -39,11 +43,11 @@
 {% for key, queue in sections %}
 <section class="panel" id="{{ key }}" aria-labelledby="{{ key }}-h" data-tour="appr-{{ key }}">
   {% if key == "wellness" %}
-  <div class="qhead">
+  <div class="wq-header">
     <h2 id="wellness-h">Wellness breaks</h2>
-    <div class="links"><a href="/wellness/dashboard">Utilization dashboard</a> · <a href="/wellness/late">File a late break</a></div>
+    <div><a href="/wellness/dashboard">Utilization dashboard</a><a href="/wellness/late">File a late break</a></div>
   </div>
-  <p class="sub" style="margin:-.3rem 0 .7rem;">Approving keeps the week's 2-hour entitlement honest.</p>
+  {{ flash(msg=wellness_ok, err=wellness_err) }}
   {{ wellness_queue(queue) }}
   {% elif key == "rooms" %}
   <div class="qhead">

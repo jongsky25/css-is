@@ -17769,7 +17769,7 @@ def approvals_inbox(request: Request, ok: str = "", err: str = "", period: str =
             return templates.TemplateResponse(
                 request, "forbidden.html",
                 {"capability": "approvals", "show_scope": False}, status_code=403)
-        wellness = st.list_wellness_approvals(conn, user, orphans=False) if chief else []
+        wellness = st.wellness_approval_queue(conn, user) if chief else []
         awa = st.list_work_arrangement_approvals(conn, user, orphans=False) if chief else []
         room_queue = rooms.queue(conn) if room_admin else []
         if room_admin:                       # opening the inbox is reading the short-notice withdrawals
@@ -17785,9 +17785,13 @@ def approvals_inbox(request: Request, ok: str = "", err: str = "", period: str =
             decided = period
         except ValueError:
             pass
+    wellness_feedback = chief and request.query_params.get("queue") == "wellness"
     return templates.TemplateResponse(request, "approvals.html", {
+        "wellness_ok": ok if wellness_feedback else "",
+        "wellness_err": err if wellness_feedback else "",
         "nav_active": "wellness_approvals", "show_scope": False,
-        "consolidation_reviews": consolidation_reviews, "document_queue": document_queue, "wellness": wellness, "awa": awa, "ok": ok, "err": err,
+        "consolidation_reviews": consolidation_reviews, "document_queue": document_queue, "wellness": wellness, "awa": awa,
+        "ok": "" if wellness_feedback else ok, "err": "" if wellness_feedback else err,
         "room_queue": room_queue, "show_rooms": room_admin, "show_chief": chief,
         "decided_period": decided, "decided_period_label": decided_label,
     })
@@ -17846,14 +17850,16 @@ async def wellness_decide(request: Request, claim_id: int):
         except PermissionError:
             return _wellness_forbid(request)
         except ValueError as e:
-            return RedirectResponse(_inbox_url("wellness", err=str(e)), status_code=303)
+            return RedirectResponse(_inbox_url("wellness", err=str(e), queue="wellness"), status_code=303)
         _audit(request, conn, f"wellness_{action}", target_type="wellness_claim",
                target_id=claim_id,
                summary=f"{verb} {claim['person_name']}'s wellness break "
                        f"on {claim['break_date']} {claim['start_time']}")
     finally:
         conn.close()
-    return RedirectResponse(_inbox_url("wellness", ok=verb.capitalize() + " — done."),
+    when = _humandt(f"{claim['break_date']}T{claim['start_time']}")
+    message = f"{verb.capitalize()} the break on {when}."
+    return RedirectResponse(_inbox_url("wellness", ok=message, queue="wellness"),
                             status_code=303, background=mail)
 
 

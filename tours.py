@@ -195,7 +195,7 @@ TOURS = {
                  "Queues with requests are listed first."},
         {"target": "[data-tour='appr-wellness']",
          "title": "Wellness breaks",
-         "body": "Your staff's break requests. Check the day, time and activity, then approve or deny."},
+         "body": "Search by employee or section. Check the time and weekly hours, then choose Approve or Deny. You can add a message to the employee before confirming."},
         {"target": "[data-tour='appr-awa']",
          "title": "Work arrangements",
          "body": "Filed arrangements for the period. A flag warns when approving would leave a weekday thin; the decision is still yours."},

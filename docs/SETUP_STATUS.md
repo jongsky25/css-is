@@ -2035,6 +2035,31 @@ workspace doctor, Python compilation, JavaScript syntax, release
 note, lock inputs and whitespace. No physical phone acceptance, full
 release suite, shared preview change, merge or deployment.
 Next proposed feature is the weekly roster at `/work-arrangement/roster`.
+## UX review 37 — Wellness break approvals, December 23, 2026
+
+Branch `ux/wellness-approval-queue` from `39774c94`, implementation
+`fde92b71`. The [six-page comparison](design/wellness-approval-queue.pdf)
+uses synthetic requests. At `/approvals#wellness`, chiefs can search by
+employee or section, filter today's breaks and late filings, and check
+the full time range and weekly total including pending requests. Both
+decisions have a review step with an optional message to the employee.
+The server checks that the request is still pending when it writes the
+decision. Confirmation and error messages appear in the wellness queue.
+
+110 targeted tests passed on the original base `7304ee7d`. In a temporary
+checkout with 34 earlier UX branches, 68 tests passed. Application changes
+combined cleanly. Eight overlapping status updates were retained locally.
+All four new tests passed again after rebasing onto the latest pickleball
+merge. The test client still reports a Starlette deprecation warning.
+
+Checked 30 pairs of Chromium captures across 320, 390, 768 and 1366 pixels,
+including dark mode and larger high-contrast text. The feedback shortcut
+moves below the content while confirming. Verified the comparison controls,
+PDF page count, workspace doctor, Python compilation, JavaScript syntax,
+release note, lock inputs and whitespace. No physical phone acceptance,
+full release suite, shared preview update, merge or deployment. Next
+proposed feature is the wellness decision page opened from email at
+`/wellness/decide/{claim_id}`.
 
 ## Garden office through phase 10 — December 18, 2026
 
