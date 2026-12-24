@@ -2141,6 +2141,30 @@ widths, PDF page count, JavaScript syntax, release note, dependency lock
 inputs and whitespace. No physical TV, camera or phone test, shared
 preview change, merge or deployment. Next proposed feature is
 Conference room → QR poster (`/rooms/poster`).
+## UX review 31 — Conference room QR poster, December 23, 2026
+
+Branch `ux/room-qr-poster` from `5c9d4f7d`. Implementation `abe9af19`.
+The [six-page comparison](design/room-qr-poster.pdf) uses inactive sample
+addresses. Section members can print or save the A4 sheet from
+`/rooms/poster`, open the public guest form or copy its permanent `/room`
+address. The QR and visible address use the same URL. Guests see the
+approval step and the meal deadline from the room rules.
+
+The original poster ran to a second sheet with large text. All 15 revised
+Chromium PDFs fit A4 and their rasterized codes decoded to the expected
+guest addresses in ZBar. Checked three address lengths across five layouts
+from 320 to 1366 pixels including dark mode and high contrast. The browser
+test also exercises seasonal decorations and a long host name. Manual print
+instructions now appear by default after the no-script test missed them.
+
+76 tests passed. Another 48 passed with the 28 earlier UX branches in
+a local checkout. Application code combined cleanly. The local copy kept
+both sets of notes during overlaps with Team and Door display setup.
+One Starlette test client deprecation warning remains. Verified the
+interactive comparison at five widths, PDF page count, JavaScript syntax,
+release note, lock inputs and whitespace. No physical printer, camera or
+phone check, shared preview change, merge or deployment. Next proposed
+feature is the public conference room request form (`/room`).
 
 ## Garden office through phase 10 — December 18, 2026
 

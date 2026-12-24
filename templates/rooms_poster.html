@@ -1,25 +1,64 @@
 {% extends "dash_layout.html" %}
-{% from "_components.html" import page_header %}
 {% block title %}Conference room QR poster{% endblock %}
-{% block head %}<link rel="stylesheet" href="/static/css/rooms.css?v=7.86">{% endblock %}
+{% block head %}
+<link rel="stylesheet" href="/static/css/rooms.css?v=7.86">
+<link rel="stylesheet" href="/static/css/room-poster.css?v={{ APP_VERSION }}">
+<script defer src="/static/js/room-poster.js?v={{ APP_VERSION }}"></script>
+{% endblock %}
 {% block content %}
-<div class="rm-poster-ctl">
-{{ page_header("Conference room", "Print this and post it by the room or at the front desk. The code never changes, so one printout lasts.") }}
-{% include "_rooms_tabs.html" %}
-<p><button type="button" class="btn" onclick="window.print()">Print the poster</button>
-  <span class="muted">Choose A4 and turn off headers and footers.</span></p>
+<div class="qp-page">
+  <header class="qp-header">
+    <h1 class="page">Room QR poster</h1>
+    <details>
+      <summary>Room links</summary>
+      {% include "_rooms_tabs.html" %}
+    </details>
+  </header>
+  <section class="qp-tools" aria-label="Poster options">
+    <h2>Print or share</h2>
+    <p>Guests can request the room without signing in.</p>
+    <div class="qp-actions">
+      <button type="button" class="btn" id="qp-print" hidden>
+        <svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" fill="none">
+          <path d="M6 9V3h12v6M6 17H3V9h18v8h-3M6 14h12v7H6zM16 11.5h2"/>
+        </svg>
+        Print or save PDF
+      </button>
+      <button type="button" class="btn ghost" id="qp-copy" hidden>Copy guest link</button>
+    </div>
+    <p class="qp-status" role="status"></p>
+    <p id="qp-manual">Use your browser’s Print command.</p>
+    <p class="qp-settings">Choose <strong>A4 portrait</strong> and turn off headers and footers.</p>
+    <a href="{{ url }}" target="_blank" rel="noopener" class="qp-check">Open guest form
+      <svg aria-hidden="true" width="15" height="15" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M12 3h5v5M17 3L8 12M8 4H4a1 1 0 0 0-1 1v11a1 1 0 0 0 1 1h11a1 1 0 0 0 1-1v-4"/>
+      </svg>
+      <span class="sr-only"> (opens in a new tab)</span>
+    </a>
+  </section>
+  <section class="qp-sheet" aria-label="Poster preview">
+    <div class="qp-bureau">
+      <svg aria-hidden="true" viewBox="0 0 52 36" width="52" height="36" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5">
+        <circle cx="26" cy="6" r="4.2"/><path d="M17 19v-1a9 5 0 0 1 18 0v1"/>
+        <circle cx="8" cy="12" r="3.7"/><circle cx="44" cy="12" r="3.7"/>
+        <path d="M8 20a6 6 0 0 0-6 6v4h8m34-10a6 6 0 0 1 6 6v4h-8M14 23h24m-21 0-2 11m20-11 2 11"/>
+      </svg>
+      Bureau of Local Health Systems Development
+    </div>
+    <h2>Conference room</h2>
+    <p class="qp-lead">{{ 'Scan to request the room' if qr else 'Request the room online' }}</p>
+    {% if qr %}
+    <div class="qp-code">
+      <img src="{{ qr }}" alt="QR code for the guest request form" width="360" height="360">
+    </div>
+    {% endif %}
+    <p class="qp-url{% if url|length > 100 %} qp-url-long{% endif %}"><a href="{{ url }}">{{ url }}</a></p>
+    <ol class="qp-steps">
+      <li>Choose a date and available hours.</li>
+      <li>Enter your meeting and contact details.</li>
+      <li>Wait for approval from the Administrative Section.</li>
+    </ol>
+    <p class="qp-note">You can request the room today if it’s available.<br>Request meals at least <strong>{{ meal_lead_days }} calendar days</strong> ahead.</p>
+  </section>
 </div>
-<section class="rm-poster" aria-label="Poster preview">
-  <p class="rm-poster-kicker">Bureau of Local Health Systems Development</p>
-  <h1>Conference room</h1>
-  <p class="rm-poster-lede">Scan to request the room</p>
-  {% if qr %}<img class="rm-poster-qr" src="{{ qr }}" alt="QR code for {{ url }}">{% endif %}
-  <p class="rm-poster-url">{{ url }}</p>
-  <ol class="rm-poster-steps">
-    <li>Scan the code, or type the address above.</li>
-    <li>Pick a day and your hours, and tell us about your meeting.</li>
-    <li>The Administrative Section decides, and we email you.</li>
-  </ol>
-  <p class="rm-poster-note">Same-day room requests are welcome when available. Request meals at least 2 calendar days ahead.</p>
-</section>
 {% endblock %}

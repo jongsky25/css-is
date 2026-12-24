@@ -1,0 +1,86 @@
+.qp-page {
+  max-width:58rem; margin:auto; display:grid; align-items:start; gap:1rem 1.5rem;
+  grid-template-columns:minmax(0,1fr) minmax(17rem,20rem);
+  grid-template-areas:"heading heading" "sheet tools";
+}
+.qp-header { grid-area:heading; display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:0 .6rem; }
+.qp-header h1.page { margin:0; }
+.qp-header details[open] { flex-basis:100%; }
+.qp-header summary, .qp-check {
+  padding:.68rem 0; font-size:.93rem; font-weight:650; cursor:pointer; color:var(--accent-ink); min-height:44px;
+}
+.qp-header .rm-tabs { margin:0; }
+.qp-tools {
+  grid-area:tools; padding:var(--s5); border:1px solid var(--line); border-radius:var(--r3);
+  background:var(--surface); box-shadow:var(--shadow); overflow-wrap:anywhere;
+}
+.qp-tools h2 { font-size:1.18rem; margin:0; }
+.qp-tools p { color:var(--ink-soft); font-size:.94rem; margin:.5rem 0 0; }
+.qp-actions { display:grid; gap:.6rem; margin:1rem 0; }
+.qp-actions:has(button[hidden]), .qp-actions [hidden], .qp-status:empty { display:none; }
+.qp-actions .btn { min-height:44px; justify-content:center; white-space:normal; }
+.qp-tools .qp-status { color:var(--accent-ink); font-weight:650; }
+.qp-check { display:inline-flex; align-items:center; gap:.3rem; margin-top:.25rem; }
+body:has(.qp-page) .sf-float { position:static; display:flex; min-width:44px; width:fit-content; margin:0 1rem 1rem auto; }
+
+/* The sheet keeps the same white paper, dark ink and clear QR margin in every theme. */
+.qp-sheet {
+  grid-area:sheet; text-align:center; color:#102951; background:white; border:1px solid var(--line-strong);
+  box-shadow:var(--shadow-md); padding:1.55em 2em; font-size:1rem; line-height:1.38;
+  min-width:0; overflow-wrap:anywhere; border-radius:var(--r1);
+}
+.qp-sheet p { margin:0; }
+.qp-bureau {
+  display:flex; justify-content:center; align-items:center; gap:.85em; color:#164c97; text-wrap:balance;
+  font-size:.83em; letter-spacing:.03em; font-weight:700; padding-bottom:1em; border-bottom:2px solid currentColor;
+}
+.qp-bureau svg { flex:none; width:3em; height:auto; }
+.qp-sheet h2 { font-weight:800; letter-spacing:-.035em; font-size:2.45em; line-height:1.1; margin:.53em 0 .15em; }
+.qp-lead { font-size:1.4em; font-weight:650; color:#164c97; }
+.qp-code { width:min(100%,16em); margin:1.15em auto .85em; position:relative; }
+.qp-code img { width:100%; height:auto; display:block; image-rendering:pixelated; }
+/* Place the viewfinder corners outside the image's blank scanning margin. */
+.qp-code::before {
+  content:""; position:absolute; inset:-3px; border:3px solid #2463b9; border-radius:.75em;
+  pointer-events:none; clip-path:polygon(0 0, 14% 0, 14% 100%, 0 100%, 0 86%, 100% 86%, 100% 100%, 86% 100%, 86% 0, 100% 0, 100% 14%, 0 14%);
+}
+.qp-url { font-weight:750; font-size:1.15em; line-height:1.28; }
+.qp-url a { color:#164c97; text-underline-offset:.16em; scroll-margin-block:7rem; }
+.qp-steps { text-align:left; margin:1.45em auto 1.1em; width:fit-content; padding:0; list-style:none; counter-reset:steps; }
+.qp-steps li { display:flex; align-items:baseline; gap:.75em; counter-increment:steps; }
+.qp-steps li + li { margin-top:.58em; }
+.qp-steps li::before {
+  content:counter(steps); color:#164c97; border:1.5px solid; border-radius:50%; flex:none;
+  width:1.58em; text-align:center; line-height:1.58; font-size:.88em; font-weight:750;
+}
+.qp-note { padding-top:1em; border-top:1px solid #8ba4c2; color:#274466; font-size:.94em; }
+@media screen and (max-width:860px) {
+  .qp-page { max-width:35rem; grid-template-areas:"heading" "tools" "sheet"; grid-template-columns:minmax(0,1fr); gap:.75rem; }
+  .qp-header h1.page { font-size:1.32rem; }
+  .qp-tools { padding:0; background:none; box-shadow:none; border:none; }
+  .qp-tools h2, .qp-tools h2 + p { display:none; }
+  .qp-actions { grid-template-columns:repeat(2,minmax(0,1fr)); margin:0; }
+  .qp-actions .btn { padding:.5rem .3rem; font-size:.9rem; }
+  .qp-check { margin:0; }
+  .qp-tools .qp-settings { font-size:.86rem; }
+  .qp-sheet { padding:1.1em; font-size:.94rem; }
+  .qp-sheet h2 { font-size:2.05em; }
+  .qp-lead { font-size:1.2em; }
+  .qp-code { width:min(100%,14em); }
+}
+@media screen and (max-width:360px) {
+  .qp-actions { grid-template-columns:minmax(0,1fr); }
+  .qp-sheet h2 { font-size:1.82em; }
+}
+@media print {
+  @page { size:A4 portrait; margin:12mm; }
+  body > :not(#maincontent), #maincontent > :not(.qp-page), .qp-page > :not(.qp-sheet) { display:none !important; }
+  html, body, #maincontent, .qp-page { display:block; margin:0; padding:0; max-width:none; background:white; }
+  .qp-sheet { padding:10mm 6mm 0; font-size:15pt; border:none; box-shadow:none; }
+  .qp-bureau { font-size:12pt; }
+  .qp-sheet h2 { font-size:37pt; }
+  .qp-code { width:110mm; }
+  .qp-url { font-size:17pt; }
+  .qp-url-long { font-size:11pt; }
+  .qp-url a { text-decoration:none; }
+}
