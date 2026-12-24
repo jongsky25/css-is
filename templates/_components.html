@@ -53,25 +53,60 @@
 {%- endmacro %}
 
 {% macro notif_bell(items, count) -%}
-{# The nav bell — a popover of everything waiting on this account: unread spot-
-   feedback replies, approvals queued for them as a chief, and decisions on
-   their own wellness/AWA requests they haven't seen yet. `items` is
-   request.state.notifications ({text, url, count}); `count` is the badge
-   total. Same details/summary popover mechanics as the display-settings and
-   help menus, with its own chrome (.notif-menu/.notif-item in app.css). #}
+{# The same disclosure is used on signed-in dashboard and survey pages. #}
+{% set review, updates, links = notification_groups(items) %}
 <details class="fb-bell-wrap">
   <summary class="fb-bell{{ ' has-unread' if count }}" title="Notifications"
-           aria-label="Notifications{{ ' — %d new'|format(count) if count else '' }}">🔔{% if count %}<span class="fb-badge">{{ count }}</span>{% endif %}</summary>
+           aria-label="Notifications{{ ', %d total'|format(count) if count else '' }}">
+    {{ notification_icon('bell') }}
+    {% if count %}<span class="fb-badge" aria-hidden="true">{{ count }}</span>{% endif %}
+  </summary>
   <div class="notif-menu">
-    {% if items %}
-      {% for n in items %}
-      <a class="notif-item" href="{{ n.url }}">{{ n.text }}</a>
+    <div class="notif-head">
+      <strong>Notifications</strong>
+      <button type="button" hidden class="notif-close" aria-label="Close notifications">{{ notification_icon('cross') }}</button>
+    </div>
+    <div class="notif-list">
+      {% for title, rows in [('To review', review), ('Updates', updates)] if rows %}
+      <section class="{{ 'notif-review' if rows is sameas review else 'notif-updates' }}">
+        <h2>{{ title }} <span>{{ rows|sum(attribute='count') }}</span></h2>
+        {% for n in rows %}
+        <a class="notif-item" href="{{ n.url }}">
+          {{ notification_icon(n.topic) }}<span>{{ n.text }}</span>{{ notification_icon('next') }}
+        </a>
+        {% endfor %}
+      </section>
       {% endfor %}
-    {% else %}
-      <div class="notif-empty">Nothing new.</div>
-    {% endif %}
+      {% if not review and not updates %}
+      <div class="notif-empty">
+        {{ notification_icon('clear') }}
+        <strong>Nothing new.</strong>
+        <span>New requests and updates will appear here.</span>
+      </div>
+      {% endif %}
+      {% for n in links %}
+      <a class="notif-more" href="{{ n.url }}">{{ n.text }} {{ notification_icon('next') }}</a>
+      {% endfor %}
+    </div>
   </div>
 </details>
+{%- endmacro %}
+
+{% macro notification_icon(name) -%}
+<svg class="notif-{{ name }}" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+  {% if name == 'next' %}<path d="m9 6 6 6-6 6"/>
+  {% elif name == 'cross' %}<path d="m6 6 12 12M6 18 18 6"/>
+  {% elif name == 'clear' %}<circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/>
+  {% elif name == 'wellness' %}<path d="M5 18C0 8 10 7 20 3c1 10-1 20-13 16M3 22 14 11"/>
+  {% elif name == 'arrangement' %}<rect x="3" y="7" width="18" height="14" rx="2"/><path d="M8 7V4h8v3M3 12q9 4 18 0M12 13v3"/>
+  {% elif name == 'calendar' %}<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18M8 15h2m4 0h2"/>
+  {% elif name == 'document' %}<path d="M5 3h9l5 5v13H5ZM14 3v5h5M9 12h6m-6 4h4"/>
+  {% elif name == 'room' %}<path d="M3 21h18M5 21V3h14v18M10 21v-5h4v5M9 7h1m4 0h1m-6 4h1m4 0h1"/>
+  {% elif name == 'message' %}<path d="M3 6a3 3 0 0 1 3-3h12a3 3 0 0 1 3 3v9a3 3 0 0 1-3 3H9l-6 3ZM8 9h8m-8 4h5"/>
+  {% elif name == 'travel' %}<path d="m3 9 18-6-6 18-4-8-8-4Zm8 4L21 3"/>
+  {% else %}<path d="M5 10a7 7 0 0 1 14 0c0 3 1 5 2 7H3c1-2 2-4 2-7ZM10 20a2.2 2.2 0 0 0 4 0M12 2v1"/>
+  {% endif %}
+</svg>
 {%- endmacro %}
 
 {% macro error_summary(errors) -%}
