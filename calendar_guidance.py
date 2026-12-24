@@ -36,16 +36,22 @@ def _day(iso, year=True):
 
 def when_label(e):
     """'Tue, Oct 20, 2026 · 09:30–11:30' / 'Tue, Oct 20 – Fri, Oct 23, 2026 · All day'."""
+    return " · ".join(schedule_parts(e))
+
+
+def schedule_parts(e, *, current_year=None):
+    """Keep dates and hours together when wrapping, omitting only an unambiguous current year."""
     start, end = e.get("start_date"), e.get("end_date")
+    show_year = str(start)[:4] != str(current_year) or str(end or start)[:4] != str(current_year)
     if end and end != start:
-        days = f"{_day(start, year=str(start)[:4] != str(end)[:4])} – {_day(end)}"
+        days = f"{_day(start, year=str(start)[:4] != str(end)[:4])} – {_day(end, year=show_year)}"
     else:
-        days = _day(start)
+        days = _day(start, year=show_year)
     if e.get("start_time"):
         hours = e["start_time"] + (f"–{e['end_time']}" if e.get("end_time") else "")
     else:
         hours = e.get("time_note") or "All day"
-    return f"{days} · {hours}"
+    return days, hours
 
 
 def entry(e, *, now, restore_days, owner="", linked=False, series=None):

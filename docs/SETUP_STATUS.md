@@ -1406,6 +1406,26 @@ Next, review draft CI and check the controls on physical phones.
 The shared preview is unchanged. Merging Training History needs
 separate authorization.
 
+## UX review 15 — Calendar Updates, December 22, 2026
+
+Branch `ux/calendar-updates` from `079ba9d4`. Implementation `67f6cc55`.
+The [before and after comparison](design/calendar-updates.pdf) uses synthetic
+staff and events. The page shows changes by schedule with event times and
+the previous schedule for one-time events when history supports it.
+Repeating events link to the next available date. Local filters let readers
+review the list without reloading. Opening the page clears its bell row and
+marks only the versions shown. Later edits remain unread.
+
+185 targeted calendar tests passed. Two Chromium journeys covered keyboard
+filtering, reload and no-script access. All 99 overlapping checks passed
+with the twelve pending UX branches from Team through Calendar subscription
+combined in an isolated checkout. Starlette reported a test client deprecation
+warning. Reviewed 320 to 1366 pixels, including larger text, high contrast and
+dark mode. Comparison controls, JavaScript syntax, release note, lock inputs
+and whitespace checks passed. No physical phone test, hosted preview, merge
+or deployment. Review the comparison and draft checks next. The next proposed
+feature is Calendar → Import from Word.
+
 ## Pickleball rally audio review
 
 Branch `feature/pickleball-rally-audio` at `c6df7041` adds
