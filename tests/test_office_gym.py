@@ -404,6 +404,50 @@ def test_solo_final_score_replay_and_stopping_the_serve(gym_server):
         browser.close()
 
 
+def test_open_spin_choices_never_stop_the_rally_or_next_serve(gym_server):
+    from playwright.sync_api import sync_playwright, expect
+    origin, cookies = gym_server
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch()
+        ctx = browser.new_context(viewport={"width": 390, "height": 844})
+        ctx.add_cookies([cookies[0]])
+        ctx.add_init_script("localStorage.setItem('css_tour_optout','1')")
+        page = ctx.new_page()
+        page.clock.install()
+        page.goto(origin + "/office/gym")
+        page.click("#gy-solo")
+        spin = page.locator("#gy-spin")
+        # Open before the serve: the ball still has to leave the companion.
+        spin.click()
+        page.clock.run_for(1500)
+        expect(page.locator("#gy-ball")).to_be_visible()
+        expect(spin).to_have_attribute("aria-expanded", "true")
+        for _ in range(100):
+            if page.locator(".gy-ready").count():
+                break
+            page.clock.run_for(20)
+        page.click("#gy-hit")
+        page.clock.run_for(300)
+        expect(page.locator("#gy-rally")).to_have_text("1")
+        # Open while the return is in the air: the companion answers or loses the point.
+        spin.click()
+        expect(spin).to_have_attribute("aria-expanded", "true")
+        page.clock.run_for(2500)
+        expect(page.locator("#gy-rally")).not_to_have_text("1")
+        # Open between points: the next serve still arrives.
+        page.click("#gy-solo")
+        page.click("#gy-solo")
+        for _ in range(100):
+            if page.locator("#gy-top-score").text_content() == "1":
+                break
+            page.clock.run_for(50)
+        spin.click()
+        expect(page.locator("#gy-ball")).to_be_hidden()
+        page.clock.run_for(2300)
+        expect(page.locator("#gy-ball")).to_be_visible()
+        browser.close()
+
+
 def test_snapshot_timing_and_delayed_shots_cannot_cross_points(monkeypatch):
     now = [100.0]
     monkeypatch.setattr(gym, "_now", lambda: now[0])
