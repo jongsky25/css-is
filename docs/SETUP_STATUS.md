@@ -2193,6 +2193,35 @@ the PDF page count, JavaScript syntax, workspace doctor, release note,
 lock inputs and whitespace. No physical phone test, shared preview change,
 merge or deployment. Next proposed feature is guest request tracking
 and withdrawal at `/room/t/{token}`.
+## UX review 33 — Guest room request tracking, December 23, 2026
+
+Branch `ux/room-guest-tracking` from `b15ce301`. Implementation
+`70ee4a11`. The [six-page comparison](design/room-guest-tracking.pdf)
+uses synthetic bookings and contacts. The private guest link now shows
+the decision, hours and reference together. Guests can copy the code
+without sharing the link. Tracking pages omit the survey install shortcut
+to keep the private address out of the app launch settings.
+
+Guests review alternative hours before sending another request or
+immediately rebooking a displaced reservation. The withdrawal form explains
+the impact on hours and meals. The server checks status, date, slots and
+whether meals are included under the same write lock as the withdrawal.
+History separates an earlier approval from the guest's withdrawal.
+
+190 targeted tests passed, including keyboard controls, clipboard fallback,
+a no-script alternative request, stale withdrawals, meal cancellation and
+survey shortcuts. 42 checks passed with the 30 earlier UX branches
+in a temporary checkout. Application code combined cleanly. The temporary
+checkout kept both sets of overlapping status notes for Team, Door display
+setup, QR poster and Guest room requests. A Starlette test client
+deprecation warning remains.
+
+Checked 35 Chromium layouts at 320 to 1366 pixels, including dark mode
+and high contrast with larger text. Verified the comparison at five widths,
+PDF page count, Python compilation, JavaScript syntax, workspace doctor,
+release note, lock inputs and whitespace. No physical phone test, full
+release suite, shared preview change, merge or deployment. Next proposed
+feature is the conference room approval queue at `/approvals#rooms`.
 
 ## Garden office through phase 10 — December 18, 2026
 
