@@ -6,12 +6,13 @@
   <caption class="rm-cap">{{ b.start.day }} {{ b.start.strftime('%b') }} – {{ b.days[-1].date.day }} {{ b.days[-1].date.strftime('%b %Y') }}</caption>
   <thead>
     <tr>
-      <td class="rm-corner"></td>
+      <th scope="col" class="rm-corner">Time</th>
       {% for d in b.days %}
       <th scope="col" data-day="{{ d.iso }}" class="{{ 'is-active-day' if d.iso == active }} {{ 'today' if d.is_today }} {{ 'closed' if d.closed }}">
         <span class="rm-dname">{{ d.date.strftime('%a') }}</span>
         <span class="rm-ddate">{{ d.date.day }} {{ d.date.strftime('%b') }}</span>
-        {% if d.closed %}<span class="rm-dnote" title="{{ d.closed }}">{{ d.closed_short }}</span>{% endif %}
+        {% if d.closed %}<span class="rm-dnote" title="{{ d.closed }}">{{ d.closed_short }}</span>
+        {% else %}<span class="rm-dcount">{{ d.cells|selectattr('state', 'equalto', 'free')|list|length }} free</span>{% endif %}
       </th>
       {% endfor %}
     </tr>
@@ -28,8 +29,8 @@
         {% if c.state in ('free', 'requested') %}
         <button type="button" class="rm-cell st-{{ c.state }}{{ ' mine' if c.mine }}" data-day="{{ d.iso }}" data-slot="{{ s.id }}"
                 data-row="{{ row }}" data-pending="{{ c.pending }}"
-                aria-label="{{ 'Yours · Requested' if c.mine_requested else ('Free' if c.state == 'free' else c.pending ~ ' requested') }}, {{ label }}. {{ 'Not reserved until approval.' if c.state == 'requested' else 'Available to request; approval is required.' }}">
-          {% if c.mine_requested %}<span aria-hidden="true">★</span> Yours · Requested
+                aria-label="{{ 'Your request' if c.mine_requested else ('Free' if c.state == 'free' else c.pending ~ ' requested') }}, {{ label }}. {{ 'Not reserved until approval.' if c.state == 'requested' else 'Available to request; approval is required.' }}">
+          {% if c.mine_requested %}<span aria-hidden="true">★</span> Your request
           {% elif c.state == 'free' %}<span aria-hidden="true">✓</span> Free
           {% else %}<span aria-hidden="true">○</span> {{ c.pending }} requested{% endif %}
         </button>
@@ -38,16 +39,16 @@
         <button type="button" class="rm-cell st-approved{{ ' mine' if c.mine }}{{ ' cont' if c.cont }}" data-day="{{ d.iso }}" data-slot="{{ s.id }}"
                 data-row="{{ row }}" data-pending="{{ c.pending }}" data-booked="1" data-title="{{ c.title }}"
                 aria-label="{{ label }}, booked: {{ c.title }}. Select to book over it.">
-          {% if c.cont %}<span aria-hidden="true">┆</span>
+          {% if c.cont %}<span class="rm-cont" aria-hidden="true"></span> <span class="rm-title">{{ c.title }}</span>
           {% else %}<span aria-hidden="true">{{ '★' if c.mine_approved else '●' }}</span> <span class="rm-title">{{ c.title }}</span>{% endif %}
         </button>
         {% elif c.state == 'approved' %}
-        <div class="rm-cell st-approved{{ ' mine' if c.mine }}{{ ' cont' if c.cont }}" aria-label="{{ label }}, booked{{ ': ' ~ c.title if not c.cont }}{{ '; your request is still waiting' if c.mine_requested and not c.mine_approved }}">
-          {% if c.cont %}<span aria-hidden="true">┆</span>
+        <div class="rm-cell st-approved{{ ' mine' if c.mine }}{{ ' cont' if c.cont }}" aria-label="{{ label }}, booked{{ ': ' ~ c.title }}{{ '; your request is still waiting' if c.mine_requested and not c.mine_approved }}">
+          {% if c.cont %}<span class="rm-cont" aria-hidden="true"></span> <span class="rm-title">{{ c.title }}</span>
           {% else %}<span aria-hidden="true">{{ '★' if c.mine_approved else '●' }}</span> <span class="rm-title">{{ c.title }}</span>{% endif %}
         </div>
         {% elif c.state == 'blocked' %}
-        <div class="rm-cell st-blocked" title="{{ c.reason }}" aria-label="{{ label }}, unavailable: {{ c.reason }}"><span aria-hidden="true">✕</span> Unavailable</div>
+        <div class="rm-cell st-blocked" title="{{ c.reason }}" aria-label="{{ label }}, unavailable: {{ c.reason }}"><span aria-hidden="true">✕</span> Unavailable<span class="rm-block-reason"> · {{ c.reason }}</span></div>
         {% else %}
         <div class="rm-cell st-closed" aria-label="{{ label }}, closed"><span aria-hidden="true">–</span><span class="sr-only">Closed</span></div>
         {% endif %}
