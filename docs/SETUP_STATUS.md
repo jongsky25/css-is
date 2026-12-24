@@ -1,17 +1,23 @@
 ## Combined review batches — December 24, 2026
 
-The 35 open UX and search reviews are combined into three branches from main
-`4677907a`, each keeping the original commits and release notes:
+The 35 open UX and search reviews were combined into three pull requests, each
+keeping the original commits and release notes. The owner asked for all three
+to be released, one at a time, in this order:
 
-1. Home, navigation and calendar: #939 to #968, `claude/relaxed-cannon-e97fyt`.
-2. Conference room and meals: #970 to #994 except #990, `claude/relaxed-cannon-e97fyt-rooms-meals`.
-3. Search, wellness and work arrangements: #990 to #1000,
-   `claude/relaxed-cannon-e97fyt-wellness-work-search`.
+1. [#1006](https://github.com/jongsky25/css-is/pull/1006), search, wellness and
+   work arrangements (#990 to #1000). Merged at `3e95e320`;
+   [deployed](https://github.com/jongsky25/css-is/actions/runs/51510860440) as 13.29
+   after a verified backup.
+2. [#1005](https://github.com/jongsky25/css-is/pull/1005), conference room and
+   meals (#970 to #994 except #990). Merged at `0ce56197`;
+   [deployment](https://github.com/jongsky25/css-is/actions/runs/51517112003) started.
+3. [#1004](https://github.com/jongsky25/css-is/pull/1004), home, navigation and
+   calendar (#939 to #968). Merge once its checks pass and batch 2 is live.
 
-Batch 1 also fixes the calendar subscription heading, which widened a 320 px
-page with enlarged text. Next, check CI and review each batch on a phone, then
-merge one at a time. This file conflicts after each merge, so update the next
-batch from main first. No production release is authorized for the batches.
+Batch 3 also fixes layouts that broke with wider system fonts or enlarged text:
+the calendar subscription heading, the phone header beside the larger bell, and
+the nickname Save button beside Feedback. Next, confirm the live version after
+each deployment. No physical phone review is recorded for these batches.
 
 ## Live pickleball rally review and playtesting — December 23, 2026
 
