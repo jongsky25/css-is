@@ -117,6 +117,18 @@ function surveyFieldLabel(control) {
           initialFocus: '.mm-close', returnFocus: tg.querySelector('summary'), onDismiss: closeMenu });
       } else if (releaseMenu) { releaseMenu(); releaseMenu = null; }
     });
+    // Bring the first links into view even when expanding the last row of the sheet.
+    tg.querySelectorAll(".mm-grp, .msec-more").forEach(function (group) {
+      group.addEventListener("toggle", function () {
+        if (!tg.open || !group.open) return;
+        var scroll = tg.querySelector(".mm-scroll");
+        var rect = group.getBoundingClientRect();
+        var space = scroll.getBoundingClientRect();
+        if (rect.bottom > space.bottom) {
+          scroll.scrollTop += Math.max(0, Math.min(rect.top - space.top, rect.bottom - space.bottom));
+        }
+      });
+    });
     window.addEventListener('resize', function () {
       if (tg.open && getComputedStyle(tg).display === 'none') closeMenu();
     });
