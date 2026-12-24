@@ -1,0 +1,69 @@
+.ds-page { max-width:58rem; margin:auto; overflow-wrap:anywhere; }
+.ds-header { display:flex; align-items:center; gap:.25rem 1rem; flex-wrap:wrap; justify-content:space-between; margin-bottom:1rem; }
+.ds-header h1.page { margin:0 auto 0 0; }
+.ds-header a, .ds-header summary { font-size:.92rem; }
+.ds-header a { display:inline-flex; gap:.25rem; align-items:center; min-height:44px; font-weight:650; }
+.ds-links[open] { flex-basis:100%; }
+.ds-links .rm-tabs { margin:0; }
+.ds-page summary { cursor:pointer; color:var(--accent-ink); min-height:44px; padding:.7rem 0; font-weight:650; }
+.ds-grid { display:grid; grid-template-columns:minmax(0,1.05fr) minmax(0,1fr); gap:1rem; align-items:start; }
+.ds-panel {
+  min-width:0; background:var(--surface); border:1px solid var(--line); border-radius:var(--r3);
+  box-shadow:var(--shadow); padding:var(--s5);
+}
+.ds-panel h2, .ds-panel legend { font-size:1.16rem; line-height:1.35; margin:0; padding:0; font-weight:700; }
+.ds-panel fieldset { margin:0; padding:0; border:0; min-width:0; }
+.ds-panel p, .ds-panel figcaption, .ds-address label { font-size:.92rem; margin:.55rem 0 0; color:var(--ink-soft); }
+.ds-panel .btn { white-space:normal; height:auto; min-height:44px; margin-top:1rem; }
+.ds-panel [hidden], .ds-panel p:empty { display:none; }
+.ds-screen { margin:1rem 0; background:#0e1a2e; border-radius:var(--r2); padding:.9rem; color:#f4f7fc; }
+.ds-screen-top { display:flex; flex-wrap:wrap; gap:.25rem .6rem; align-items:baseline; justify-content:space-between; font-weight:650; }
+.ds-screen-top span, .ds-now > span { color:#bcd0e7; font-size:.78rem; font-weight:650; letter-spacing:.06em; text-transform:uppercase; }
+.ds-now { margin-top:.65rem; border:2px solid #f0a35e; border-radius:var(--r2); padding:.6rem .85rem; background:#16263f; font-size:.9rem; }
+.ds-now strong { display:block; color:#ffb672; font-size:1.35rem; line-height:1.25; margin:.12rem 0; }
+.ds-choice {
+  display:flex; gap:.65rem; align-items:start; padding:.72rem; border:1px solid var(--line-strong);
+  border-radius:var(--r2); cursor:pointer; color:var(--ink-soft); font-size:.88rem;
+}
+.ds-choice + .ds-choice { margin-top:.6rem; }
+.ds-choice strong { display:block; font-size:1rem; color:var(--ink); }
+.ds-choice input { margin:.17rem 0 0; width:1.12rem; height:1.12rem; accent-color:var(--accent); flex:none; }
+.ds-choice:has(:checked) { border-color:var(--accent); background:var(--accent-bg); }
+.ds-choice:has(:checked) strong { color:var(--accent-ink); }
+/* Without :has(), keep the privacy choices and omit the interactive example. */
+@supports not selector(:has(*)) {
+  .ds-screen { display:none; }
+  .ds-choice { margin-top:.6rem; }
+}
+.ds-reserved, .ds-unsaved { display:none; }
+.ds-privacy:has(#ds-private:checked) .ds-reserved, .ds-privacy:has(input[checked]:not(:checked)) .ds-unsaved { display:block; }
+.ds-privacy:has(#ds-private:checked) .ds-titled { display:none; }
+.ds-connect details { border-top:1px solid var(--line); }
+.ds-connect > p { margin-bottom:1rem; }
+.ds-connect summary { padding:.9rem 0; }
+.ds-connect { padding-bottom:.5rem; scroll-margin-top:6rem; }
+.ds-address textarea {
+  display:block; width:100%; font:1rem/1.35 var(--mono); margin:.5rem 0 0; padding:.6rem;
+  border:1px solid var(--line-strong); border-radius:var(--r2); background:var(--surface-2);
+  color:var(--ink); overflow-wrap:anywhere; resize:vertical;
+}
+.ds-address .btn { margin-top:.6rem; }
+.ds-address figure { margin:1rem 0 0; text-align:center; }
+.ds-address img { display:block; width:min(100%,12rem); height:auto; margin:auto; background:white; border-radius:var(--r2); image-rendering:pixelated; }
+.ds-address[open] { padding-bottom:1rem; }
+.ds-reset summary { color:var(--red); }
+.ds-reset form { padding:1rem; margin-bottom:.5rem; border-radius:var(--r2); background:var(--red-bg); font-size:.93rem; }
+body:has(.ds-page) .sf-float { position:static; display:flex; width:fit-content; min-width:44px; margin:0 1rem 1rem auto; }
+@media (max-width:840px) {
+  .ds-page { max-width:38rem; }
+  .ds-header h1.page { flex-basis:100%; font-size:1.32rem; }
+  .ds-header { margin-bottom:.55rem; }
+  .ds-grid { grid-template-columns:minmax(0,1fr); gap:.8rem; }
+  .ds-panel { padding:1rem; }
+  .ds-connect { padding-bottom:.3rem; }
+}
+@media (max-width:360px) {
+  .ds-header { gap:0 .5rem; }
+  .ds-header a, .ds-header summary { font-size:.84rem; }
+  .ds-address textarea { min-height:8rem; }
+}

@@ -676,21 +676,26 @@ def make_router(templates, get_conn, today_local, *, base_url=None, qr_data_uri=
 
     @router.get("/rooms/display-setup", response_class=HTMLResponse)
     def rooms_display_setup(request: Request):
-        return _display_setup(request)
-
-    def _display_setup(request, msg=""):
         conn = get_conn()
         try:
             if not rooms.is_room_admin(conn, request.state.user):
                 return _forbidden(request)
-            base = base_url(request) if base_url else str(request.base_url).rstrip("/")
-            url = f"{base}/rooms/display/{rooms.display_token(conn)}"
-            return templates.TemplateResponse(request, "rooms_display_setup.html", {
-                "nav_active": "rooms", "tab": "display", "url": url, "qr": qr_data_uri(url) if qr_data_uri else None,
-                "titles": rooms.display_titles_on(conn), "msg": msg or (request.query_params.get("msg") or "")[:200],
-                "room_pending": rooms.pending_count(conn), "mine_open": 0})
+            return _display_setup(request, conn)
         finally:
             conn.close()
+
+    def _display_setup(request, conn, error=""):
+        base = base_url(request) if base_url else str(request.base_url).rstrip("/")
+        token = rooms.display_token(conn)
+        url = f"{base}/rooms/display/{token}"
+        return templates.TemplateResponse(request, "rooms_display_setup.html", {
+            "nav_active": "rooms", "tab": "display", "url": url, "token": token,
+            "qr": qr_data_uri(url) if qr_data_uri else None,
+            "titles": rooms.display_titles_on(conn), "error": error,
+            "saved": request.query_params.get("saved") if not error else None,
+            "room_pending": rooms.pending_count(conn),
+            "mine_open": len(rooms.list_for_user(conn, request.state.user["id"], upcoming_only=True, today=today_local()))},
+            status_code=409 if error else 200, headers={"Cache-Control": "no-store"})
 
     @router.post("/rooms/display-setup")
     async def rooms_display_setup_post(request: Request):
@@ -700,16 +705,19 @@ def make_router(templates, get_conn, today_local, *, base_url=None, qr_data_uri=
             if not rooms.is_room_admin(conn, request.state.user):
                 return _forbidden(request)
             if f.get("action") == "reset":
-                rooms.reset_display_token(conn)
-                msg = "New address made. The old one no longer works, so update the TV."
+                try:
+                    rooms.reset_display_token(conn, expected=f.get("current", ""))
+                except rooms.RoomError as e:
+                    return _display_setup(request, conn, error=str(e))
+                saved = "address"
             elif f.get("action") == "titles":
-                st.set_setting(conn, rooms.DISPLAY_TITLES_KEY, "1" if f.get("show_titles") else "0")
-                msg = "Saved."
+                st.set_setting(conn, rooms.DISPLAY_TITLES_KEY, "1" if f.get("show_titles") == "1" else "0")
+                saved = "privacy"
             else:
-                msg = ""
+                return RedirectResponse("/rooms/display-setup", status_code=303)
         finally:
             conn.close()
-        return RedirectResponse("/rooms/display-setup?" + urlencode({"msg": msg}), status_code=303)
+        return RedirectResponse("/rooms/display-setup?saved=" + saved, status_code=303)
 
     # ---- the printable QR poster (section members) ----
     @router.get("/rooms/poster", response_class=HTMLResponse)
