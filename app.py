@@ -18709,7 +18709,7 @@ async def admin_work_arrangement_reopen(request: Request):
 
 
 @app.get("/work-arrangement/schedule", response_class=HTMLResponse)
-def work_arrangement_schedule(request: Request, period: str = ""):
+def work_arrangement_schedule(request: Request, period: str = "", ok: str = "", err: str = ""):
     """The period's ANNEX C on screen, plus who is on-site each weekday.
 
     Scoped to the viewer's own directory unit subtree, or the whole bureau for an
@@ -18722,14 +18722,19 @@ def work_arrangement_schedule(request: Request, period: str = ""):
     try:
         if not st.user_can_view_work_arrangement_schedule(conn, user):
             return _wa_forbid(request)
-        is_chief = st.user_is_approving_chief(conn, user)
+        is_chief = st.user_is_chain_approver(conn, user)
         # Default to the period actually being worked — who is on-site now —
         # not the one still open for filing; the ‹ earlier / later › nav
         # reaches that one just as easily.
-        ps = period or st.work_arrangement_schedule_period()
+        default_period = st.work_arrangement_schedule_period()
+        ps = period or default_period
         try:
+            if st.work_arrangement_period(date.fromisoformat(ps)) != ps:
+                raise ValueError("Choose a half-month period.")
+            prev_period = st.work_arrangement_prev_period(ps)
+            next_period = st.work_arrangement_next_period(ps)
             data = st.work_arrangement_period_summary(conn, ps, user)
-        except ValueError:
+        except (ValueError, OverflowError):
             return RedirectResponse("/work-arrangement/schedule", status_code=303)
         # Approvals are made for the NEXT period (the current one closed the
         # Friday before it began), so someone approved minutes ago is blank on
@@ -18737,19 +18742,22 @@ def work_arrangement_schedule(request: Request, period: str = ""):
         # and the next one already has filings, surface it with its own
         # downloads rather than leave the approver printing the wrong sheet.
         upcoming = None
-        if ps == st.work_arrangement_schedule_period():
-            nxt = st.work_arrangement_next_period(ps)
-            nd = st.work_arrangement_period_summary(conn, nxt, user)
+        reopened = bool(st.get_work_arrangement_reopen(conn, ps))
+        if ps == default_period:
+            nd = st.work_arrangement_period_summary(conn, next_period, user)
             if nd["filed"] or nd["noawa"]:
                 upcoming = nd
     finally:
         conn.close()
+    calendar_period = st.work_arrangement_period()
     return templates.TemplateResponse(request, "work_arrangement_schedule.html", {
         "nav_active": "work_arrangement_schedule", "show_scope": False,
-        "d": data, "legend": st.WORK_ARRANGEMENT_LEGEND, "upcoming": upcoming,
-        "prev_period": st.work_arrangement_prev_period(ps),
-        "next_period": st.work_arrangement_next_period(ps),
-        "weekdays": st.WORK_ARRANGEMENT_WEEKDAYS,
+        "d": data, "upcoming": upcoming, "ok": ok, "err": err,
+        "prev_period": prev_period, "next_period": next_period,
+        "default_period": default_period, "calendar_period": calendar_period,
+        "calendar_label": st.work_arrangement_period_label(calendar_period),
+        "month_label": date.fromisoformat(ps).strftime("%B %Y"),
+        "reopened": reopened,
         "noawa_label": st.WORK_ARRANGEMENT_NOAWA,
         "is_admin": user.get("role") == "admin",
         "is_chief": is_chief,
@@ -19054,6 +19062,17 @@ def work_arrangement_annex_pdf(request: Request, period: str = "", month: str = 
                     headers={"Content-Disposition": f'attachment; filename="{fname}"'})
 
 
+def _wa_tag_result(back, **feedback):
+    """Return to the selected schedule without losing its period or the message."""
+    target = urlparse(safe_local_return(back, "/work-arrangement"))
+    if target.path == "/work-arrangement/schedule":
+        period = dict(parse_qsl(target.query)).get("period")
+        if period:
+            feedback["period"] = period
+        return RedirectResponse(f"{target.path}?{urlencode(feedback)}#ws-roster", status_code=303)
+    return RedirectResponse(f"/work-arrangement?{urlencode(feedback)}", status_code=303)
+
+
 @app.post("/work-arrangement/no-awa")
 async def work_arrangement_noawa_set(request: Request):
     """Record (or reword) "No AWA" — no alternative work arrangement, and why.
@@ -19073,7 +19092,7 @@ async def work_arrangement_noawa_set(request: Request):
         except PermissionError:
             return _wa_forbid(request)
         except ValueError as e:
-            return RedirectResponse(f"{back}?err={quote(str(e))}", status_code=303)
+            return _wa_tag_result(back, err=str(e))
         who = st.get_admin_user_by_id(conn, subject)
         name = (st.get_rp(conn, who["rp_id"]) or {}).get("name") if who and who.get("rp_id") else None
         _audit(request, conn, "work_arrangement_noawa_set",
@@ -19082,9 +19101,7 @@ async def work_arrangement_noawa_set(request: Request):
                         f"“{st.WORK_ARRANGEMENT_NOAWA}” — {tag['remark']}"))
     finally:
         conn.close()
-    return RedirectResponse(
-        f"{back}?ok={quote('Recorded — this carries into each new period until you remove it.')}",
-        status_code=303)
+    return _wa_tag_result(back, ok="No AWA recorded from the current period until removed.")
 
 
 @app.post("/work-arrangement/no-awa/remove")
@@ -19102,7 +19119,7 @@ async def work_arrangement_noawa_remove(request: Request):
         except PermissionError:
             return _wa_forbid(request)
         except ValueError as e:
-            return RedirectResponse(f"{back}?err={quote(str(e))}", status_code=303)
+            return _wa_tag_result(back, err=str(e))
         who = st.get_admin_user_by_id(conn, subject)
         name = (st.get_rp(conn, who["rp_id"]) or {}).get("name") if who and who.get("rp_id") else None
         _audit(request, conn, "work_arrangement_noawa_remove",
@@ -19111,9 +19128,7 @@ async def work_arrangement_noawa_remove(request: Request):
                         f"{name or (who or {}).get('username', subject)}"))
     finally:
         conn.close()
-    return RedirectResponse(
-        f"{back}?ok={quote('Removed — you can file a work arrangement again.')}",
-        status_code=303)
+    return _wa_tag_result(back, ok="No AWA removed from the current period onward.")
 
 
 # ---- Office calendar (routes live in calendar_routes.py) -------------------
